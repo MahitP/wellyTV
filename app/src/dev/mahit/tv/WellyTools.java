@@ -87,7 +87,8 @@ final class WellyTools {
                     + "watched_already answers \"have I seen this?\". on_your_apps false means it's only to rent or buy (rent_or_buy says where).",
                     "query:string:Title, person or keywords; leave empty for suggestions", "kind:string:movie or tv",
                     "max_runtime:integer:Longest runtime in minutes (movies)", "genre:string:e.g. comedy, thriller, sci-fi, drama, horror, family, documentary",
-                    "theme:string:A subject, not a genre: heist, time travel, dog, space, cooking", "year_from:integer:Earliest year, e.g. 1990",
+                    "theme:string:A subject they want, not a genre: heist, time travel, dog, space, cooking",
+                    "without:string:What they don't want this time, by commas (\"not another superhero movie\": superhero); never put it in theme or query", "year_from:integer:Earliest year, e.g. 1990",
                     "year_to:integer:Latest year, e.g. 1999", "min_rating:number:Lowest TMDB score out of 10; a good score is 7",
                     "similar_to:integer:TMDB id of a title: titles like it", "when:string:soon (coming to cinemas) or cinemas (in cinemas now); films only"));
             tools.put(tool("title_info", "More about one title: series (the rest of its film series, in order), next_episode (a show's next "
@@ -469,7 +470,7 @@ final class WellyTools {
     /** `cards`: how many become cards (Welly shows 3; Search, the whole row). */
     /** What a search may ask for besides words: the filters TMDB applies, and where the list starts. */
     static final class Ask {
-        String query = "", kind = "", genre = "", theme = "", when = "";
+        String query = "", kind = "", genre = "", theme = "", without = "", when = "";
         int maxRuntime, yearFrom, yearTo, similarTo, cards = 3;
         double minRating;
 
@@ -479,6 +480,7 @@ final class WellyTools {
             k.kind = a.optString("kind");
             k.genre = a.optString("genre");
             k.theme = a.optString("theme").trim();
+            k.without = a.optString("without").trim();
             k.when = a.optString("when").trim().toLowerCase(Locale.ROOT);
             k.maxRuntime = a.optInt("max_runtime");
             k.yearFrom = a.optInt("year_from");
@@ -491,7 +493,7 @@ final class WellyTools {
 
         /** Nothing asked for but something to watch. */
         boolean open() {
-            return (query + genre + theme + when).isEmpty() && !kind.equals("tv") && maxRuntime <= 0 && yearFrom <= 0 && yearTo <= 0
+            return (query + genre + theme + without + when).isEmpty() && !kind.equals("tv") && maxRuntime <= 0 && yearFrom <= 0 && yearTo <= 0
                     && similarTo <= 0 && minRating <= 0;
         }
     }
@@ -505,6 +507,7 @@ final class WellyTools {
         boolean named = !k.query.isEmpty() && k.similarTo <= 0;
         // What they don't like stays out of suggestions, but a title they name is theirs to find.
         WellyLearn.Never never = named ? new WellyLearn.Never() : learn.never(memory);
+        if (!named) for (String no : k.without.split("\\s*,\\s*")) learn.also(never, no);
         int asked = Taste.genre(k.genre);
         // shortcut: English genre words only (Taste.genre); add the TV's language if tastes lag behind in another one.
         if (!named && memory != null && asked == Taste.genre(words)) memory.ask(asked, System.currentTimeMillis());
