@@ -2451,7 +2451,7 @@ final class WellyTools {
         android.content.Intent search = new android.content.Intent(android.content.Intent.ACTION_SEARCH)
                 .putExtra(android.app.SearchManager.QUERY, q).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK);
         android.content.Intent results = new android.content.Intent(android.content.Intent.ACTION_VIEW,
-                android.net.Uri.parse("https://www.youtube.com/results?search_query=" + URLEncoder.encode(q, "UTF-8")))
+                android.net.Uri.parse("https://www.youtube.com/results?search_query=" + android.net.Uri.encode(q)))
                 .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK);
         android.content.Intent i = null;
         java.util.List<String> apps = new java.util.ArrayList<>(java.util.Arrays.asList(HomeApps.SMART_TUBE));

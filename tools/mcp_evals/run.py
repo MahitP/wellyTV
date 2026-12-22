@@ -189,6 +189,8 @@ def ask_all(tv, todo, me):
 
 
 if __name__ == '__main__':
+    if [a for a in sys.argv[1:] if a.startswith('-') and a not in ('--check', '--restore', '--skip')]:   # --help isn't a yes to 25 minutes on the TV
+        sys.exit('usage: run.py [--skip 32,53 | --restore | --check]')
     if '--check' in sys.argv:
         check()
     elif '--restore' in sys.argv:
