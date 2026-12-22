@@ -117,6 +117,7 @@ All of these need the TV on and reachable (home Wi-Fi, or Tailscale once 10.2b i
   - In a kids profile (there is none yet): nothing above PG on the TV tab or the screensaver.
   - Moving along the Dock stays as smooth as before.
   - Checked 2026-12-15 on the TV, with the start-up crash of #209 fixed (#210): Prime Video and Netflix each have a Christmas title with its reason, the trailer plays, Guest loses the other profile's titles at once, Seasonal Picks is 4 of 4, "what should I watch" in Guest starts with a Christmas one, the Dock runs at full rate (a short measurement; the snow alone draws at 20 a second).
+  - Seen 2026-12-21 on the TV: the Top Shelf waits (PR 214): 12 s on Home with no key pressed and the clock scene stays; a key press, then a rest on Prime Video or Netflix, and a Christmas film shows (not yet at 2 s, there at 8 s).
   - Left: a title by taste (the owner's profile had no favourite genre yet: tell Welly "I love horror", then look for "Christmas Horror"), Christmas switched off, "not for me", a kids profile.
 - [ ] **15. 10.7**: fix what was found, then the TV back to its input and asleep.
 
@@ -274,7 +275,7 @@ Taken from every merged PR's "not seen on the TV", the plans and the notes. No n
 - [ ] **The website** in Safari, Firefox and on a real phone, and with Reduce Motion on. Only look: its design is final.
 - [ ] **Welly's brain, step 2** (full history and a real Netflix import) and **step 3** (the Mac sorts titles, locked backups): the owner approved the design (docs/superpowers/specs/2026-12-15-welly-brain-design.md); each needs its own plan first, and the film table's licence read before step 3.
 - [ ] **The owner decides**: free or paid Gemini for Welly (what it would cost isn't worked out yet).
-- [ ] **Send the Mac's commits to GitHub** with the next PR: the blur fix and the test that puts settings back are only on the Mac (branch `after-home`).
+- [x] **Send the Mac's commits to GitHub** (done 2026-12-18 with PR 212: nothing on `after-home` is missing from `main`).
 - Waiting on purpose, not to do now: the volume keys on this TCL need root (docs/notes/ROOTING.md, "not yet").
 
 ### 11d. Ideas from what people hate about TV systems (TV-COMPLAINTS.md, 2026-12-16; after "Finish first")
