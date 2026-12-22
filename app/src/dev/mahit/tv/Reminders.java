@@ -41,6 +41,7 @@ public final class Reminders {
     private Reminders() {}
 
     static final String ACTION = HomeMode.PKG + ".REMIND";
+    private static final String GONE = "gone";
     private static final String FILE = "reminders.txt";
     static final long SNOOZE_MS = 10 * 60_000L;
     static final int MOST = 20;
@@ -168,6 +169,11 @@ public final class Reminders {
             return best;
         }
 
+        static boolean has(List<Item> items, Item one) {
+            for (Item i : items) if (i.due == one.due && i.text.equals(one.text)) return true;
+            return false;
+        }
+
         /** Removes those whose text has `words` in it ("oven"), or all for "all" or nothing; how many went. */
         static int cancel(List<Item> items, String words) {
             String w = words == null ? "" : words.trim().toLowerCase(Locale.ROOT);
@@ -203,8 +209,10 @@ public final class Reminders {
     static void update(Context c, java.util.function.Consumer<List<Item>> change) {
         SharedFiles.locked(c, FILE, () -> {
             List<Item> items = read(c);
+            int were = items.size();
             change.accept(items);
             write(c, items);
+            if (items.size() < were) c.sendBroadcast(new Intent(ACTION).setClass(c, Alarm.class).putExtra(GONE, true));   // the pop-up is in :keys
         });
     }
 
@@ -252,7 +260,8 @@ public final class Reminders {
     /** The alarm, in :keys (the manifest puts it there): the pop-up, if the key service runs there. */
     public static final class Alarm extends BroadcastReceiver {
         @Override public void onReceive(Context context, Intent intent) {
-            RemoteKeys.reminderDue();
+            if (intent.getBooleanExtra(GONE, false)) RemoteKeys.reminderGone();
+            else RemoteKeys.reminderDue();
         }
     }
 
@@ -282,6 +291,14 @@ public final class Reminders {
             card.show(next.text);
             Inbox.add(service, Ui.trf("Reminder: {text}", "text", next.text));
             AppLog.w("Reminder shown");
+        }
+
+        /** Cancelled elsewhere (Welly, Claude, the phone) while it shows: it goes too. */
+        void drop() {
+            if (showing == null || Plan.has(read(service), showing)) return;
+            showing = null;
+            card.hide();
+            card.postDelayed(this::check, 600);
         }
 
         /** OK (done) or Back (again in 10 minutes), while it shows: true when the key was the pop-up's. */

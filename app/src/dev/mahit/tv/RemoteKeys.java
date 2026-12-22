@@ -337,6 +337,10 @@ final class RemoteKeys {
         else AppLog.w("Reminder due with the key service off: it shows once the service starts");
     }
 
+    static void reminderGone() {
+        if (reminder != null) reminder.drop();
+    }
+
     static void serviceStarted(android.accessibilityservice.AccessibilityService s) {
         if (overlay == null) overlay = new KeysOverlay(s);
         overlay.watchBedtime();
