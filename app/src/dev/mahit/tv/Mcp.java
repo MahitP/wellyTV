@@ -221,6 +221,10 @@ final class Mcp {
             return failure("This computer can only look, not change anything (Settings › System › Connect Claude on "
                     + "the TV gives it full access).");
         }
+        JSONArray required = tool.input.optJSONArray("required");
+        for (int i = 0; required != null && i < required.length(); i++) {   // never guessed: a volume without its action went up
+            if (args.isNull(required.optString(i))) return failure(tool.name + " needs " + required.optString(i) + ". Nothing changed.");
+        }
         if (tool.tier == CAREFUL && !args.optBoolean("confirmed")) {
             JSONObject answers = params.optJSONObject("inputResponses");
             JSONObject yes = answers == null ? null : answers.optJSONObject("confirm");

@@ -149,6 +149,9 @@ public final class McpTest {
         JSONObject ok = Mcp.handle(rpc("tools/call", new JSONObject().put("name", "tv_volume").put("arguments", new JSONObject().put("action", "up")), true), host, full);
         check(!ok.optJSONObject("result").optBoolean("isError") && called.size() == 1, "an Act tool runs");
         check(ok.optJSONObject("result").optJSONObject("structuredContent").optBoolean("ok"), "structured content passes");
+        int before = called.size();
+        JSONObject half = Mcp.handle(rpc("tools/call", new JSONObject().put("name", "tv_volume").put("arguments", new JSONObject().put("level", 21)), true), host, full);
+        check(half.getJSONObject("result").optBoolean("isError") && called.size() == before, "no action: refused, never guessed");
         JSONObject ro = Mcp.handle(rpc("tools/call", new JSONObject().put("name", "tv_volume"), true), host, reader);
         check(ro.has("error") && called.size() == 1, "read-only can't even see an Act tool");
         JSONObject ask = Mcp.handle(rpc("tools/call", new JSONObject().put("name", "tv_screen_off"), true), host, full);
