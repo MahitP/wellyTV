@@ -1049,7 +1049,7 @@ final class WellyView extends View implements Choreographer.FrameCallback {
         dotW = cap.measureText(caption);
         previewW = small.measureText(Ui.tr("Preview")) + 24 * k;
         for (int i = 0; i < pills.length; i++) pillW[i] = pillText.measureText(pills[i] == null ? "" : pills[i]) + 56 * k;
-        if (!userWords.isEmpty()) setUser(userWords);
+        if (!userWords.isEmpty()) userFit = fit(userWords, user, COL_W * k, TextUtils.TruncateAt.START);   // not setUser: that ends a question (Yes and No)
         if (reply != null) {
             reply = layout(reply.getText().toString());
             words(reply.getText().toString());
