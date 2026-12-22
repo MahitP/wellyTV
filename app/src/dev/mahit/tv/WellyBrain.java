@@ -31,9 +31,9 @@ import java.util.regex.Pattern;
 /**
  * Welly's brains (docs/superpowers/specs/2026-12-15-welly-ai-design.md). Each profile has one: Online (Gemini's model, its
  * lite one, then Ollama on the Mac), Your Mac (Ollama only), or On This TV (WellyWords, no AI), which also steps in when no
- * other answers. OpenAI Chat Completions with tools; a 429 benches a brain for 10 minutes, anything else moves on for this
- * request only, and the next brain is told what's already done (WellyTurn). What a profile may do is WellyTools.runFor's;
- * names and addresses never go out (WellyVeil). Off the UI thread; replies on the main thread.
+ * other answers. OpenAI Chat Completions with tools; a 429 benches a brain for 10 minutes, and so does no answer when
+ * another brain is behind it (Gemini's big model is often overloaded: 6 s lost on every question). The next brain is told
+ * what's already done (WellyTurn). What a profile may do is WellyTools.runFor's; names and addresses never go out (WellyVeil). Off the UI thread; replies on the main thread.
  */
 final class WellyBrain {
     interface Listener {
@@ -84,10 +84,12 @@ final class WellyBrain {
     }
 
     private static final String GEMINI = "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions";
-    private static final int TIMEOUT = 6000, ROUNDS = 8, SURE_MS = 60_000, APART = 2 * 60 * 60_000;
+    private static final int TIMEOUT = 6000, ROUNDS = 8, SURE_MS = 60_000;
     private static final long BENCH = 10 * 60_000L;
     /** Brain name → when it may be tried again (after a 429). Static: survives the screen being rebuilt. */
     private static final Map<String, Long> BENCHED = new HashMap<>();
+    /** The same after a brain didn't answer; never the last one, which has nothing behind it. */
+    private static final Map<String, Long> SILENT = new HashMap<>();
     private static final Pattern WATCHING = Pattern.compile("^\\s*(hey\\s+)?(welly[,!.\\s]*)?(what\\s+(am|was)\\s+i\\s+watching|"
             + "continue\\s+watching|pick\\s+up\\s+where\\s+i\\s+left\\s+off|where\\s+(did\\s+)?i\\s+(leave|left)\\s+off)\\b.*",
             Pattern.CASE_INSENSITIVE);
@@ -287,6 +289,8 @@ final class WellyBrain {
         boolean quota = false;
         Reply r = kept != null ? kept : new Reply();   // one for all the brains: a step done by the first keeps its card
         for (Brain b : chain) {
+            boolean last = b == chain.get(chain.size() - 1);
+            if (!last && silent(b.name, System.currentTimeMillis())) continue;
             synchronized (BENCHED) {
                 Long until = BENCHED.get(b.name);
                 if (until != null && until > System.currentTimeMillis()) {
@@ -308,6 +312,7 @@ final class WellyBrain {
                 AppLog.w("Welly: " + b.name + " is out of quota");
                 quota = true;
             } catch (Exception e) {
+                if (!last) silence(b.name, System.currentTimeMillis());
                 AppLog.w("Welly: " + b.name + " skipped (" + e.getClass().getSimpleName() + ": " + e.getMessage() + ")");
             }
             if (!goes(t)) return new Reply();
@@ -335,6 +340,17 @@ final class WellyBrain {
         if (chain.isEmpty()) return failed(Ui.tr("I only know simple requests here, like “pause”, “open Netflix” or “find a comedy”."));
         return failed(quota ? Ui.tr("I’ve used up my free questions for now. Try again later.")
                 : Ui.tr("I can’t reach my brain right now. Check the TV’s internet and try again."));
+    }
+
+    static void silence(String brain, long now) {
+        synchronized (SILENT) { SILENT.put(brain, now + BENCH); }
+    }
+
+    static boolean silent(String brain, long now) {
+        synchronized (SILENT) {
+            Long until = SILENT.get(brain);
+            return until != null && until > now;
+        }
     }
 
     /** The Welly tab's buttons, in the TV's language, as the English ones WellyWords knows. */
@@ -521,7 +537,7 @@ final class WellyBrain {
         if (!noticed.isEmpty()) s.append("What you picked up from how they talk (guesses, so go easy; ask how something went once its day has passed):\n");
         for (String f : noticed) s.append("- ").append(f).append('\n');
         long last = m == null ? 0 : m.talkedAt();
-        if (last > 0 && System.currentTimeMillis() - last > APART && !m.turns().isEmpty()) {
+        if (last > 0 && System.currentTimeMillis() - last > WellyMemory.APART && !m.turns().isEmpty()) {
             s.append("The messages before this one are from ").append(new SimpleDateFormat("EEEE d MMMM, h:mm a", Locale.US).format(new Date(last)))
                     .append(": this is a new conversation, so don't answer them again, but you may come back to something in them if it's natural.\n");
         }

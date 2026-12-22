@@ -89,6 +89,8 @@ final class WellyMemory {
     static final int NOTICED = 60, ASKED = 100, WRONG = 200;
     /** Something going on in their life now ("an exam on Friday") is kept this long. */
     private static final long MOMENT = 14 * DAY;
+    /** This long without a word and it's a new chat. */
+    static final long APART = 2 * 60 * 60_000L;
     private int nextId = 1;
     /** True once, on the first open after Welly learned to remember: it says so. */
     private boolean hello;
@@ -166,11 +168,17 @@ final class WellyMemory {
         return new ArrayList<>(turns);
     }
 
-    synchronized void addTurn(String role, String text) {
+    void addTurn(String role, String text) {
+        addTurn(role, text, System.currentTimeMillis());
+    }
+
+    /** A new chat's first answer still knew the last one (WellyBrain says when it was); after it, those words would pass for today's. */
+    synchronized void addTurn(String role, String text, long now) {
         if (text == null || text.trim().isEmpty()) return;
+        if (role.equals("user") && now - talkedAt > APART) turns.clear();
         turns.add(new String[] {role, secret(text) ? "(something private, not kept)" : text.trim()});
         while (turns.size() > TURNS) turns.remove(0);
-        talkedAt = System.currentTimeMillis();
+        talkedAt = now;
         for (Iterator<Told> i = told.iterator(); i.hasNext(); ) {
             Told t = i.next();
             if (t.kind.equals("moment") && talkedAt - t.at > MOMENT) i.remove();

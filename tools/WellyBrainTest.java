@@ -61,6 +61,9 @@ public class WellyBrainTest {
             String n = own.getJSONObject(i).getJSONObject("function").getString("name");
             ok(names.add(n), n + " twice");
         }
+        WellyBrain.silence("big", 1000);
+        ok(WellyBrain.silent("big", 2000) && !WellyBrain.silent("small", 2000), "a brain that didn't answer rests, the others don't");
+        ok(!WellyBrain.silent("big", 1000 + 10 * 60_000L), "and is tried again after 10 minutes");
         System.out.println("WellyBrainTest: " + checks + " checks passed");
     }
 }
