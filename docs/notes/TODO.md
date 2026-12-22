@@ -289,6 +289,13 @@ Apple-style Handoff between every TV with Welly in the home: open Home on anothe
 - [ ] **A real LG and Samsung**: pairing time on an old TV (each 2048-bit power takes 10 to 30 s there, "Pairing…" meanwhile), the offer and OK, the two new LG permissions `READ_RUNNING_APPS` and `CONTROL_INPUT_MEDIA_PLAYBACK` (names written from memory, unverified; the second client key asks once more), whether a hidden webOS page's timers run so the pause can fire, that Samsung can't pause, and the scan finding a Google TV on 7084 (7085 to 7093 are missed).
 - [ ] **Native speakers** for the new strings (about 60 in 28 languages, all written by Claude, none read by a native speaker; Arabic and Hebrew first).
 
+### 11f. Wellmere, the owner's browser (2026-12-22; its own repo, `dev.mahit.wellmere`)
+- [x] **On the Dock**, after the default apps, so none drops off. A profile that arranged its own Dock adds it in Settings › Shelf.
+- [x] **Its last four sites on the Top Shelf** while it's focused, whatever the Top Shelf shows otherwise (not when it's off). They come from Wellmere's app shortcuts, which Android only gives to the home screen. Shown to the person whose name Wellmere's profile has, or to a manager when it's nobody's here; never in Kids mode or Continue Watching. `Wellmere.java`, `tools/WellmereTest.java`.
+- [x] **Opens on the current profile's own**: `HomeApps.open` passes the profile's name, and Wellmere opens its profile with that name, if it has one.
+- [x] Seen on the TV: the Dock icon, opening it, and no sites for someone who isn't a manager. The sites themselves were seen on the emulator.
+- [ ] See the sites on the TV as the manager.
+
 ### 12. The public build (keep this section last: new items go above it; owner's rule, 2026-12-14)
 
 Until the owner says the personal build is **finished**, every change goes only into their personal build: the code still goes to GitHub (a PR for big or important changes; small ones are committed on the Mac and go up with the next PR), and the build installed on their TCL is their own (`./build.sh` with `config.properties`, signed with `welly.keystore`). No public releases, version bumps or LG and Samsung listings until then; v2.0.2 stays the public version. When the owner says they're finished, the public build is made from that finished build:
