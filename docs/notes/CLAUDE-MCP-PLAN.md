@@ -579,6 +579,8 @@ Results on the TCL, 2026-12-15 evening (as Guest, Welly 2.0.2 own build):
    again resumes. Forget wasn't tried: it would unpair this Mac, and pairing again needs the manager on the TV.
 7. Not done: needs Claude Desktop open with the card.
 8. At night only: dot, capsule and toast look right. Daylight and Reduce Motion are left.
+2026-12-22 (as the manager): 2. after 10 minutes of a film on YouTube `tv_status` answers in 0.1 s and `:home` is still there
+(not Netflix: its history is someone's). 8. Reduce Motion: toast, dot and floor plan look right. Daylight is left.
 Also found: `tv_open` of Welly started the microphone (and asked for it); now it only shows the tab.
 
 ---
