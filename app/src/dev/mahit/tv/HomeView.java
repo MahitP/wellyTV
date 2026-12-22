@@ -694,7 +694,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
 
     /** What the hero shows: a recommendation or, without any, the date, the time and the weather. */
     private static final class Hero {
-        String label = "", title = "", meta = "", rating = "", app = "";
+        String label = "", title = "", meta = "", rating = "", app = "", action = "";
         boolean clock, button;
         int dots, dot;
         StaticLayout titleLayout, overviewLayout;
@@ -2057,6 +2057,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         // one), "picks" the recommendations whatever is focused, "off" only the wallpaper.
         String mode = Prefs.topShelf();
         String pkg = shelf.isEmpty() || shelfIndex >= shelf.size() ? null : shelf.get(shelfIndex).pkg;
+        if (Wellmere.is(pkg) && !mode.equals("off")) mode = "app";   // its last sites, which no other choice would show
         if (mode.equals("all") && !Wallpaper.videoApp(pkg)) pkg = firstVideoApp();
         String where = zone == Z_HERO ? "hero" : zone == Z_SHELF ? "shelf" : "";
         boolean onTv = tab == TAB_TV && !sheetOpen;
@@ -2079,7 +2080,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
             return;
         }
         boolean media = !mode.equals("off") && onTv
-                && Wallpaper.media(where, mode.equals("picks") ? !picks.isEmpty() : Wallpaper.videoApp(pkg));
+                && Wallpaper.media(where, mode.equals("picks") ? !picks.isEmpty() : Wallpaper.videoApp(pkg) || Wellmere.is(pkg));
         // Only once the focus has rested on this Dock app for DWELL_MS: moving along the Dock keeps the clock scene.
         if (!media || !dwellArmed) {
             media = false;
@@ -2129,7 +2130,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
             // What they last opened there, the season's and their taste's, this hour's picks on it, then the app's own titles.
             List<Recs.Pick> hour = new ArrayList<>();
             for (Recs.Pick p : picks) if (watchPkg.equals(p.pkg)) hour.add(p);
-            List<Recs.Pick> mediaPicks = withOffer(Seasons.join(watched != null && recs.sees(watched) ? watched : null,
+            List<Recs.Pick> mediaPicks = withOffer(Wellmere.is(watchPkg) ? Wellmere.sites(getContext()) : Seasons.join(watched != null && recs.sees(watched) ? watched : null,
                     welly.tools.forYou.of(watchPkg), hour, recs.forApp(watchPkg), Recs.APP_PAGES));
             if (mediaPicks.isEmpty()) {
                 backgroundMode = BACKGROUND_PROFILE;
@@ -2665,7 +2666,8 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         h.dots = appPicks.size();
         h.dot = pickIndex;
         h.metaW = tvMeta.measureText(h.meta);
-        h.appW = tvButton.measureText(Ui.tr("Play"));
+        h.action = Wellmere.is(p.pkg) ? Ui.trf("Open {name}", "name", h.app) : Ui.tr("Play");
+        h.appW = tvButton.measureText(h.action);
         // Badges: the age rating, the ★ score, then any extras (the preview's 4K, Dolby Vision…).
         List<String> badges = new ArrayList<>();
         if (p.cert != null && !p.cert.isEmpty()) badges.add(p.cert);
@@ -9617,7 +9619,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         c.scale(s, s, heroButton.centerX(), heroButton.centerY());
         Symbols.draw(getContext(), c, "play", heroButton.left + pad + icon / 2, heroButton.centerY(), icon, ink);
         tvButton.setColor(ink);
-        Rtl.text(c, Ui.tr("Play"), heroButton.left + pad + icon + 12 * k, heroButton.centerY() + Ui.halfCap(tvButton), tvButton);
+        Rtl.text(c, h.action, heroButton.left + pad + icon + 12 * k, heroButton.centerY() + Ui.halfCap(tvButton), tvButton);
         c.restore();
     }
 

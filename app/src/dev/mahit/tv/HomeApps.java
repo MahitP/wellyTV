@@ -330,16 +330,17 @@ final class HomeApps {
 
     private static List<String> dockPackages(Context c) {
         List<String> custom = Prefs.shelf();
-        if (custom != null) return custom;
-        List<String> out = new ArrayList<>();
+        List<String> out = custom != null ? custom : new ArrayList<>();
         Set<String> keys = new HashSet<>();
         PackageManager pm = c.getPackageManager();
-        for (String[] d : SHELF) {
+        if (custom == null) for (String[] d : SHELF) {
             if (out.size() < DOCK_DEFAULT && !keys.contains(d[0]) && launchIntent(pm, d[2]) != null) {
                 keys.add(d[0]);
                 out.add(d[2]);
             }
         }
+        // After the default Dock, so none of its apps drops off; a profile that arranged its own Dock keeps that.
+        if (!Prefs.ownShelf() && !out.contains(Wellmere.PKG) && launchIntent(pm, Wellmere.PKG) != null) out.add(Wellmere.PKG);
         return out;
     }
 
@@ -1177,6 +1178,11 @@ final class HomeApps {
                 return false;
         }
         if (intent == null) return false;
+        if (it.kind == APP && Wellmere.is(it.pkg)) {   // on the profile with the same name
+            String who = ProfileManager.current(a).name;
+            intent.putExtra(Wellmere.PROFILE, who);
+            if (plain != null) plain.putExtra(Wellmere.PROFILE, who);
+        }
         intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         try {
             a.startActivity(intent, options);
@@ -1217,7 +1223,8 @@ final class HomeApps {
     private static void opened(Context c, Item it) {
         ProfileManager.touch(c);
         if (it.kind != APP || it.pkg == null) return;
-        WatchLog.launched(c, it.title, it.tmdbId, it.mediaKind, it.label, it.pkg, it.uri);
+        boolean site = Wellmere.is(it.pkg);   // a web page isn't something watched: only that Wellmere was opened
+        WatchLog.launched(c, site ? null : it.title, it.tmdbId, site ? null : it.mediaKind, it.label, it.pkg, site ? null : it.uri);
     }
 
     /**

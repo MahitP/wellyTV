@@ -802,6 +802,9 @@ final class Prefs {
         return out;
     }
 
+    /** Whether the current profile arranged its own Dock. */
+    static boolean ownShelf() { return pp().contains("shelf"); }
+
     static void setShelf(List<String> packages) {
         putOwn("shelf", joined(packages));
     }
