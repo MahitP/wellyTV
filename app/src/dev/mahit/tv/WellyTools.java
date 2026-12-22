@@ -2501,15 +2501,8 @@ final class WellyTools {
         // The TV itself (Glassio's "TV info"): what it is, where it is on the home network, and room left.
         o.put("model", android.os.Build.MANUFACTURER + " " + android.os.Build.MODEL).put("android", android.os.Build.VERSION.RELEASE);
         if (!Prefs.tvName().isEmpty()) o.put("name", Prefs.tvName());   // About This TV's Name (DuoRemote shows it)
-        android.net.LinkProperties lp = cm == null ? null : cm.getLinkProperties(cm.getActiveNetwork());
-        if (lp != null) {
-            for (android.net.LinkAddress la : lp.getLinkAddresses()) {
-                if (la.getAddress() instanceof java.net.Inet4Address) {
-                    o.put("ip_address", la.getAddress().getHostAddress());
-                    break;
-                }
-            }
-        }
+        java.net.InetAddress lan = KeyPage.lanAddress(context);   // never a VPN's
+        if (lan != null) o.put("ip_address", lan.getHostAddress());
         android.os.StatFs fs = new android.os.StatFs(android.os.Environment.getDataDirectory().getPath());
         o.put("storage_free_gb", Math.round(fs.getAvailableBytes() / 1e8) / 10.0).put("storage_total_gb", Math.round(fs.getTotalBytes() / 1e8) / 10.0);
         android.app.ActivityManager.MemoryInfo mi = new android.app.ActivityManager.MemoryInfo();
