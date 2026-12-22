@@ -43,6 +43,13 @@ def check():
     assert changed({'a': 'on', 'b': 'x'}, {'a': 'off', 'b': 'x', 'c': 'new'}) == {'a': 'on'}
     assert theirs({'appearance.theme': 'auto', 'appearance.clock': 'auto'}, True) == {'appearance.theme': 'auto', 'appearance.clock': 'auto'}
     assert theirs({'appearance.theme': 'auto', 'appearance.clock': 'auto'}, False) == {'appearance.clock': 'auto'}
+
+    class Busy:
+        answers = [{'error': {'message': 'Slow down: at most 30 calls a minute.'}}, {'result': 'ok'}]
+        def post(self, message): return self.answers.pop(0)
+    sleep, time.sleep = time.sleep, lambda s: None
+    assert result(Busy(), 'tools/call', {}) == 'ok'
+    time.sleep = sleep
     print('mcp_evals: %d tasks, every tool and key exists' % len(tasks()))
 
 
@@ -79,10 +86,22 @@ def link():
     return tv_mcp.Paired(tv, tv_mcp.read_token(tv['tv']))
 
 
+def result(tv, method, params):
+    """The TV's answer; at its 30 calls a minute it says "Slow down", so wait and ask again (for a minute and a bit)."""
+    for _ in range(8):
+        r = tv.post({'jsonrpc': '2.0', 'id': 1, 'method': method, 'params': params})
+        if 'result' in r:
+            return r['result']
+        if 'Slow down' not in r['error']['message']:
+            break
+        time.sleep(10)
+    sys.exit('mcp_evals: the TV answered: %s' % r['error']['message'])
+
+
 def settings(tv):
     """Every setting with a value: {key: value}."""
-    r = tv.post({'jsonrpc': '2.0', 'id': 1, 'method': 'resources/read', 'params': {'uri': 'welly://settings'}})
-    return {x['key']: x['value'] for x in json.loads(r['result']['contents'][0]['text']) if 'value' in x}
+    r = result(tv, 'resources/read', {'uri': 'welly://settings'})
+    return {x['key']: x['value'] for x in json.loads(r['contents'][0]['text']) if 'value' in x}
 
 
 def changed(before, now):
@@ -90,7 +109,7 @@ def changed(before, now):
 
 
 def tool(tv, name, args):
-    return tv.post({'jsonrpc': '2.0', 'id': 1, 'method': 'tools/call', 'params': {'name': name, 'arguments': args}})['result']
+    return result(tv, 'tools/call', {'name': name, 'arguments': args})
 
 
 def put(tv, changes):
@@ -165,7 +184,7 @@ def ask_all(tv, todo, me):
             ok = t['key'] in used
         passed += ok
         print('%s %s  →  %s' % ('PASS' if ok else 'FAIL', t['ask'], ', '.join(n for n, _ in calls) or 'no tools'), flush=True)
-        time.sleep(5)   # the TV takes 30 calls a minute
+        time.sleep(12)   # the TV takes 30 calls a minute, an ask about 9 of them
     return passed
 
 
