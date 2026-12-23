@@ -26,6 +26,10 @@ public class InsightTest {
         m = WellyTools.musicCredits(show);
         ok(m.length() == 1 && m.getJSONObject(0).getString("name").equals("Ramin"), "show: the composer only: " + m);
         ok(WellyTools.musicCredits(null).length() == 0, "no crew");
+        // "I've seen Dune": the whole title, or all of it before its colon; "Harry Potter" is eight films.
+        ok(WellyTools.named("Dune", "dune") && WellyTools.named("The Office", "the office") && WellyTools.named("Office", "The Office")
+                && WellyTools.named("Avatar: The Last Airbender", "avatar") && !WellyTools.named("Harry Potter and the Goblet of Fire", "harry potter")
+                && !WellyTools.named("A Ghost Story", "a ghost") && !WellyTools.named("Dune", "?"), "the title they named");
         // Catch Me Up: before S2 E5 → S2 up to E4; before S3 E1 → all of S2; S1 E1 or no season → nothing.
         ok(java.util.Arrays.equals(WellyTools.catchUpRange(2, 5), new int[] {2, 4}), "mid-season");
         ok(java.util.Arrays.equals(WellyTools.catchUpRange(3, 1), new int[] {2, Integer.MAX_VALUE}), "a new season: the last one whole");

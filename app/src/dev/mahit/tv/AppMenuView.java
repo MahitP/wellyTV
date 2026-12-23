@@ -34,7 +34,7 @@ import java.util.List;
  * only move springs (no allocation in doFrame or onDraw).
  */
 final class AppMenuView extends View implements Choreographer.FrameCallback {
-    static final int MOVE = 1, INFO = 2, DELETE = 3, CANCEL = 4, HIDE = 5, LOCK = 6, NEW_FOLDER = 7, MOVE_OUT = 8, NOT_NOW = 9;
+    static final int MOVE = 1, INFO = 2, DELETE = 3, CANCEL = 4, HIDE = 5, LOCK = 6, NEW_FOLDER = 7, MOVE_OUT = 8, NOT_NOW = 9, SEEN = 10, NOT_FOR_ME = 11;
     /** Move to the folder `MOVE_TO + i` (showMove's `into`). */
     static final int MOVE_TO = 100;
 
@@ -61,7 +61,7 @@ final class AppMenuView extends View implements Choreographer.FrameCallback {
     private final List<String> into = new ArrayList<>();
     private int index, pending, generation;
     private long lastNanos;
-    private String title = "", message = "";
+    private String title = "", message = "", shown;
 
     private Bitmap blurred, lifted;
     private final RectF anchor = new RectF(), panel = new RectF(), rowRect = new RectF(), screen = new RectF();
@@ -95,10 +95,11 @@ final class AppMenuView extends View implements Choreographer.FrameCallback {
     /**
      * The menu for `it` (an app or a folder), drawn from `at`, its tile on screen as focused (radius `radius`).
      * `deletable`: Remove can run (HomeMode.mayUninstall). `lockable`: App Lock can lock it, and `locked` says it is.
-     * `kids`: Kids mode, only Hide (on a show's poster).
+     * `kids`: Kids mode, only Hide (on a show's poster). `shown`: the Top Shelf's title, for Seen and Not for Me, or null.
      */
-    void show(HomeApps.Item it, RectF at, float radius, boolean deletable, boolean lockable, boolean locked, boolean kids) {
+    void show(HomeApps.Item it, RectF at, float radius, boolean deletable, boolean lockable, boolean locked, boolean kids, String shown) {
         moving = offer = false;
+        this.shown = shown == null || shown.length() <= 32 ? shown : shown.substring(0, 31).trim() + "…";
         this.deletable = deletable;
         this.lockable = lockable;
         this.locked = locked;
@@ -218,6 +219,10 @@ final class AppMenuView extends View implements Choreographer.FrameCallback {
             if (app) rows.add(INFO);
             if (app && lockable) rows.add(LOCK);
             if (app && deletable) rows.add(DELETE);
+            if (shown != null) {   // farthest from the app: they're about the title above it
+                rows.add(NOT_FOR_ME);
+                rows.add(SEEN);
+            }
         }
         title = message = "";
         layout();
@@ -257,6 +262,8 @@ final class AppMenuView extends View implements Choreographer.FrameCallback {
             case LOCK: return locked ? Ui.tr("Don’t Require Passcode") : Ui.tr("Require Passcode");
             case HIDE: return Ui.tr("Hide from Continue Watching");
             case NOT_NOW: return Ui.tr("Not Now");
+            case SEEN: return Ui.trf("I’ve Seen “{title}”", "title", shown);
+            case NOT_FOR_ME: return Ui.tr("Not for Me");
             case DELETE: return asking ? Ui.tr("Delete") : Ui.tr("Remove App");
             default: return Ui.tr("Cancel");
         }
@@ -578,6 +585,15 @@ final class AppMenuView extends View implements Choreographer.FrameCallback {
                 c.drawCircle(cx, cy + 0.42f * s, 0.13f * s, dot);
                 break;
             }
+            case SEEN:   // checkmark.circle
+                c.drawCircle(cx, cy, s, stroke);
+                c.drawLine(cx - 0.42f * s, cy + 0.04f * s, cx - 0.1f * s, cy + 0.38f * s, stroke);
+                c.drawLine(cx - 0.1f * s, cy + 0.38f * s, cx + 0.44f * s, cy - 0.36f * s, stroke);
+                break;
+            case NOT_FOR_ME:   // nosign
+                c.drawCircle(cx, cy, s, stroke);
+                c.drawLine(cx - 0.7f * s, cy - 0.7f * s, cx + 0.7f * s, cy + 0.7f * s, stroke);
+                break;
             case NOT_NOW:
             case HIDE: {   // eye.slash
                 rowRect.set(cx - s, cy - 0.62f * s, cx + s, cy + 0.62f * s);

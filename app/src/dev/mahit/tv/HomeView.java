@@ -7158,7 +7158,63 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
             startMove();
             return;
         }
-        appMenu.show(it, at, radius, app && HomeMode.mayUninstall(c, it.pkg), lockable, lockable && AppLock.locked(c, it.pkg), kids);
+        appMenu.show(it, at, radius, app && HomeMode.mayUninstall(c, it.pkg), lockable, lockable && AppLock.locked(c, it.pkg), kids,
+                (menuTitle = titleShown()) == null ? null : menuTitle.title);
+    }
+
+    /** The Top Shelf's title when the menu opened: what Seen and Not for Me are about, though the shelf may turn. */
+    private Recs.Pick menuTitle;
+
+    /** The film or show on the Top Shelf that this profile can say something about, or null. */
+    private Recs.Pick titleShown() {
+        Recs.Pick p = tab == TAB_TV && !sheetOpen && folderOpen == null ? currentPick() : null;
+        return p == null || p == offerPick || p.id <= 0 || p.title == null || !("movie".equals(p.kind) || "tv".equals(p.kind))
+                || ProfileManager.current(getContext()).guest() ? null : p;
+    }
+
+    /** Seen, or Not for Me: kept off the UI thread (a long seen list is written whole), and the Top Shelf moves on. */
+    private void sayAbout(Recs.Pick p, boolean seen) {
+        if (p == null) return;
+        Context c = getContext();
+        WellyMemory m = WellyMemory.of(c, ProfileManager.current(c));
+        LOADER.execute(() -> {
+            long now = System.currentTimeMillis();
+            Runnable back = seen ? m.saw(p.kind, p.id, p.title, now) : m.before("title", p.title);
+            String no = seen ? "" : m.tell("title", p.title, -1, now);
+            String app = null, as = p.title;   // what they were in the middle of leaves Continue Watching too
+            for (WatchLog.Entry e : WatchLog.list(c)) if (!e.hidden && e.tmdbId == p.id && p.kind.equals(e.kind)) {
+                app = e.pkg;
+                as = e.title;
+            }
+            String from = app, logged = as;
+            if (from != null && no.isEmpty()) {
+                WatchLog.hide(c, from, logged);
+                WatchNext.hide(from, logged, now);
+            }
+            handler.post(() -> {
+                if (!no.isEmpty()) {
+                    showToast(Ui.tr("My memory is full. Ask me to forget something first."));
+                    return;
+                }
+                shelfAgain();
+                offerUndo(seen ? Ui.trf("You’ve seen {title}.", "title", p.title) : Ui.trf("Got it, {title} isn’t for you.", "title", p.title), () -> LOADER.execute(() -> {
+                    back.run();
+                    if (from != null) {
+                        WatchLog.unhide(c, from, logged);
+                        WatchNext.unhide(from, logged);
+                    }
+                    handler.post(this::shelfAgain);
+                }));
+            });
+        });
+    }
+
+    /** The Top Shelf's titles chosen again, though the same app is focused. */
+    private void shelfAgain() {
+        if (backgroundMode == BACKGROUND_MEDIA) backgroundPackage = "";
+        glance.refresh();
+        updatePicks();
+        syncBackgroundFocus(true);
     }
 
     private static void grownRect(RectF out, RectF r, float dy) {
@@ -7189,6 +7245,10 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
                 break;
             case AppMenuView.HIDE:
                 hideWatching(it);
+                break;
+            case AppMenuView.SEEN:
+            case AppMenuView.NOT_FOR_ME:
+                sayAbout(menuTitle, action == AppMenuView.SEEN);
                 break;
             case AppMenuView.NOT_NOW:
                 notNowOffer();
@@ -7265,6 +7325,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         undo = null;
         click.toggle(false);
         back.run();
+        toastAt = Math.min(toastAt, SystemClock.uptimeMillis() - TOAST_MS + 300);   // "Press OK to undo" leaves now: Undone doesn't wait behind it
         showToast(Ui.tr("Undone."));
         return true;
     }

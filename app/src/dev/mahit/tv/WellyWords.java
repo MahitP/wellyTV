@@ -170,6 +170,9 @@ final class WellyWords {
         on("(?:don'?t|do not) learn (?:from )?(?:this |anything )?(?:tonight|today|now)|no learning tonight", m -> new Call("learning", "action", "tonight"));
         on("(?:that|it|this) (?:wasn'?t|was not) me|(?:that|it) was(?:n'?t| not) (?:me|mine)|not me", m -> new Call("learning", "action", "not_me"));
         on("(?:that'?s |that is |it'?s |it is )?not (?:for me|my thing|my kind of thing)|i'?m not into (?:it|that|this)|not (?:that|this) one", m -> new Call("rate", "like", "false"));
+        on("(?:i(?:'ve| have) )?(?:already )?(?:seen|watched) (?:that|it|this)(?: one| film| movie| show)?(?: already| before)?", m -> new Call("seen"));
+        on("i(?:'ve| have) (?:already )?(?:seen|watched) (?!(?:enough|better|worse|every\\w*|nothing|all|some|any|most|none|a lot|lots|many|them|those|these|both|you|him|her)(?: |$))(.+?)(?: already| before)?",
+                m -> new Call("seen", "title", m.group(1)));
         on("i (?:really )?(?:loved|liked|enjoyed) (?:that|it|this)(?: one)?|loved it|(?:that|it) was (?:great|amazing|so good|awesome|brilliant)", m -> new Call("rate", "like", "true"));
         on("my (?:favou?rite )?team is (?:the )?(.+)", m -> new Call("remember", "kind", "team", "about", capitals(m.group(1)), "like", "true"));
         // Better picks and more knowledge (design §11, §3.6, §3.7)
@@ -301,7 +304,7 @@ final class WellyWords {
     /** Only what they say about themselves ("I hate horror", "call me Max", "that wasn't me"): kept before any AI hears it. */
     static boolean personal(List<Call> calls) {
         if (calls.isEmpty()) return false;
-        for (Call c : calls) if (!PERSONAL.contains(c.tool) && !(c.tool.equals("show_setting") && "welly.forget".equals(c.args.get("key")))) return false;
+        for (Call c : calls) if (!PERSONAL.contains(c.tool) && !(c.tool.equals("seen") && c.args.isEmpty()) && !(c.tool.equals("show_setting") && "welly.forget".equals(c.args.get("key")))) return false;
         return true;
     }
 

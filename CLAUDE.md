@@ -694,7 +694,7 @@ entries; its system pieces are in `PROTECTED`. USB debugging opens ADB on 5555 t
   process writes it): reminders, the doorbell, an update ready and a low battery; Control Center's card shows how many
   came since it was opened and OK lists the latest. Kids Daily Limit (`AppLock.dailyLimit`, "!kids <minutes>" on the
   lock file's first line): `KeysOverlay.checkLimit` sums today's Screen Time each minute and, once past it, brings the
-  home screen back with "Time’s Up" (`HomeActivity.EXTRA_TIMES_UP`). Google TV only.
+  home screen back with "Time’s Up" (`HomeActivity.EXTRA_TIMES_UP`); each child's own minutes are kept in `kids-time.txt`. Google TV only.
   Search (`SearchBar`, owner's wish 2026-12-14, after iOS 26's Home Screen; web `openSearch`): a small glass Search capsule
   shows at the bottom only on All Apps' last row (the owner's pick 2026-12-15, after BetterTab; `HomeView.drawFind`,
   `onFind`; web `updateFind`, `st.find`). ↓ lights it, OK on it (or ↓ held, `gridAtBottom`, `HOLD_MS`) stretches it into
@@ -752,10 +752,16 @@ entries; its system pieces are in `PROTECTED`. USB debugging opens ADB on 5555 t
   then `card~cards.json`; `Photos.card` keeps them in files/cards and drops pictures the list no longer names).
   `Glance.customCards` and card.py check the same limits (64 KB, plain text, ids `[a-z0-9-]`). No network. Google TV only.
   Imported history (`History`, couch-tv #16, owner's wish 2026-12-10): `python3 tools/import_history.py [IP]
-  NetflixViewingHistory.csv` (or Takeout's YouTube `watch-history.json`; `--profile <id>`, `--clear`) sends only a
-  summary (shows by episodes, films, channels; no dates or links) through the photo inbox as
-  `history~<profile>~<netflix|youtube>.json` into files/history. Welly's prompt gets it (`History.prompt`), and Recs leaves
-  out picks whose title or franchise was watched (`History.watched`; Trakt's in-progress stay). No network. Google TV only.
+  NetflixViewingHistory.csv` (or Takeout's YouTube `watch-history.json`; `--profile <id>`, `--clear`, `--no-tmdb`) sends every
+  show and film with its first and last day (YouTube: only channels) through the photo inbox as
+  `history~<profile>~<netflix|youtube>.json` into files/history. The Mac asks TMDB for each title's number first (only the title
+  goes); what isn't certain is kept by name and listed. Welly's prompt gets only the channels. Google TV only.
+  Everything watched (`SeenList`, pure; step 2 of the Welly's brain design, built 2026-12-23): one line a title in
+  `files/welly/<id>.seen`, no limit, never sent anywhere. `WellyMemory` owns it: the diary's half-watched and more go in, an
+  import is merged when it comes (`catchUp`, `bring`; `--clear` takes out what was only imported), "that wasn't me", Forget
+  Everything and Reset take out. A number decides first, then the name for the same kind. Every suggestion asks it:
+  `Recs.seen`, `WellyPicks`, Family Pick. Told by hand: hold OK on the Dock while a title shows (I've Seen, Not for Me; both
+  with Undo) or Welly's `seen` and `rate`. A title they said isn't for them leaves the Top Shelf too (`WellyMemory.refused`).
   Hide from Continue Watching (owner's wish, 2026-12-10): Welly's `continue_watching` with `hide` (the hold menu no
   longer offers it, owner's wish 2026-12-12; only a Kids poster's Hide is left there) marks it hidden in the profile's `WatchLog` (`hid`) and in Up Next's
   `Prefs.watchHidden` (`pkg|title|when`); opening or playing it again brings it back. Web: `Profiles.hide`.

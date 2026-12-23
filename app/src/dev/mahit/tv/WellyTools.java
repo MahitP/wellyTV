@@ -107,6 +107,9 @@ final class WellyTools {
             tools.put(tool("rate", "\"Not for me\" or \"I loved that\" about a title: kept so picks follow it. Not for me, without a title, "
                     + "is the first card of the last search: it's swapped for the next. Loved, without a title, is what they watched last.",
                     "!like:boolean:true for loved it, false for not for me", "title_id:integer:TMDB id", "title:string:The title, if they name one"));
+            tools.put(tool("seen", "They say they've already seen a film or show (\"I've seen Dune\"): kept, so it's never suggested as new. Without a title "
+                    + "it's the first card of the last search, swapped for the next. If they also loved or hated it, call rate too.",
+                    "title_id:integer:TMDB id", "title:string:The title, if they name one"));
             tools.put(tool("open_title", "Open a title from search_titles in its app.", "!title_id:integer:TMDB id", "!kind:string:movie or tv"));
             tools.put(tool("my_list", "This person's My List (titles to watch later): add or remove a title from search_titles "
                     + "(\"add it to my list\"), or list it (\"what's on my list\"). The Top Shelf shows it too.",
@@ -164,7 +167,7 @@ final class WellyTools {
             tools.put(tool("sleep_timer", "Turn the TV off after some minutes; 0 cancels.", "!minutes:integer:Minutes"));
             tools.put(tool("reminder", "Set, list or cancel reminders (\"remind me in 20 minutes to check the oven\"). When one is due it pops up over any app: OK is done, Back is again in 10 minutes.",
                     "!action:string:set, list or cancel",
-                    "when:string:For set, the time as they said it, in English: in 20 minutes, in an hour, at 8 pm, tomorrow at 9 am (within a week)",
+                    "when:string:For set, the time as they said it, in English: in 20 minutes, in an hour, at 8 pm, tomorrow at 9 am (within a week). They gave no time (\"later\")? Don't set one: ask when",
                     "text:string:For set, what to remind them of, short (check the oven); for cancel, a word from it, or all"));
             tools.put(tool("music", "Control what's playing in any app: play, pause, stop, next, previous, or skip forward or back some seconds.",
                     "!action:string:play, pause, stop, next, previous, forward or back", "seconds:integer:For forward or back; default 10"));
@@ -236,6 +239,7 @@ final class WellyTools {
                 case "title_info": return titleInfo(a.optString("what"), a.optInt("title_id"), a.optString("kind"), a.optString("title"));
                 case "wikipedia": return wikipedia(a.optString("query"));
                 case "routine": return routine(a.optString("action", "list"), WellyWords.routineName(a.optString("name")), a.optString("steps").trim());
+                case "seen": return seen(a.optInt("title_id"), a.optString("title"));
                 case "rate": return rate(a.optBoolean("like"), a.optInt("title_id"), a.optString("title"));
                 case "weather": return weather(a.optString("place"));
                 case "cast_crossref": return castCrossref(a.optInt("title_id"), a.optString("kind", "movie"));
@@ -1619,20 +1623,51 @@ final class WellyTools {
         Result kept = learn.remember(memory, "title", p.title, like ? 1 : -1);
         if (kept.failed) return kept;
         final String name = p.title;
-        Result r;
-        Ask again = lastAsk;
-        boolean shown = false;
-        for (Recs.Pick x : last) shown |= x.id == p.id;
-        if (!like && shown && again != null && (again.query.isEmpty() || again.similarTo > 0)) {
-            r = searchTitles(again);   // the same search again, now without it
-            r.json = new JSONObject(r.json).put("took_off", name).toString();
-        } else {
-            r = new Result(new JSONObject().put(like ? "loved" : "not_for_me", name).put("note", "kept: picks follow it").toString());
-        }
+        Result r = like ? null : without(p);
+        if (r == null) r = new Result(new JSONObject().put(like ? "loved" : "not_for_me", name).put("note", "kept: picks follow it").toString());
         r.say = like ? Ui.trf("Got it, you loved {title}.", "title", name) : Ui.trf("Got it, {title} isn’t for you.", "title", name);
         r.acted = true;
         r.back = back::run;
         return r;
+    }
+
+    /** The last search again, now without this one, when it was among its cards; null when it wasn't. */
+    private Result without(Recs.Pick p) throws Exception {
+        Ask again = lastAsk;
+        boolean shown = false;
+        for (Recs.Pick x : last) shown |= x.id == p.id;
+        if (!shown || again == null || !again.query.isEmpty() && again.similarTo <= 0) return null;
+        Result r = searchTitles(again);
+        r.json = new JSONObject(r.json).put("took_off", p.title).toString();
+        return r;
+    }
+
+    /** "I've seen that": in their seen list, so it's never suggested as new; its card makes room for the next. */
+    private Result seen(int id, String title) throws Exception {
+        if (memory == null) return error("nothing is kept for this profile");
+        Recs.Pick p = id > 0 || !title.trim().isEmpty() ? target(id, "", title, "") : last.isEmpty() ? null : last.get(0);
+        if (p == null) return error("which title? ask its name");
+        if (id <= 0 && !title.trim().isEmpty() && !named(p.title, title)) {   // "I've seen Harry Potter": which one?
+            return error("not kept: the nearest is \"" + p.title + "\" (title_id " + p.id + "). If that's surely what they mean call seen again with its id, else ask which");
+        }
+        Runnable back = memory.saw(p.kind, p.id, p.title, System.currentTimeMillis());
+        Result r = without(p);
+        if (r == null) r = new Result(new JSONObject().put("seen", p.title).put("note", "kept: it won't be suggested as new").toString());
+        r.say = Ui.trf("You’ve seen {title}.", "title", p.title);
+        r.acted = true;
+        r.back = back::run;
+        return r;
+    }
+
+    /** What they said is this whole title, or all of it before its colon. Pure, for tests. */
+    static boolean named(String title, String said) {
+        String t = plain(title), s = plain(said);
+        int colon = title.indexOf(':');
+        return !s.isEmpty() && (t.equals(s) || colon > 0 && plain(title.substring(0, colon)).equals(s));
+    }
+
+    private static String plain(String s) {
+        return s.toLowerCase(Locale.ROOT).replaceAll("[^\\p{L}\\p{N}]+", " ").trim().replaceAll("^the ", "");
     }
 
     /** Each league's teams from ESPN, asked once per run. */
@@ -2311,7 +2346,7 @@ final class WellyTools {
                 list.put(new JSONObject().put("text", i.text).put("at", at.format(new Date(i.due)))
                         .put("in_minutes", Math.max(0, (i.due - now + 59_999) / 60_000)));
             }
-            return new Result(new JSONObject().put("reminders", list).toString());
+            return new Result(new JSONObject().put("reminders", list).put("note", "say each one with its day and time").toString());
         }
         if (act.equals("cancel")) {
             int[] gone = {0}, left = {0};
@@ -2339,7 +2374,7 @@ final class WellyTools {
         });
         if (full[0]) return error("there are already " + Reminders.MOST + " reminders: cancel one first");
         Result r = new Result(new JSONObject().put("set", what).put("at", at.format(new Date(due)))
-                .put("in_minutes", (due - now + 59_999) / 60_000).toString());
+                .put("in_minutes", (due - now + 59_999) / 60_000).put("note", "say the time it's set for").toString());
         r.acted = true;
         r.back = () -> Reminders.update(context, list -> list.removeIf(i -> i.due == due && i.text.equals(what)));
         return r;

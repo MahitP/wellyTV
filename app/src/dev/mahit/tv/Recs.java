@@ -408,7 +408,7 @@ final class Recs {
         WellyMemory memory = WellyMemory.of(context, ProfileManager.current(context));
         for (Pick p : picks) {
             if (!Kids.sees(p, kids, little)) continue;
-            if (p.mine == 0 && memory.watched(p.kind, p.id, p.title)) continue;   // seen
+            if (memory.refused(p.title) || p.mine == 0 && memory.watched(p.kind, p.id, p.title)) continue;   // not for them, or seen
             if (p.mine == LIKED && memory.brought(p.kind, p.id, p.title)) continue;   // Trakt doesn't know it was seen on Netflix
             if ((kind == null || kind.equals(p.kind))
                     && (!p.detailed || (p.pkg != null && have.computeIfAbsent(p.pkg, this::installed)
@@ -500,7 +500,8 @@ final class Recs {
 
     /** Whether the profile in use has watched this title: its imported history, or what Welly kept of it. */
     boolean seen(Pick p) {
-        return p.title != null && WellyMemory.of(context, ProfileManager.current(context)).watched(p.kind, p.id, p.title);
+        WellyMemory m = WellyMemory.of(context, ProfileManager.current(context));
+        return p.title != null && (m.watched(p.kind, p.id, p.title) || m.refused(p.title));
     }
 
     /** Up to `max` in `out`, starting `start` into `from` (wrapping around), one per franchise. */

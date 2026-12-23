@@ -725,6 +725,12 @@ final class WellyMemory {
         return seen.match(kind, tmdb, title) != null;
     }
 
+    /** A title they said isn't for them. */
+    synchronized boolean refused(String title) {
+        if (title != null) for (Told t : told) if (t.like < 0 && t.kind.equals("title") && t.text.equalsIgnoreCase(title)) return true;
+        return false;
+    }
+
     /** The same, only from an imported history. */
     synchronized boolean brought(String kind, long tmdb, String title) {
         SeenList.Title t = seen.match(kind, tmdb, title);
