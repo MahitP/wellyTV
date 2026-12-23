@@ -636,7 +636,7 @@ final class WellyBrain {
             }
             s.append(n == 0 ? "apps only.\n" : ".\n");
         }
-        s.append(History.prompt(History.load(c, p.id)));
+        s.append(History.prompt(History.load(c, p.id, "youtube")));
     }
 
     /** One conversation with one brain: tool rounds, then the reply text. Cards gather in `r`. */

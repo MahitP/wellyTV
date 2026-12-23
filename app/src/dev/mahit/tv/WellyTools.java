@@ -538,7 +538,7 @@ final class WellyTools {
             if (!allowed(p)) continue;
             WellyPicks.Pick w = new WellyPicks.Pick(p.id, p.title, genres, p.rating, all.size());
             w.item = p;
-            w.seen = !named && memory != null && memory.watched(p.id, p.title);
+            w.seen = !named && memory != null && memory.watched(p.kind, p.id, p.title);
             all.add(w);
         }
         List<WellyPicks.Pick> ranked;
@@ -580,7 +580,7 @@ final class WellyTools {
             List<String> because = why.get(p.id).why;
             JSONObject o = new JSONObject().put("title_id", p.id).put("kind", p.kind).put("title", p.title).put("year", p.year)
                     .put("rating", Math.round(p.rating * 10) / 10.0).put("app", p.pkg == null ? JSONObject.NULL : Recs.serviceName(p))
-                    .put("watched_already", memory != null && memory.watched(p.id, p.title)).put("overview", cut(p.overview, 160))
+                    .put("watched_already", memory != null && memory.watched(p.kind, p.id, p.title)).put("overview", cut(p.overview, 160))
                     .put("why", because.contains("named") ? "they named it" : WellyPicks.english(because));
             if (p.pkg == null && !showing) o.put("on_your_apps", false).put("rent_or_buy", elsewhere.containsKey(p.id) ? elsewhere.get(p.id) : JSONObject.NULL);
             out.put(o);
@@ -1152,7 +1152,6 @@ final class WellyTools {
             little |= p.kids() && Kids.little(context, p);
             said.add(WellyMemory.of(context, p));
             used.add(p.name);
-            watched.addAll(History.watched(History.load(context, p.id)));
             Map<Integer, Integer> taste = new java.util.HashMap<>();
             int looked = 0;
             for (WatchLog.Entry e : WatchLog.list(context, p)) {
@@ -1198,7 +1197,7 @@ final class WellyTools {
             for (int i = 0; found != null && i < found.length() && picks.size() < 3; i++) {
                 JSONObject o = found.getJSONObject(i);
                 String title = o.optString("title").toLowerCase(Locale.ROOT);
-                if (!ids.add(o.optInt("id")) || seenBy(watched, title) || never.has(o.optLong("id"), title, genres(o, false), 0)) continue;
+                if (!ids.add(o.optInt("id")) || seenBy(watched, title) || seenBy(said, o.optLong("id"), title) || never.has(o.optLong("id"), title, genres(o, false), 0)) continue;
                 Recs.Pick p = pick(o, "movie");
                 findApp(p);
                 if (p.pkg != null && allowed(p)) picks.add(p);   // only what this TV can play
@@ -1218,6 +1217,11 @@ final class WellyTools {
                 .put("rule", "Say whose taste these suit and the shared genres; never what any profile watched. Nobody here has watched these.")
                 .toString();
         return r;
+    }
+
+    private static boolean seenBy(List<WellyMemory> all, long film, String title) {
+        for (WellyMemory m : all) if (m.watched("movie", film, title)) return true;
+        return false;
     }
 
     /** A film's title or its franchise among the titles watched ("Dune: Part Two" counts "dune"). */
@@ -1476,7 +1480,7 @@ final class WellyTools {
                 JSONArray out = new JSONArray();
                 for (JSONObject o : parts) {
                     Recs.Pick part = pick(o, "movie");
-                    boolean watched = memory != null && memory.watched(part.id, part.title);
+                    boolean watched = memory != null && memory.watched("movie", part.id, part.title);
                     out.put(new JSONObject().put("title_id", part.id).put("title", part.title).put("year", part.year.isEmpty() ? "not out yet" : part.year)
                             .put("watched_already", watched).put("this_one", part.id == p.id));
                     if (r.cards.size() < 3 && !watched && !part.year.isEmpty()) {
