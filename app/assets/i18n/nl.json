@@ -1445,6 +1445,7 @@
  "{free} GB free of {total} GB": "{free} GB vrij van {total} GB",
  "{h} h {m} min": "{h} u {m} min",
  "{h} h {m} min of daylight": "{h} u {m} min daglicht",
+ "{h}h": "{h} u",
  "{h}h {m}m": "{h} u {m} min",
  "{i} of 4 entered": "{i} van 4 ingevoerd",
  "{i} of {n}": "{i} van {n}",

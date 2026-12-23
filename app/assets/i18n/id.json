@@ -1445,6 +1445,7 @@
  "{free} GB free of {total} GB": "{free} GB kosong dari {total} GB",
  "{h} h {m} min": "{h} jam {m} mnt",
  "{h} h {m} min of daylight": "{h} j {m} mnt siang hari",
+ "{h}h": "{h} j",
  "{h}h {m}m": "{h} j {m} mnt",
  "{i} of 4 entered": "{i} dari 4 dimasukkan",
  "{i} of {n}": "{i} dari {n}",

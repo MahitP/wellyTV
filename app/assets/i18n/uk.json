@@ -1445,6 +1445,7 @@
  "{free} GB free of {total} GB": "Вільно {free} ГБ із {total} ГБ",
  "{h} h {m} min": "{h} год {m} хв",
  "{h} h {m} min of daylight": "{h} год {m} хв світлового дня",
+ "{h}h": "{h} год",
  "{h}h {m}m": "{h} год {m} хв",
  "{i} of 4 entered": "Введено {i} з 4",
  "{i} of {n}": "{i} з {n}",

@@ -1445,6 +1445,7 @@
  "{free} GB free of {total} GB": "{total}GB 중 {free}GB 사용 가능",
  "{h} h {m} min": "{h}시간 {m}분",
  "{h} h {m} min of daylight": "낮 길이 {h}시간 {m}분",
+ "{h}h": "{h}시간",
  "{h}h {m}m": "{h}시간 {m}분",
  "{i} of 4 entered": "4자리 중 {i}자리 입력됨",
  "{i} of {n}": "{n}개 중 {i}번째",

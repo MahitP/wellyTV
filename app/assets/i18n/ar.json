@@ -1445,6 +1445,7 @@
  "{free} GB free of {total} GB": "{free} غيغابايت متاحة من {total} غيغابايت",
  "{h} h {m} min": "{h} س {m} د",
  "{h} h {m} min of daylight": "{h} س {m} د من ضوء النهار",
+ "{h}h": "{h}س",
  "{h}h {m}m": "{h}س {m}د",
  "{i} of 4 entered": "{i} من 4 مُدخلة",
  "{i} of {n}": "{i} من {n}",

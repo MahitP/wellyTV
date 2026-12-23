@@ -1445,6 +1445,7 @@
  "{free} GB free of {total} GB": "Còn trống {free} GB / {total} GB",
  "{h} h {m} min": "{h} giờ {m} phút",
  "{h} h {m} min of daylight": "{h} giờ {m} phút ban ngày",
+ "{h}h": "{h} giờ",
  "{h}h {m}m": "{h} giờ {m} phút",
  "{i} of 4 entered": "Đã nhập {i}/4",
  "{i} of {n}": "{i} trên {n}",

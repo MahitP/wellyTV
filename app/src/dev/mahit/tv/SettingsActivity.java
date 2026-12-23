@@ -1773,7 +1773,7 @@ public class SettingsActivity extends Activity {
             snapScroll = false;
             int n = Math.min(rows.length, cellText.length);
             aimKnobs(n, SECTION | section << 4 | rowsVersion << 8);
-            float origin = (CONTENT_TOP - scroll.value) * k, viewTop = (CONTENT_TOP - 30) * k, left = LIST_X * k, right = LIST_R * k;
+            float origin = (CONTENT_TOP - scroll.value) * k, viewTop = (CONTENT_TOP - UNDER_TITLE) * k, left = LIST_X * k, right = LIST_R * k;
             c.save();
             c.clipRect(0, viewTop, w, h);   // the rows pass under the title
             for (int g = 0; g < groupCount; g++) {
@@ -1809,13 +1809,15 @@ public class SettingsActivity extends Activity {
             c.restore();
         }
 
+        private static final float UNDER_TITLE = 30;   // how far above the first row the list is cut
+
         /**
          * A row passing under the title fades out (tvOS) instead of being cut: a layer at its alpha while its top is
-         * within a row of the list's top edge; returns the save to restore, or -1 when it's fully shown.
+         * above the first row's place (a page's first row at rest is whole); returns the save to restore, or -1 when it's fully shown.
          */
         private int fadeUnder(Canvas c, float top, float viewTop) {
-            float a = Ui.clamp((top - viewTop + ROW_H * k * 0.25f) / (ROW_H * k));
-            if (a >= 1) return -1;
+            float a = Ui.clamp((top - viewTop + ROW_H * k * 0.25f) / ((UNDER_TITLE + ROW_H * 0.25f) * k));
+            if (a > 0.999f) return -1;
             return c.saveLayerAlpha(0, viewTop, w, top + ROW_H * k * 2, Math.round(a * 255));
         }
 
@@ -3187,7 +3189,7 @@ public class SettingsActivity extends Activity {
                 }
                 case R_TV_UPTIME: {
                     long m = android.os.SystemClock.elapsedRealtime() / 60_000;
-                    return m >= 1440 ? Ui.trf("{d} d {h} h", "d", m / 1440, "h", m / 60 % 24) : Ui.trf("{h} h {m} min", "h", m / 60, "m", m % 60);
+                    return m >= 1440 ? Ui.trf("{d} d {h} h", "d", m / 1440, "h", m / 60 % 24) : SleepTimer.duration((int) m);
                 }
                 case R_CALENDAR_LINK: case R_COMMUTE_SETUP: return keyOf(id).has(getContext()) ? Ui.tr("Set") : Ui.tr("Not set");
                 case R_GEMINI: return WellyBrain.geminiKey().isEmpty() ? Ui.tr("Not set")

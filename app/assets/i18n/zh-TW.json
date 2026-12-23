@@ -1445,6 +1445,7 @@
  "{free} GB free of {total} GB": "可用 {free} GB，共 {total} GB",
  "{h} h {m} min": "{h} 小時 {m} 分鐘",
  "{h} h {m} min of daylight": "日照 {h} 小時 {m} 分鐘",
+ "{h}h": "{h} 小時",
  "{h}h {m}m": "{h} 小時 {m} 分鐘",
  "{i} of 4 entered": "已輸入 4 位中的 {i} 位",
  "{i} of {n}": "第 {i} 項，共 {n} 項",

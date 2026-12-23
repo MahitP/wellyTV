@@ -17,6 +17,10 @@ public final class ScreenTimeTest {
     }
 
     public static void main(String[] args) {
+        for (String p : new String[] {"com.android.systemui", "android", "com.google.android.permissioncontroller", "com.google.android.packageinstaller", "dev.mahit.tv"}) {
+            if (ScreenTime.counts(p, "dev.mahit.tv")) throw new AssertionError(p + " isn't watching");
+        }
+        if (!ScreenTime.counts("com.netflix.ninja", "dev.mahit.tv") || !ScreenTime.counts("com.tcl.tv", "dev.mahit.tv")) throw new AssertionError("apps count");
         ScreenTime.Tally t = new ScreenTime.Tally(1000);
         t.event("yt", 1, 2000);
         t.event("yt", 2, 5000);

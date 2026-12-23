@@ -57,7 +57,7 @@ final class ScreenTime {
         while (events != null && events.getNextEvent(e)) t.event(e.getPackageName(), e.getEventType(), e.getTimeStamp());
         PackageManager pm = c.getPackageManager();
         for (Map.Entry<String, Long> m : t.totals(now).entrySet()) {
-            if (m.getKey().equals(c.getPackageName()) || m.getValue() < 60_000) continue;
+            if (!counts(m.getKey(), c.getPackageName()) || m.getValue() < 60_000) continue;
             String label = m.getKey();
             try {
                 label = pm.getApplicationLabel(pm.getApplicationInfo(m.getKey(), 0)).toString();
@@ -67,6 +67,12 @@ final class ScreenTime {
         }
         out.sort((a, b) -> Long.compare(b.ms, a.ms));
         return out;
+    }
+
+    /** An app someone watches or uses: not Welly itself, nor Android's own prompts ("Allow debugging?", a permission, an install). */
+    static boolean counts(String pkg, String own) {
+        return !pkg.equals(own) && !pkg.equals("android") && !pkg.equals("com.android.systemui")
+                && !pkg.endsWith(".permissioncontroller") && !pkg.endsWith(".packageinstaller");
     }
 
     static final class Entry {
@@ -83,8 +89,7 @@ final class ScreenTime {
     static String duration(long ms) {
         long minutes = ms / 60_000;
         if (minutes < 1) return Ui.tr("Under a minute");
-        if (minutes < 60) return Ui.trf("{n} min", "n", minutes);
-        return Ui.trf("{h} h {m} min", "h", minutes / 60, "m", minutes % 60);
+        return SleepTimer.duration((int) minutes);
     }
 
     /**

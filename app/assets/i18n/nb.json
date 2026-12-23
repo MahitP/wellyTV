@@ -1445,6 +1445,7 @@
  "{free} GB free of {total} GB": "{free} GB ledig av {total} GB",
  "{h} h {m} min": "{h} t {m} min",
  "{h} h {m} min of daylight": "{h} t {m} min dagslys",
+ "{h}h": "{h} t",
  "{h}h {m}m": "{h} t {m} min",
  "{i} of 4 entered": "{i} av 4 tastet inn",
  "{i} of {n}": "{i} av {n}",

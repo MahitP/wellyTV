@@ -1445,6 +1445,7 @@
  "{free} GB free of {total} GB": "{total} GBలో {free} GB ఖాళీ",
  "{h} h {m} min": "{h} గం. {m} నిమి.",
  "{h} h {m} min of daylight": "{h} గం. {m} నిమి. పగటి వెలుగు",
+ "{h}h": "{h}గం.",
  "{h}h {m}m": "{h}గం. {m}ని.",
  "{i} of 4 entered": "4లో {i} నమోదయ్యాయి",
  "{i} of {n}": "{n}లో {i}",

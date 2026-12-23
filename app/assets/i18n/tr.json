@@ -1445,6 +1445,7 @@
  "{free} GB free of {total} GB": "{free} GB boş / {total} GB",
  "{h} h {m} min": "{h} sa {m} dk",
  "{h} h {m} min of daylight": "{h} sa {m} dk gün ışığı",
+ "{h}h": "{h} sa",
  "{h}h {m}m": "{h} sa {m} dk",
  "{i} of 4 entered": "{i} / 4 girildi",
  "{i} of {n}": "{i}, toplam {n}",

@@ -1445,6 +1445,7 @@
  "{free} GB free of {total} GB": "{free} GB ελεύθερα από {total} GB",
  "{h} h {m} min": "{h} ώ. {m} λεπ.",
  "{h} h {m} min of daylight": "{h} ώ. {m} λ. φως ημέρας",
+ "{h}h": "{h} ώ",
  "{h}h {m}m": "{h} ώ {m} λ",
  "{i} of 4 entered": "Εισήχθησαν {i} από 4",
  "{i} of {n}": "{i} από {n}",

@@ -702,7 +702,7 @@ var Data = (function () {
       }
       if (p.kind === 'movie' && o.runtime > 0) {
         var h = Math.floor(o.runtime / 60), m = o.runtime % 60;
-        parts.push(h ? trf('{h}h {m}m', {h: h, m: m}) : trf('{m}m', {m: m}));
+        parts.push(h && !m ? trf('{h}h', {h: h}) : h ? trf('{h}h {m}m', {h: h, m: m}) : trf('{m}m', {m: m}));
       } else if (p.kind === 'tv' && o.number_of_seasons > 0) {
         parts.push(plural('plural|one:{n} season|other:{n} seasons', o.number_of_seasons));
       }

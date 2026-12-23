@@ -1445,6 +1445,7 @@
  "{free} GB free of {total} GB": "{total} GB में से {free} GB खाली",
  "{h} h {m} min": "{h} घं {m} मिनट",
  "{h} h {m} min of daylight": "{h} घं {m} मि दिन की रोशनी",
+ "{h}h": "{h} घं",
  "{h}h {m}m": "{h} घं {m} मि",
  "{i} of 4 entered": "4 में से {i} दर्ज किए गए",
  "{i} of {n}": "{n} में से {i}",

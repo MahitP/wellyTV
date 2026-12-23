@@ -1445,6 +1445,7 @@
  "{free} GB free of {total} GB": "{free} GB空き（全{total} GB）",
  "{h} h {m} min": "{h}時間 {m}分",
  "{h} h {m} min of daylight": "日照 {h}時間{m}分",
+ "{h}h": "{h}時間",
  "{h}h {m}m": "{h}時間{m}分",
  "{i} of 4 entered": "4桁中 {i} 桁入力済み",
  "{i} of {n}": "{n}件中{i}件目",

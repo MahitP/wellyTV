@@ -1445,6 +1445,7 @@
  "{free} GB free of {total} GB": "{free} ג״ב פנויים מתוך {total} ג״ב",
  "{h} h {m} min": "{h} שע׳ {m} דק׳",
  "{h} h {m} min of daylight": "{h} שע׳ {m} דק׳ של אור יום",
+ "{h}h": "{h}ש׳",
  "{h}h {m}m": "{h}ש׳ {m}ד׳",
  "{i} of 4 entered": "{i} מתוך 4 הוזנו",
  "{i} of {n}": "{i} מתוך {n}",

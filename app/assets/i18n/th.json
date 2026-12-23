@@ -1445,6 +1445,7 @@
  "{free} GB free of {total} GB": "ว่าง {free} GB จาก {total} GB",
  "{h} h {m} min": "{h} ชม. {m} นาที",
  "{h} h {m} min of daylight": "กลางวัน {h} ชม. {m} นาที",
+ "{h}h": "{h} ชม.",
  "{h}h {m}m": "{h} ชม. {m} นาที",
  "{i} of 4 entered": "ป้อนแล้ว {i} จาก 4",
  "{i} of {n}": "{i} จาก {n}",

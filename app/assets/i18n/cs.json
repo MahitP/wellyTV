@@ -1445,6 +1445,7 @@
  "{free} GB free of {total} GB": "Volno {free} GB z {total} GB",
  "{h} h {m} min": "{h} h {m} min",
  "{h} h {m} min of daylight": "{h} h {m} min denního světla",
+ "{h}h": "{h} h",
  "{h}h {m}m": "{h} h {m} min",
  "{i} of 4 entered": "Zadáno {i} ze 4",
  "{i} of {n}": "{i} z {n}",

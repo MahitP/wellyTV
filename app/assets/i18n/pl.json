@@ -1445,6 +1445,7 @@
  "{free} GB free of {total} GB": "Wolne {free} GB z {total} GB",
  "{h} h {m} min": "{h} godz. {m} min",
  "{h} h {m} min of daylight": "{h} godz. {m} min światła dziennego",
+ "{h}h": "{h} godz.",
  "{h}h {m}m": "{h} godz. {m} min",
  "{i} of 4 entered": "Wpisano {i} z 4",
  "{i} of {n}": "{i} z {n}",
