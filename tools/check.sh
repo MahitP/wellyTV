@@ -167,6 +167,7 @@ if [ "$what" = all ] || [ "$what" = web ]; then
   restore_packages=true
   python3 tools/test_merge_i18n.py
   python3 tools/test_tv_mcp.py
+  python3 tools/test_tizen_root.py
   python3 tools/card.py --self-test
   python3 tools/check_tv.py --self-test
   python3 tools/import_history.py --self-test

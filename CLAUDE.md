@@ -248,8 +248,11 @@ update signed by another. That certificate is Welly's own (made 2026-12-14 with 
 on the Tizen Developers CA): profile `welly` in `~/tizen-studio-data` (`~/tizen-studio`, Tizen CLI 2.5.25, runs on
 the Mac's JDK 25), a copy at `~/.welly/tizen-author.p12`, its password in the login Keychain as `welly-tizen-author`
 (never print it): `python3 tizen/build.py --generic --sign welly`. The generator writes a fixed expiry, 2027-01-01,
-into every certificate it makes: before a Samsung release after that date, check that `tizen package` still signs
-with it and what a TV makes of it (docs/notes/TODO.md section 11); a new certificate means people uninstall first.
+into every certificate it makes. The date isn't the problem: `tizen package` signs with an expired chain (tried
+2026-12-22), a Tizen 4 display installs one (Samsung/Tizen.Issues #126), and Samsung says the old root keeps working
+until 2032 (#174). The root is: since 0.1.5 the generator signs under "Tizen Developers Root Class", which a 2017
+Tizen 3.0 TV refuses with `install failed[118]` (upstream #597), while 0.1.4's "Tizen Developers Root" installs.
+Releases 2.0 to 2.0.2 hang from the new one; `--sign` warns about it (docs/notes/TODO.md section 11).
 `python3 webos/build.py --generic` makes the LG `.ipk` that goes along.
 The release's `Welly.apk` updates itself (`Updates`: a weekly job, and Settings > Updates): it reads
 `releases/latest`, so keep the asset named `Welly.apk`, sign it with the project's key, and raise `versionName`

@@ -22,6 +22,7 @@ import zipfile
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, 'tools'))
 import webapp  # noqa: E402
+from install import new_tizen_root  # noqa: E402  (beside this file)
 
 OUT = os.path.join(ROOT, 'out', 'tizen')
 WGT = os.path.join(ROOT, 'Welly-tizen.wgt')
@@ -58,6 +59,9 @@ def sign(profile):
         names = z.namelist()
     if 'author-signature.xml' not in names or 'signature1.xml' not in names:
         sys.exit('The package came back without its signatures.')
+    if new_tizen_root(WGT):
+        print('Warning: signed under Samsung\'s new root ("Tizen Developers Root Class"). Samsung TVs before 2023 may '
+              'refuse it with install failed[118]: CLAUDE.md, the Samsung section.')
 
 
 def build(preview, config, profile):
