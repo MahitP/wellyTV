@@ -464,7 +464,7 @@ final class HouseView extends HomeTab implements Choreographer.FrameCallback {
     private void updatePill() {
         if (m == null) return;
         int f = index;
-        SmartHome.Device d = bridge.device(m.fixtureId[f]);
+        SmartHome.Device d = f < on.length ? bridge.device(m.fixtureId[f]) : null;   // a printer is no light
         if (pillIndex >= 0 && pillIndex != f && shown.value > 0.01f) {
             // Another light: the old text fades out while the new one fades in (both ride the pill's spring).
             oldName = pillName;
