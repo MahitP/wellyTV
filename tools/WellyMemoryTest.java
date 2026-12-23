@@ -42,6 +42,9 @@ public final class WellyMemoryTest {
                 "call me on 555 123 4567", "I live at 12 Oak Street"}) {
             check(WellyMemory.secret(s) && m.tell("other", s, 0, now).equals(WellyMemory.SECRET), "refused: " + s);
         }
+        for (String s : new String[] {"the garage code is 4821", "alarm code 9911", "the safe's combination is 12 30 7"}) check(WellyMemory.secret(s), "a secret: " + s);
+        for (String s : new String[] {"my wifi password is hunter2", "the garage code is 4821", "a.b@mail.com is my mail"}) check(WellyMemory.tells(s), "gives one away: " + s);
+        for (String s : new String[] {"how do I change my Netflix password", "what is my password", "what's the garage code", "open Netflix"}) check(!WellyMemory.tells(s), "gives nothing away: " + s);
         check(!WellyMemory.secret("I like Tom Hanks films from 1994"), "a year isn't a number to hide");
         check(m.told().isEmpty(), "nothing secret was kept");
 
@@ -62,6 +65,17 @@ public final class WellyMemoryTest {
         m.tell("talk", "Brief", 0, now);
         check(m.talk().equals("brief") && m.told().size() == 3, "a voice from the list is the setting, not a line");
         m.tell("other", "I like football", 1, now);
+        int had = m.told().size();
+        Runnable back = m.before("title", "Heat");   // "I loved that", then Undo
+        m.tell("title", "Heat", 1, now);
+        back.run();
+        check(m.told().size() == had, "undone: nothing about it stays");
+        m.tell("title", "Heat", -1, now);
+        back = m.before("title", "heat");
+        m.tell("title", "Heat", 1, now);
+        back.run();
+        check(m.told().size() == had + 1 && m.told().get(had).like == -1, "undone: what they said before is back");
+        m.forget("heat");
         check(m.forget("that I like football").size() == 1 && m.told().size() == 3, "forget that I like football");
         check(m.forgetLast() != null && m.name().isEmpty(), "forget that: the newest");
 
@@ -76,7 +90,8 @@ public final class WellyMemoryTest {
         log.add(seen("Dune", 438631, now - 2 * day, 9_500, 10_000));   // newest first, as WatchLog gives it
         log.add(seen("Old", 1, now - 400 * day, 10_000, 10_000));
         m.absorb(log, new ArrayList<Recs.Pick>(), apps, now);
-        check(m.diary().size() == 1 && m.watched(438631, "Dune"), "finished: in the diary; a year and more: not");
+        check(m.diary().size() == 1 && m.watched("movie", 438631, "Dune"), "finished: in the diary; a year and more: not");
+        check(m.watched("movie", 1, "Old") && !m.watched("tv", 438631, "Other"), "but seen is seen, however long ago; and only that kind");
         log.add(0, seen("Dune", 438631, now - day, 2_000, 10_000));
         m.absorb(log, new ArrayList<Recs.Pick>(), apps, now);
         check(m.diary().get(0).again == 1, "watched again after finishing");
@@ -85,6 +100,30 @@ public final class WellyMemoryTest {
         check("Barbie".equals(m.notMe(now)) && m.diary().size() == 1, "that wasn't me: the newest goes");
         m.absorb(log, new ArrayList<Recs.Pick>(), apps, now);
         check(m.diary().size() == 1, "and isn't learned again tonight");
+        log.add(0, seen("Cars", 920, now - 500, 9_900, 10_000));
+        m.absorb(log, new ArrayList<Recs.Pick>(), apps, now);
+        check(m.watched("movie", 920, "Cars") && "Cars".equals(m.notMe(now)) && !m.watched("movie", 920, "Cars"), "that wasn't me: nor seen");
+        check("Dune".equals(m.notMe(now)) && m.watched("movie", 438631, "Dune"), "the second time wasn't me: the first still was");
+
+        // Seen It, and an imported history
+        WellyMemory s = new WellyMemory(new File(dir, "seen.json"), false);   // even with learning off: they said so, or brought it
+        Runnable unsee = s.saw("movie", 27205, "Inception", now);
+        check(s.watched("movie", 27205, "Inception") && new WellyMemory(new File(dir, "seen.json"), false).watched("movie", 27205, ""), "Seen It: kept");
+        unsee.run();
+        check(!s.watched("movie", 27205, "Inception"), "undone");
+        s.saw("movie", 27205, "Inception", now);
+        s.saw("movie", 27205, "Inception", now).run();
+        check(s.watched("movie", 27205, "Inception"), "said twice, undone once: still seen, as before");
+        List<SeenList.Title> list = History.all("{\"shows\":[{\"title\":\"Dark\",\"first\":1700000000,\"last\":1710000000}],\"movies\":[{\"title\":\"Heat\",\"id\":949,\"first\":1700000000}]}", 5);
+        s.bring(list, 77);
+        s.bring(list, 78);
+        check(s.watched("tv", 70523, "Dark") && s.watched("movie", 949, "Fuego contra fuego") && s.broughtAt() == 78, "an imported history is seen");
+        s = new WellyMemory(new File(dir, "seen.json"), false);
+        check(s.broughtAt() == 78 && s.watched("movie", 949, "Heat"), "and stays after a restart");
+        s.bring(null, 0);
+        check(!s.watched("movie", 949, "Heat") && s.watched("movie", 27205, "Inception"), "import cleared: only it goes");
+        s.wipe();
+        check(!new WellyMemory(new File(dir, "seen.json"), false).watched("movie", 27205, "Inception"), "forget everything");
 
         // What it picks up: weaker than what they say, never twice once taken back, nothing delicate, nothing with learning off
         WellyMemory g = new WellyMemory(new File(dir, "guess.json"), true);
@@ -125,10 +164,10 @@ public final class WellyMemoryTest {
         m.setLearn(false, now);
         log.add(0, seen("Heat", 949, now, 9_000, 10_000));
         m.absorb(log, new ArrayList<Recs.Pick>(), apps, now + 1);
-        check(!m.watched(949, "Heat"), "off: nothing new");
+        check(!m.watched("movie", 949, "Heat"), "off: nothing new");
         m.setLearn(true, now + 10);
         m.absorb(log, new ArrayList<Recs.Pick>(), apps, now + 20);
-        check(!m.watched(949, "Heat"), "on again: from then, not before");
+        check(!m.watched("movie", 949, "Heat"), "on again: from then, not before");
         m.pause(WellyLearn.morning(now + 20));
         check(!m.learning(now + 30) && m.learning(WellyLearn.morning(now + 20)), "don't learn tonight: until 5 in the morning");
         check(!new WellyMemory(null, true).learning(now), "Guest's never learns");

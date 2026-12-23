@@ -28,6 +28,8 @@ public final class WellyVeilTest {
         same("$1 \\ Max", new WellyVeil("Max", Collections.<String>emptyList()).show("$1 \\ {name}"), "no regex surprises");
         same("Guest?", new WellyVeil("", null).hide("Guest?"), "no name, nothing hidden");
         same(v.hide("Max"), v.hide(v.hide("Max")), "hiding twice is hiding once");
+        same("a film for {p2} and {name}", new WellyVeil("Priya", Arrays.asList("Priya", "Ana Lu")).hide("a film for ana lu and priya"), "lower case, as speech writes it");
+        same("open max", v.hide("open max"), "a name that's also a word or an app only with its capital");
         System.out.println("WellyVeilTest: " + checks + " checks passed");
     }
 }

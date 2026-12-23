@@ -24,6 +24,7 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Calendar;
 import java.util.List;
 import java.util.Locale;
@@ -63,63 +64,85 @@ public final class Reminders {
         private Plan() {}
 
         private static final Pattern IN = Pattern.compile(
-                "\\b(\\d+(?:\\.\\d+)?|half an?|a quarter of an?|quarter of an?|an?|one)\\s*(days?|hours?|hrs?|h|minutes?|mins?|m)\\b");
-        private static final Pattern AT = Pattern.compile("\\b(\\d{1,2})(?:[:.](\\d{2}))?\\s*(am|pm)?\\b");
-        private static final Pattern CLOCK = Pattern.compile(
-                "\\bat\\b|\\d (am|pm)\\b|\\d[:.]\\d\\d|noon|midday|midnight|tonight|tomorrow|morning|evening");
+                "(?:\\bin )?\\b(\\d+(?:\\.\\d+)?(?: and a half)?|half an?|(?:a )?quarter of an?|an?)\\s*(?<=[ \\d])(days?|hours?|hrs?|h|minutes?|mins?|m)\\b( and a half)?");
+        private static final Pattern AT = Pattern.compile(
+                "\\b(?:(half|a quarter|quarter|\\d{1,2})(?: minutes?| mins?)? (past|after|to|before|till) )?(\\d{1,2})(?:(?:[:.]| )(\\d{2}))?(?: ?(am|pm))?\\b(?: o'?clock)?");
+        private static final String[] DAYS = {"sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"};
+        private static final Pattern DAY = Pattern.compile("\\b(?:on )?(?:this )?(" + String.join("|", DAYS) + ")\\b");
+        private static final String[] ONES = {"zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve",
+                "thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen"};
+        private static final String[] TENS = {"twenty", "thirty", "forty", "fifty", "sixty", "seventy", "eighty", "ninety"};
 
         /**
-         * When a phrase means, after `now`, or −1: "in 20 minutes", "in an hour and a half", "in 1 h 30 min", "20 min", "in 2 days",
-         * "at 8 pm", "at 8:30", "20:15", "noon", "midnight", "tomorrow at 9 am", "tonight at 8". A clock time without
-         * am or pm is the next one of the two; one that has passed today is tomorrow. At most a week ahead.
+         * When a phrase means, after `now`, or −1: "in 20 minutes", "in an hour and a half", "in twenty-one minutes", "at 8 pm", "20:15",
+         * "at quarter to 10", "noon", "tonight at 12" (midnight), "tomorrow at 9 am", "Friday at 8 pm", "in 2 days at 9 am". A clock
+         * time without am or pm is the next one of the two; one that has passed today is tomorrow. At most a week ahead. A word it
+         * doesn't know is −1 too: a reminder at the wrong time is worse than being asked again.
          */
         static long when(String phrase, long now, TimeZone tz) {
             if (phrase == null) return -1;
-            String p = phrase.toLowerCase(Locale.ROOT).replace("a.m.", "am").replace("p.m.", "pm").replace(',', ' ')
-                    .replaceAll("(\\d)(am|pm)\\b", "$1 $2").replaceAll("\\s+", " ").trim();
-            if (!CLOCK.matcher(p).find()) {
-                Matcher m = IN.matcher(p);
-                double minutes = 0;
-                boolean any = false;
-                while (m.find()) {
+            String p = " " + digits(phrase.toLowerCase(Locale.ROOT).replace("a.m.", "am").replace("p.m.", "pm").replaceAll("[,!?]", " ")
+                    .replaceAll("(\\d)(am|pm)\\b", "$1 $2").replaceAll("\\s+", " ").trim()) + " ";
+            double minutes = 0;
+            int days = -1;
+            boolean any = false;
+            Matcher m = IN.matcher(p);
+            StringBuffer rest = new StringBuffer();
+            while (m.find()) {
+                double n = amount(m.group(1)) + (m.group(3) != null ? 0.5 : 0);
+                char unit = m.group(2).charAt(0);
+                if (unit == 'd' && n == Math.rint(n)) days = Math.max(days, 0) + (int) n;
+                else {
                     any = true;
-                    minutes += amount(m.group(1)) * (m.group(2).startsWith("d") ? 1440 : m.group(2).startsWith("h") ? 60 : 1);
+                    minutes += n * (unit == 'd' ? 1440 : unit == 'h' ? 60 : 1);
                 }
-                if (p.contains("and a half")) minutes += p.contains("hour") ? 30 : 0.5;
-                if (!any || minutes < 1 || minutes > 7 * 24 * 60) return -1;
-                return now + Math.round(minutes * 60_000);
+                m.appendReplacement(rest, " ");
             }
-            int hour, minute = 0;
-            String half;
-            if (p.contains("noon") || p.contains("midday")) {
-                hour = 12;
-                half = "pm";
-            } else if (p.contains("midnight")) {
-                hour = 12;
-                half = "am";
-            } else {
-                Matcher m = AT.matcher(p);
-                if (!m.find()) return -1;
-                hour = Integer.parseInt(m.group(1));
-                if (m.group(2) != null) minute = Integer.parseInt(m.group(2));
-                half = m.group(3);
-                if (half == null && hour <= 12 && (p.contains("tonight") || p.contains("evening") || p.contains("night"))) half = "pm";
-                if (half == null && hour <= 12 && p.contains("morning")) half = "am";
+            p = m.appendTail(rest).toString();
+            if (any || days >= 0 && nothing(p)) {
+                minutes += Math.max(0, days) * 1440;
+                return !nothing(p) || minutes < 1 || minutes > 7 * 24 * 60 ? -1 : now + Math.round(minutes * 60_000);
             }
+
+            Calendar today = Calendar.getInstance(tz, Locale.ROOT);
+            today.setTimeInMillis(now);
+            boolean named = false;
+            m = DAY.matcher(p);
+            if (days < 0 && m.find()) {
+                named = true;
+                days = (Arrays.asList(DAYS).indexOf(m.group(1)) + 8 - today.get(Calendar.DAY_OF_WEEK)) % 7;
+                p = m.replaceFirst(" ");
+            }
+            if (days < 0 && p.contains(" tomorrow ")) {
+                days = 1;
+                p = p.replace(" tomorrow ", " ");
+            }
+            boolean late = p.contains(" tonight ") || p.contains(" night "), evening = late || p.contains(" evening "), morning = p.contains(" morning "),
+                    afternoon = p.contains(" afternoon ");
+            p = p.replaceAll(" (?:in the |this )?(?:evening|morning|afternoon)(?= )", " ").replaceAll(" (?:tonight|today|at night|night)(?= )", " ");
+            p = p.replaceAll(" (?:noon|midday)(?= )", " 12 pm").replaceAll(" midnight(?= )", " 12 am");
+            m = AT.matcher(p);
+            if (!m.find()) return -1;
+            int hour = Integer.parseInt(m.group(3)), minute = m.group(4) == null ? 0 : Integer.parseInt(m.group(4));
+            String half = m.group(5), off = m.group(1);
+            if (!nothing(p.substring(0, m.start()) + " " + p.substring(m.end())) || off != null && m.group(4) != null) return -1;
+            if (half == null && hour <= 12) half = morning || late && (hour == 12 || hour <= 4) ? "am" : evening || afternoon ? "pm" : null;
             if (minute > 59 || hour > 23 || half != null && (hour < 1 || hour > 12)) return -1;
+            int shift = off == null ? 0 : off.equals("half") ? 30 : off.contains("quarter") ? 15 : Integer.parseInt(off);
+            if (off != null && m.group(2).matches("to|before|till")) shift = -shift;
             int[] hours;
             if (half != null) hours = new int[] {hour % 12 + (half.equals("pm") ? 12 : 0)};
             else if (hour == 0 || hour > 12) hours = new int[] {hour};
             else hours = new int[] {hour % 12, hour % 12 + 12};   // "at 8": 8 am or 8 pm, whichever comes first
-            boolean tomorrow = p.contains("tomorrow");
+            boolean after = late && !morning && half != null && half.equals("am") && days > 0;   // "tomorrow night at 12"
+            int first = Math.max(days, 0) + (after ? 1 : 0), step = named ? 7 : 1, last = days < 0 ? 1 : named && days == 0 ? 7 : first;
             long best = -1;
-            for (int day = tomorrow ? 1 : 0; day <= 1 && best < 0; day++) {
+            for (int day = first; day <= last && best < 0; day += step) {
                 for (int h : hours) {
-                    Calendar d = Calendar.getInstance(tz, Locale.ROOT);
-                    d.setTimeInMillis(now);
+                    Calendar d = (Calendar) today.clone();
                     d.add(Calendar.DAY_OF_YEAR, day);
                     d.set(Calendar.HOUR_OF_DAY, h);
-                    d.set(Calendar.MINUTE, minute);
+                    d.set(Calendar.MINUTE, minute + shift);
                     d.set(Calendar.SECOND, 0);
                     d.set(Calendar.MILLISECOND, 0);
                     long t = d.getTimeInMillis();
@@ -129,10 +152,26 @@ public final class Reminders {
             return best;
         }
 
+        /** Only words that say nothing about when. */
+        private static boolean nothing(String rest) {
+            return rest.trim().matches("(?:(?:at|on|in|by|around|about|and|from now|sharp|please)(?: +|$))*");
+        }
+
+        /** "twenty-one", "eight thirty", "two" → digits; "one" too. */
+        private static String digits(String p) {
+            for (int t = 0; t < TENS.length; t++) {
+                for (int o = 1; o <= 9; o++) p = p.replaceAll("\\b" + TENS[t] + "[- ]" + ONES[o] + "\\b", String.valueOf(20 + t * 10 + o));
+                p = p.replaceAll("\\b" + TENS[t] + "\\b", String.valueOf(20 + t * 10));
+            }
+            for (int o = 0; o < ONES.length; o++) p = p.replaceAll("\\b" + ONES[o] + "\\b", String.valueOf(o));
+            return p;
+        }
+
         private static double amount(String s) {
             if (s.startsWith("half")) return 0.5;
             if (s.contains("quarter")) return 0.25;
-            return Character.isDigit(s.charAt(0)) ? Double.parseDouble(s) : 1;   // a, an, one
+            if (!Character.isDigit(s.charAt(0))) return 1;   // a, an
+            return Double.parseDouble(s.split(" ")[0]) + (s.contains("half") ? 0.5 : 0);
         }
 
         /** The file's lines, "due\ttext", into reminders (a broken line is skipped). */

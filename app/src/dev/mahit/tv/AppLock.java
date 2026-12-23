@@ -27,7 +27,7 @@ final class AppLock {
     private AppLock() {}
 
     static final String WITH_PROFILE = "profile", WITH_APP = "app";
-    private static final String FILE = "locked-apps.txt", KIDS_LINE = "!kids";
+    private static final String FILE = "locked-apps.txt", KIDS_LINE = "!kids", TV_SETTINGS = "com.android.tv.settings";
     /** What a kids profile's lock calls Welly's own Settings (not an app's package). */
     static final String SETTINGS_KEY = "dev.mahit.tv.settings";
     /** How long a right code lets its app through (the opening that asked for it). */
@@ -193,7 +193,10 @@ final class AppLock {
         if (it == null) return null;
         if (it.kind == HomeApps.APP) return it.pkg;
         if (it.kind == HomeApps.SETTINGS && kids(c)) return SETTINGS_KEY;
-        if (it.kind == HomeApps.ANDROID_SETTINGS && kids(c)) return "com.android.tv.settings";
+        // Each of these opens a page of the TV's settings, or all of them where the TV hasn't got that page.
+        boolean tv = it.kind == HomeApps.ANDROID_SETTINGS || it.kind == HomeApps.WIFI || it.kind == HomeApps.BLUETOOTH || it.kind == HomeApps.AUDIO
+                || it.kind == HomeApps.LISTEN_ALONE || it.kind == HomeApps.DEVICE;
+        if (tv && kids(c)) return TV_SETTINGS;
         return null;
     }
 
@@ -230,7 +233,7 @@ final class AppLock {
         if (!hasCode(c)) apps = Collections.emptySet();   // nothing to ask for: the buttons open them
         File f = new File(c.getFilesDir(), FILE), tmp = new File(c.getFilesDir(), FILE + ".tmp");
         try (FileOutputStream out = new FileOutputStream(tmp)) {
-            String head = kids ? KIDS_LINE + (dailyLimit(c) > 0 ? " " + dailyLimit(c) : "") + "\n" : "";
+            String head = kids ? KIDS_LINE + (dailyLimit(c) > 0 ? " " + dailyLimit(c) + " " + ProfileManager.current(c).id : "") + "\n" : "";
             out.write((head + String.join("\n", apps)).getBytes(StandardCharsets.UTF_8));
         } catch (Exception e) {
             AppLog.w("app lock: " + e.getMessage());
@@ -242,32 +245,78 @@ final class AppLock {
 
     /** For `:keys`: `pkg` is locked in the current profile (the file the home screen keeps). */
     static boolean lockedOnFile(Context c, String pkg) {
-        File f = new File(c.getFilesDir(), FILE);
-        if (pkg == null || !f.isFile() || f.length() == 0 || f.length() > 64_000) return false;
-        try {
-            String[] lines = new String(java.nio.file.Files.readAllBytes(f.toPath()), StandardCharsets.UTF_8).split("\n");
-            return lockedIn(lines, pkg, c.getPackageName());
-        } catch (Exception ignored) {
-        }
-        return false;
+        return pkg != null && lockedIn(onFile(c), pkg, c.getPackageName());
     }
 
-    /** For `:keys`: the kids profile's Daily Limit in minutes ("!kids 90"), 0 when none or not in Kids mode. */
-    static int limitOnFile(Context c) {
-        File f = new File(c.getFilesDir(), FILE);
-        if (!f.isFile() || f.length() == 0 || f.length() > 64_000) return 0;
+    /** For `:keys`: the file's lines, for limitIn and limitOf; none when it isn't there. */
+    static String[] onFile(Context c) {
+        return read(new File(c.getFilesDir(), FILE)).split("\n");
+    }
+
+    private static String read(File f) {
+        if (!f.isFile() || f.length() == 0 || f.length() > 64_000) return "";
         try {
-            return limitIn(new String(java.nio.file.Files.readAllBytes(f.toPath()), StandardCharsets.UTF_8).split("\n"));
+            return new String(java.nio.file.Files.readAllBytes(f.toPath()), StandardCharsets.UTF_8);
         } catch (Exception ignored) {
+            return "";
+        }
+    }
+
+    /** Whose Daily Limit it is: the profile's id ("!kids 90 mia"), or "". */
+    static String limitOf(String[] lines) {
+        String[] head = lines.length > 0 ? lines[0].trim().split(" ") : new String[0];
+        return limitIn(lines) > 0 && head.length > 2 ? head[2] : "";
+    }
+
+    // Each child's own time today, not everyone's on this TV: "2026-12-23", then a line per profile, "mia 5400000".
+    private static final String USED = "kids-time.txt";
+
+    /** Adds `ms` to a kids profile's time today and answers the sum. `:keys` alone writes it, a minute at a time. */
+    static long use(Context c, String id, long ms) {
+        File f = new File(c.getFilesDir(), USED), tmp = new File(c.getFilesDir(), USED + ".tmp");
+        String day = today(), was = read(f);
+        if (ms > 0) {
+            was = addUse(was, day, id, ms);
+            try {
+                java.nio.file.Files.write(tmp.toPath(), was.getBytes(StandardCharsets.UTF_8));
+                if (!tmp.renameTo(f)) AppLog.w("Daily Limit: couldn't keep today's time");
+            } catch (java.io.IOException e) {
+                AppLog.w("Daily Limit: " + e.getMessage());
+            }
+        }
+        return usedIn(was, day, id);
+    }
+
+    private static String today() {
+        return new java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.ROOT).format(new java.util.Date());
+    }
+
+    static String addUse(String file, String day, String id, long ms) {
+        StringBuilder out = new StringBuilder(day);
+        String[] lines = file.split("\n");
+        if (lines[0].equals(day)) for (int i = 1; i < lines.length; i++) if (!lines[i].startsWith(id + " ")) out.append('\n').append(lines[i]);
+        return out.append('\n').append(id).append(' ').append(usedIn(file, day, id) + ms).toString();
+    }
+
+    static long usedIn(String file, String day, String id) {
+        String[] lines = file.split("\n");
+        if (!lines[0].equals(day)) return 0;
+        for (String l : lines) {
+            if (l.startsWith(id + " ") && l.substring(id.length() + 1).matches("\\d{1,12}")) return Long.parseLong(l.substring(id.length() + 1));
         }
         return 0;
+    }
+
+    /** What a remote button's choice asks a passcode for: its app; our own panels are the TV's settings; All Apps never (it shows only what's allowed). */
+    static String asksFor(String pkg) {
+        return pkg.equals(Prefs.ALL_APPS) ? null : pkg.startsWith(HomeMode.PKG + "#") ? TV_SETTINGS : pkg;
     }
 
     static int limitIn(String[] lines) {
         String first = lines.length > 0 ? lines[0].trim() : "";
         if (!first.startsWith(KIDS_LINE + " ")) return 0;
         try {
-            return Math.max(0, Integer.parseInt(first.substring(KIDS_LINE.length() + 1).trim()));
+            return Math.max(0, Integer.parseInt(first.split(" ")[1]));
         } catch (NumberFormatException e) {
             return 0;
         }

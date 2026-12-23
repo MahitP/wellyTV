@@ -61,6 +61,35 @@ public final class RemindersTest {
         is("in 8 days", now, -1);
         is("in 200 hours", now, -1);              // more than a week
         is("soon", now, -1);
+        // Monday the 7th, as people say it
+        is("tonight at 12", now, at(8, 0, 0));
+        is("tonight at 12:30", now, at(8, 0, 30));
+        is("tonight at 1", now, at(8, 1, 0));
+        is("at half past 10", now, at(7, 22, 30));
+        is("at quarter to 10", now, at(7, 21, 45));
+        is("at a quarter past eight pm", now, at(7, 20, 15));
+        is("at ten to nine", now, at(7, 20, 50));
+        is("at eight thirty", now, at(7, 20, 30));
+        is("friday at 8 pm", now, at(11, 20, 0));
+        is("on Friday at 8 pm", now, at(11, 20, 0));
+        is("at 8 pm on friday", now, at(11, 20, 0));
+        is("monday at 8 pm", now, at(7, 20, 0));
+        is("monday at 9 am", now, at(14, 9, 0));
+        is("in 2 days at 9 am", now, at(9, 9, 0));
+        is("in twenty minutes", now, now + 20 * 60_000L);
+        is("in twenty-one minutes", now, now + 21 * 60_000L);
+        is("in forty five minutes", now, now + 45 * 60_000L);
+        is("in two hours", now, now + 120 * 60_000L);
+        is("in an hour and twenty minutes", now, now + 80 * 60_000L);
+        is("in two and a half hours", now, now + 150 * 60_000L);
+        is("tomorrow at 9 in the morning", now, at(8, 9, 0));
+        is("at 7 in the evening", now, at(7, 19, 0));
+        is("at 8 o'clock", now, at(7, 20, 0));
+        is("tomorrow", now, -1);
+        is("friday", now, -1);
+        is("next friday at 8 pm", now, -1);       // this week's or the one after: Welly asks
+        is("2 at 8", now, -1);
+        is("the store at 8", now, -1);
         is("", now, -1);
         is(null, now, -1);
 

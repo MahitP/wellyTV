@@ -11,21 +11,18 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.ArrayList;
-import java.util.HashSet;
 import java.util.List;
-import java.util.Locale;
-import java.util.Set;
 
 /**
  * Watch history brought in from Netflix or YouTube (couch-tv #16, `tools/import_history.py`): a summary per profile and
- * service in files/history/<profile>~<service>.json, through the photo inbox. Welly's prompt reads it (`prompt`), and
- * the home screen's picks leave out what was watched (`watched`). It never leaves the TV but inside Welly's prompt.
+ * service in files/history/<profile>~<service>.json, through the photo inbox. The newest and most watched feed the taste
+ * (`load`), every title goes into the profile's seen list (`all`, SeenList), and Welly's prompt gets the channels only.
  */
 final class History {
     private History() {}
 
     static final String PREFIX = "history~";
-    static final int MAX_BYTES = 64 * 1024, KEEP = 60;
+    static final int MAX_BYTES = 2 * 1024 * 1024, KEEP = 60;
     private static final String[] SERVICES = {"netflix", "youtube"};
 
     /** One profile's summary: shows (by episodes watched), films (newest first), YouTube channels (by videos). */
@@ -47,8 +44,7 @@ final class History {
         File d = dir(c);
         if (part.matches("[A-Za-z0-9_-]{1,40}~clear")) {
             String profile = part.substring(0, part.length() - "~clear".length());
-            File[] mine = d.listFiles((x, n) -> n.startsWith(profile + "~"));
-            if (mine != null) for (File f : mine) f.delete();
+            clear(c, profile);
             return true;
         }
         if (!part.matches("[A-Za-z0-9_-]{1,40}~(netflix|youtube)\\.json") || sent.length() > MAX_BYTES) return false;
@@ -59,10 +55,54 @@ final class History {
         return true;
     }
 
-    /** The profile's summary from every service sent; empty when none was. */
-    static Taste load(Context c, String profile) {
-        Taste t = new Taste();
+    static void clear(Context c, String profile) {
+        File[] mine = dir(c).listFiles((x, n) -> n.startsWith(profile + "~"));
+        if (mine != null) for (File f : mine) //noinspection ResultOfMethodCallIgnored
+            f.delete();
+    }
+
+    /** Every film and show of the profile's imports, for its seen list. */
+    static List<SeenList.Title> all(Context c, String profile) {
+        List<SeenList.Title> out = new ArrayList<>();
         for (String service : SERVICES) {
+            File f = new File(dir(c), profile + "~" + service + ".json");
+            if (!f.isFile() || f.length() > MAX_BYTES) continue;
+            try {
+                out.addAll(all(new String(Files.readAllBytes(f.toPath()), StandardCharsets.UTF_8), f.lastModified()));
+            } catch (IOException | JSONException | RuntimeException e) {
+                AppLog.w("history: " + f.getName() + ": " + e.getMessage());
+            }
+        }
+        return out;
+    }
+
+    /** `at`: when it came, for titles without their days (sent by an older import_history.py). Pure, for the test. */
+    static List<SeenList.Title> all(String json, long at) throws JSONException {
+        List<SeenList.Title> out = new ArrayList<>();
+        JSONObject o = new JSONObject(json);
+        for (String key : new String[] {"shows", "movies"}) {
+            JSONArray a = o.optJSONArray(key);
+            for (int i = 0; a != null && i < a.length(); i++) {
+                JSONObject e = a.optJSONObject(i);
+                SeenList.Title t = new SeenList.Title();
+                t.title = e == null ? "" : Glance.plain(e.optString("title"), 80);
+                if (t.title.isEmpty()) continue;
+                t.kind = key.equals("shows") ? "tv" : "movie";
+                t.tmdb = Math.max(0, e.optLong("id"));
+                t.first = e.optLong("first") > 0 ? e.optLong("first") * 1000 : at;
+                t.last = Math.max(t.first, e.optLong("last") * 1000);
+                t.part = 1;
+                t.imported = true;
+                out.add(t);
+            }
+        }
+        return out;
+    }
+
+    /** The profile's summary from the services named (all of them: SERVICES); empty when none was sent. */
+    static Taste load(Context c, String profile, String... services) {
+        Taste t = new Taste();
+        for (String service : services.length == 0 ? SERVICES : services) {
             File f = new File(dir(c), profile + "~" + service + ".json");
             if (!f.isFile() || f.length() > MAX_BYTES) continue;
             try {
@@ -95,14 +135,6 @@ final class History {
             String t = o == null ? "" : Glance.plain(o.optString("title"), 80);
             if (!t.isEmpty() && !into.contains(t)) into.add(t);
         }
-    }
-
-    /** Lower-case titles watched (shows and films), to leave out of picks: compared by Recs.franchise. */
-    static Set<String> watched(Taste t) {
-        Set<String> out = new HashSet<>();
-        for (String s : t.shows) out.add(s.toLowerCase(Locale.ROOT));
-        for (String s : t.movies) out.add(s.toLowerCase(Locale.ROOT));
-        return out;
     }
 
     /**

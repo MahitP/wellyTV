@@ -462,13 +462,18 @@ final class Glance {
         int interval = Math.max(1, parseInt(r.get("INTERVAL"), 1)), count = parseInt(r.get("COUNT"), Integer.MAX_VALUE);
         Calendar last = r.containsKey("UNTIL") ? parseIcsTime(r.get("UNTIL"), r.get("UNTIL").endsWith("Z") ? java.util.TimeZone.getTimeZone("UTC") : zone) : null;
         java.util.List<Integer> byDay = new java.util.ArrayList<>();
+        int nth = parseInt(r.get("BYSETPOS"), 0);   // "the second Tuesday": 2TU, or TU with BYSETPOS=2; -1 the last
         if (r.containsKey("BYDAY")) {
             for (String d : r.get("BYDAY").split(",")) {
                 int w = java.util.Arrays.asList("SU", "MO", "TU", "WE", "TH", "FR", "SA").indexOf(d.replaceAll("^[+-]?\\d+", ""));
                 if (w >= 0) byDay.add(w + 1);
+                if (w >= 0 && d.length() > 2) nth = parseInt(d.substring(0, d.length() - 2).replace("+", ""), nth);
             }
         }
         if ("WEEKLY".equals(freq) && byDay.isEmpty()) byDay.add(first.get(Calendar.DAY_OF_WEEK));
+        int week = first.getFirstDayOfWeek(), before = 0;   // the days of the first week that came before the first event
+        java.util.Collections.sort(byDay, (a, b) -> (a - week + 7) % 7 - (b - week + 7) % 7);
+        for (int d : byDay) if ((d - week + 7) % 7 < (first.get(Calendar.DAY_OF_WEEK) - week + 7) % 7) before++;
         // Walk the days the window touches, in the event's zone, from a day before (an event still on from yesterday).
         Calendar day = Calendar.getInstance(zone);
         day.setTimeInMillis(now - Math.max(length, 86_400_000L));
@@ -482,25 +487,41 @@ final class Glance {
             long days = daysBetween(first, day);
             int index;
             if ("DAILY".equals(freq)) {
-                if (days % interval != 0) continue;
+                if (days % interval != 0 || !byDay.isEmpty() && !byDay.contains(day.get(Calendar.DAY_OF_WEEK))) continue;
                 index = (int) (days / interval);
+                if (!byDay.isEmpty() && count != Integer.MAX_VALUE) {   // only the days it's on count
+                    index = 0;
+                    for (long d = 0; d < days; d += interval) if (byDay.contains((int) ((first.get(Calendar.DAY_OF_WEEK) - 1 + d) % 7) + 1)) index++;
+                }
             } else if ("WEEKLY".equals(freq)) {
                 long weeks = Math.floorDiv(days + (first.get(Calendar.DAY_OF_WEEK) - first.getFirstDayOfWeek() + 7) % 7, 7);
                 if (weeks % interval != 0 || !byDay.contains(day.get(Calendar.DAY_OF_WEEK))) continue;
-                index = (int) (weeks / interval) * byDay.size() + byDay.indexOf(day.get(Calendar.DAY_OF_WEEK));
+                index = (int) (weeks / interval) * byDay.size() + byDay.indexOf(day.get(Calendar.DAY_OF_WEEK)) - before;
             } else if ("MONTHLY".equals(freq)) {
                 int months = (day.get(Calendar.YEAR) - first.get(Calendar.YEAR)) * 12 + day.get(Calendar.MONTH) - first.get(Calendar.MONTH);
-                if (day.get(Calendar.DAY_OF_MONTH) != first.get(Calendar.DAY_OF_MONTH) || months % interval != 0) continue;
+                if (!sameDay(day, first, byDay, nth) || months % interval != 0) continue;
                 index = months / interval;
             } else if ("YEARLY".equals(freq)) {
                 int years = day.get(Calendar.YEAR) - first.get(Calendar.YEAR);
-                if (day.get(Calendar.MONTH) != first.get(Calendar.MONTH) || day.get(Calendar.DAY_OF_MONTH) != first.get(Calendar.DAY_OF_MONTH)
-                        || years % interval != 0) continue;
+                if (day.get(Calendar.MONTH) != first.get(Calendar.MONTH) || !sameDay(day, first, byDay, nth) || years % interval != 0) continue;
                 index = years / interval;
             } else return;
             if (index >= count || at + Math.max(length, 1) <= now || skip.contains(at)) continue;
             out.add(new Event(at, allDay, title));
         }
+    }
+
+    /** Whether a month's repeat falls on `day`: the first event's day of the month, or the nth of its weekdays (BYDAY). */
+    private static boolean sameDay(Calendar day, Calendar first, java.util.List<Integer> byDay, int nth) {
+        int d = day.get(Calendar.DAY_OF_MONTH), days = day.getActualMaximum(Calendar.DAY_OF_MONTH), weekday = day.get(Calendar.DAY_OF_WEEK);
+        if (byDay.isEmpty()) return d == first.get(Calendar.DAY_OF_MONTH);
+        if (!byDay.contains(weekday)) return false;
+        if (nth == 0) return true;
+        int place = 0;   // which one of the month's it is, from the start or from the end
+        for (int other = d; other >= 1 && other <= days; other += nth > 0 ? -1 : 1) {
+            if (byDay.contains((weekday - 1 + other - d + 70) % 7 + 1)) place++;
+        }
+        return place == Math.abs(nth);
     }
 
     private static long daysBetween(Calendar a, Calendar b) {

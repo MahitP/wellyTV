@@ -314,7 +314,7 @@ final class WellyLearn {
     WellyTools.Result remember(WellyMemory m, String kind, String about, int like) throws JSONException {
         if (m == null || about.trim().isEmpty()) return WellyTools.error("nothing to remember");
         String text = about.trim();
-        if (kind.equals("taste")) kind = Taste.genre(text) > 0 ? "genre" : "title";   // WellyWords' "I hate X"
+        if (kind.equals("taste")) kind = Taste.only(text) > 0 ? "genre" : "title";   // WellyWords' "I hate X"
         if (kind.equals("room")) {
             for (Map.Entry<String, String> r : rooms(tools.context).entrySet()) {
                 if (!text.equalsIgnoreCase(r.getKey()) && !text.equalsIgnoreCase(r.getValue())) continue;
@@ -365,6 +365,13 @@ final class WellyLearn {
                 return did("learning", "off until the morning", Ui.tr("I won’t learn from anything until the morning."));
             }
             case "not_me": {
+                if (!m.learning(now)) {   // the diary stands still: what just played is only in the Watch Log
+                    List<WatchLog.Entry> log = WatchLog.all(tools.context, ProfileManager.current(tools.context));
+                    String last = log.isEmpty() ? null : log.get(0).title;
+                    if (last == null || last.isEmpty()) return did("removed", JSONObject.NULL, Ui.tr("There’s nothing to forget yet."));
+                    WatchLog.drop(tools.context, last);
+                    return did("removed", last, Ui.trf("OK, {title} wasn’t you.", "title", last));
+                }
                 m.absorb(WatchLog.all(tools.context, ProfileManager.current(tools.context)), MyList.list(tools.context), WellyTools.streaming(), now);
                 String title = m.notMe(now);
                 if (title == null) return did("removed", JSONObject.NULL, Ui.tr("There’s nothing to forget yet."));

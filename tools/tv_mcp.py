@@ -288,7 +288,7 @@ MAC_TOOLS = [
      'on this Mac: {"cards": [{"id", "title", "value", "subtitle", "image"}]}, up to 8.',
      {'path': {'type': 'string', 'description': 'cards.json on this Mac'}}, ['path'], False),
     ('tv_import_history', 'Import Watch History', 'import_history.py', 'Import a Netflix viewing history CSV or a Google Takeout '
-     'YouTube watch-history.json for a profile (only a summary goes to the TV).',
+     'YouTube watch-history.json for a profile: what they watched is never suggested as new. Titles are looked up on TMDB.',
      {'path': {'type': 'string', 'description': 'The file on this Mac'}, 'profile': {'type': 'string', 'description': 'Profile id'}},
      ['path'], False),
     ('tv_check_tv', 'Check a TV', 'check_tv.py', 'Read-only: will Welly be safe on a TV (SAFE, WORKS WITH LIMITS or UNSAFE, and why)?',

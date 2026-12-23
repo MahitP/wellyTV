@@ -76,12 +76,14 @@ final class WellyMemory {
     private final List<String[]> turns = new ArrayList<>();   // {role, text}: "user" or "assistant"
     private final List<Told> told = new ArrayList<>();
     private final List<Seen> diary = new ArrayList<>();
+    /** Everything they ever watched, for one question: is it new to them? */
+    private final SeenList seen;
     private String talk = "auto", room = "", notMe = "";
     private boolean learn, suggest = true;
     /** Routines, by name ("movie night") → their steps in plain words ("lights off and open netflix"), at most ROUTINES. */
     private final Map<String, String> routines = new java.util.LinkedHashMap<>();
     static final int ROUTINES = 10;
-    private long from, notMeAt, guessedAt, importedAt, talkedAt;
+    private long from, notMeAt, guessedAt, importedAt, broughtAt, talkedAt;
     /** The genres they asked to see, {genre, when}: asking for comedies every week says something too. */
     private final List<long[]> asked = new ArrayList<>();
     /** Guesses they took back ("genre:27", "person:tom hanks"): never guessed again, unless they say it themselves. */
@@ -101,7 +103,13 @@ final class WellyMemory {
     static synchronized WellyMemory of(Context c, ProfileManager.Profile p) {
         if (p.guest()) return new WellyMemory(null, false);
         WellyMemory m = OPEN.get(p.id);
-        if (m != null) return m;
+        if (m == null) m = open(c, p);
+        m.catchUp(c.getApplicationContext(), p.id);
+        return m;
+    }
+
+    private static WellyMemory open(Context c, ProfileManager.Profile p) {
+        WellyMemory m;
         File dir = new File(c.getFilesDir(), "welly");
         //noinspection ResultOfMethodCallIgnored
         dir.mkdirs();
@@ -128,11 +136,12 @@ final class WellyMemory {
         turns.clear();
         told.clear();
         diary.clear();
+        seen.clear();
         talk = "auto";
         room = notMe = "";
         asked.clear();
         wrong.clear();
-        from = notMeAt = guessedAt = importedAt = talkedAt = 0;
+        from = notMeAt = guessedAt = importedAt = broughtAt = talkedAt = 0;
         learn = starts;
         hello = false;
         suggest = true;
@@ -144,6 +153,8 @@ final class WellyMemory {
         this.file = file;
         this.learn = starts = learn && file != null;
         load();
+        seen = new SeenList(file == null ? null : new File(file.getPath().replaceAll("\\.json$", "") + ".seen"));
+        if (seen.isNew() && remember()) seen.save();   // what the diary has already, once
     }
 
     private static String safe(String name) {
@@ -158,6 +169,8 @@ final class WellyMemory {
         diary.clear();
         asked.clear();
         wrong.clear();
+        seen.clear();
+        seen.save();
         importedAt = 0;
         save();
     }
@@ -228,6 +241,22 @@ final class WellyMemory {
         add(k, t, k.equals("never") ? -1 : Integer.signum(like), now);
         save();
         return "";
+    }
+
+    /** What was said about the same thing before it's said anew; running it puts that back (Undo). */
+    synchronized Runnable before(String kind, String text) {
+        List<Told> were = new ArrayList<>();
+        for (Told t : told) if (same(t, kind, text)) were.add(t);
+        boolean no = wrong.contains(key(kind, text));
+        return () -> {
+            synchronized (this) {
+                drop(kind, text);
+                told.addAll(were);
+                Collections.sort(told, (a, b) -> Integer.compare(a.id, b.id));   // the newest is still the last
+                if (no) wrong.add(key(kind, text));
+                save();
+            }
+        };
     }
 
     private Told add(String kind, String text, int like, long now) {
@@ -386,13 +415,20 @@ final class WellyMemory {
         return Arrays.asList(s.toLowerCase(Locale.ROOT).replace('’', '\'').split("[^\\p{L}\\p{N}']+"));
     }
 
-    private static final Pattern SECRETS = Pattern.compile("(?i)\\b(?:pass ?(?:word|code|port)|pin (?:code|number|is)|my pin|social security|ssn|cvv|routing number|"
+    private static final Pattern SECRETS = Pattern.compile("(?i)\\b(?:pass ?(?:word|code|port)|pin (?:code|number|is)|my pin|(?:garage|door|gate|alarm|entry|lock|safe|building|security) code|combination (?:is|to|for)|social security|ssn|cvv|routing number|"
             + "(?:bank )?account number|api key|secret key)\\b|[\\w.+-]+@[\\w-]+\\.\\w+|(?:\\d[ -]?){7,}|"
             + "\\b\\d{1,5} (?:\\w+ ){1,3}(?:street|st|avenue|ave|road|rd|lane|ln|drive|dr|court|ct|boulevard|blvd|way|place|pl)\\b");
 
     /** Passwords, codes, card, bank, ID and phone numbers, emails and home addresses are never kept. Pure, for the test. */
     static boolean secret(String text) {
         return text != null && SECRETS.matcher(text).find();
+    }
+
+    private static final Pattern GIVEN = Pattern.compile("(?i)[@\\d]|\\b(?:pass ?(?:word|code)|pin|code|combination|number|key|ssn|cvv)\\b(?: \\w+){0,3}? (?:is|=) \\S+");
+
+    /** The secret itself is in these words ("the garage code is 4821"), not only a question about one: no brain hears it. Pure. */
+    static boolean tells(String text) {
+        return secret(text) && GIVEN.matcher(text).find();
     }
 
     // MARK: - Their Welly
@@ -546,8 +582,64 @@ final class WellyMemory {
             }
             s.listed = true;
         }
+        if (remember()) seen.save();
         trim(now);
         save();
+    }
+
+    /** What the diary says they watched, half of it or more, goes into the seen list. */
+    private boolean remember() {
+        boolean changed = false;
+        for (Seen s : diary) {
+            if (s.part >= 0.5f || s.again > 0) changed |= seen.add(s.kind, s.tmdb, s.title, s.at, s.at, Math.max(s.part, s.again > 0 ? 1 : 0), s.imported);
+        }
+        return changed;
+    }
+
+    /** "I've seen that": never suggested as new. Running what it returns takes it back (Undo). */
+    synchronized Runnable saw(String kind, long tmdb, String title, long now) {
+        if (seen.match(kind, tmdb, title) != null) return () -> {};
+        seen.add(kind, tmdb, title, now, now, 1, false);
+        seen.save();
+        SeenList.Title t = seen.match(kind, tmdb, title);
+        return () -> {
+            synchronized (this) {
+                if (t != null) seen.remove(t);
+                seen.save();
+            }
+        };
+    }
+
+    synchronized long broughtAt() {
+        return broughtAt;
+    }
+
+    /** An imported history's titles, new ones added; `at` 0: it was cleared, and what was only in it goes. */
+    synchronized void bring(List<SeenList.Title> titles, long at) {
+        if (at == 0) seen.dropImported();
+        for (int i = 0; at != 0 && i < titles.size(); i++) {
+            SeenList.Title t = titles.get(i);
+            seen.add(t.kind, t.tmdb, t.title, t.first, t.last, t.part, true);
+        }
+        seen.save();
+        broughtAt = at;
+        save();
+    }
+
+    private boolean catchingUp;
+
+    /** An import came, or was cleared, since the last look: into the seen list, on its own thread (a big one takes a second). */
+    private synchronized void catchUp(Context c, String id) {
+        if (catchingUp || History.when(c, id) == broughtAt) return;
+        catchingUp = true;
+        new Thread(() -> {
+            long at = History.when(c, id);
+            List<SeenList.Title> all = History.all(c, id);
+            synchronized (this) {
+                bring(all, at);
+                catchingUp = false;
+            }
+        }, "welly-history").start();
     }
 
     /** An imported history (History), each time a new one came: its titles as finished, when it was brought in. */
@@ -592,6 +684,11 @@ final class WellyMemory {
         for (Seen s : diary) {   // newest first
             if (s.app.isEmpty()) continue;
             diary.remove(s);
+            SeenList.Title t = seen.match(s.kind, s.tmdb, s.title);
+            if (t != null && !t.imported && s.again == 0 && t.last - t.first < AGAIN) {   // seen before that: still seen
+                seen.remove(t);
+                seen.save();
+            }
             notMe = s.title;
             notMeAt = now;
             save();
@@ -618,14 +715,26 @@ final class WellyMemory {
             s.year = year;
             s.minutes = minutes;
             s.lang = lang;
+            if (remember()) seen.save();   // its number, now that it's known
         }
         save();
     }
 
     /** Watched already, as far as this TV knows. */
-    synchronized boolean watched(long tmdb, String title) {
-        Seen s = find(tmdb, title);
-        return s != null && (s.part >= 0.5f || s.again > 0);
+    synchronized boolean watched(String kind, long tmdb, String title) {
+        return seen.match(kind, tmdb, title) != null;
+    }
+
+    /** A title they said isn't for them. */
+    synchronized boolean refused(String title) {
+        if (title != null) for (Told t : told) if (t.like < 0 && t.kind.equals("title") && t.text.equalsIgnoreCase(title)) return true;
+        return false;
+    }
+
+    /** The same, only from an imported history. */
+    synchronized boolean brought(String kind, long tmdb, String title) {
+        SeenList.Title t = seen.match(kind, tmdb, title);
+        return t != null && t.imported;
     }
 
     // MARK: - The file
@@ -712,6 +821,7 @@ final class WellyMemory {
         notMeAt = o.optLong("notMeAt");
         guessedAt = o.optLong("guessedAt");
         importedAt = o.optLong("importedAt");
+        broughtAt = o.optLong("broughtAt");
         talkedAt = o.optLong("talkedAt");
         a = o.optJSONArray("asked");
         for (int i = 0; a != null && i < a.length(); i++) {
@@ -731,7 +841,7 @@ final class WellyMemory {
 
     private JSONObject json() throws JSONException {
         JSONObject o = new JSONObject().put("v", 3).put("talkedAt", talkedAt).put("wrong", new JSONArray(wrong)).put("talk", talk).put("room", room).put("learn", learn).put("from", from)
-                .put("notMe", notMe).put("notMeAt", notMeAt).put("guessedAt", guessedAt).put("importedAt", importedAt).put("hello", hello).put("suggest", suggest);
+                .put("notMe", notMe).put("notMeAt", notMeAt).put("guessedAt", guessedAt).put("importedAt", importedAt).put("broughtAt", broughtAt).put("hello", hello).put("suggest", suggest);
         JSONArray rs = new JSONArray();
         for (Map.Entry<String, String> e : routines.entrySet()) rs.put(new JSONObject().put("n", e.getKey()).put("s", e.getValue()));
         o.put("routines", rs);

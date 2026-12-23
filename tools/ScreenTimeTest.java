@@ -48,6 +48,27 @@ public final class ScreenTimeTest {
         other.event(null, 1, 2000);
         check(other.totals(9000).isEmpty(), "other events and no package are ignored");
 
+        ScreenTime.Tally late = new ScreenTime.Tally(1000);
+        late.event("nf", 1, 400);   // opened before midnight, never left
+        check(of(late.totals(5000), "nf") == 4000, "still in front since yesterday counts from the start of the day: " + of(late.totals(5000), "nf"));
+        ScreenTime.Tally eve = new ScreenTime.Tally(1000);
+        eve.event("nf", 1, 200);
+        eve.event("nf", 2, 800);
+        check(eve.totals(5000).isEmpty(), "watched and left yesterday: not today");
+        eve.event("nf", 2, 1500);
+        check(eve.totals(5000).isEmpty(), "its stray pause today adds nothing");
+
+        ScreenTime.Tally cut = new ScreenTime.Tally(1000);
+        cut.event("yt", 1, 2000);
+        cut.event("android", 26, 3000);   // the TV shut down with the app in front, no pause
+        cut.event("android", 27, 9000);
+        cut.event("yt", 1, 9500);
+        check(of(cut.totals(10000), "yt") == 1500, "off time isn't screen time: " + of(cut.totals(10000), "yt"));
+        ScreenTime.Tally lost = new ScreenTime.Tally(1000);
+        lost.event("yt", 1, 2000);
+        lost.event("android", 27, 9000);   // the power went: only the start is recorded
+        check(of(lost.totals(10000), "yt") == 0, "a power cut: what can't be known isn't counted");
+
         System.out.println("ScreenTimeTest: " + checks + " checks passed");
     }
 }

@@ -14,6 +14,13 @@ var TV = (function () {
   if (samsung) {
     try { window.tizen.tvinputdevice.registerKey('ChannelUp'); window.tizen.tvinputdevice.registerKey('ChannelDown'); } catch (e) {}
   }
+  // Tizen 2.3 and 2.4 (2015, 2016) don't say when a key repeats: a held OK would press again and again. Said for them, first of all.
+  if (!('repeat' in KeyboardEvent.prototype)) {
+    var down = {};
+    window.addEventListener('keydown', function (e) { e.repeat = !!down[e.keyCode]; down[e.keyCode] = true; }, true);
+    window.addEventListener('keyup', function (e) { down[e.keyCode] = false; }, true);
+    window.addEventListener('blur', function () { down = {}; });
+  }
   var calls = [];   // a bridge is collected if nothing holds it before its reply arrives
   var previewVolume = 30, volumeMuted = false;   // TV.volume's stand-in in a desktop browser; the last mute state read
   var tizen2 = samsung && /Tizen 2\./.test(navigator.userAgent);

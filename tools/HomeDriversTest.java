@@ -280,6 +280,11 @@ public final class HomeDriversTest {
         check(dim[0] == 10, "WiZ dims to 10 % at least");
         HomeDrivers.write(a, null, false, -1);
         check(!on[0], "WiZ off");
+        a.uid = "a8bb50999999";   // the router gave its address to another bulb
+        check(refused(() -> HomeDrivers.read(a)).equals(HomeDrivers.NO_ANSWER), "another WiZ at its address: not this one's state");
+        check(refused(() -> HomeDrivers.write(a, null, true, -1)).equals(HomeDrivers.NO_ANSWER) && !on[0], "nor switched");
+        a.uid = "a8bb50112233";
+        HomeDrivers.write(a, null, false, -1);
         signed[0] = true;
         check(refused(() -> HomeDrivers.write(a, null, true, -1)).equals(HomeDrivers.SIGNED), "WiZ's signed firmware, said so");
         check(HomeDrivers.wizFound(new JSONObject("{\"mac\":\"A8\",\"moduleName\":\"ESP10_SOCKET_06\"}"), HERE).show.equals(HomeStore.OUTLET), "a WiZ plug");
@@ -332,11 +337,18 @@ public final class HomeDriversTest {
         HomeDrivers.write(a, null, false, -1);
         check(!HomeDrivers.read(a).on, "WLED off");
 
+        a.uid = "aabbcc009999";
+        wled[0] = "{\"on\":false,\"bri\":9}";
+        check(refused(() -> HomeDrivers.write(a, null, true, -1)).equals(HomeDrivers.NO_ANSWER) && wled[0].contains("9"), "another WLED at its address isn't switched");
+        check(refused(() -> HomeDrivers.read(a)).equals(HomeDrivers.NO_ANSWER), "nor read as this one");
+
         List<HomeDrivers.Found> s = HomeDrivers.shellyFound(HERE);
         check(s.size() == 2 && s.get(0).name.equals("Porch") && s.get(1).name.equals("Hall 2"), "Shelly Gen2: both relays, by their names");
         HomeStore.Accessory sh = accessory(s.get(1));
         HomeDrivers.write(sh, null, true, -1);
         check(last[0].equals("/rpc/Switch.Set?id=1&on=true") && HomeDrivers.read(sh).on, "Shelly Gen2 on");
+        sh.uid = "A8032AB99999";
+        check(refused(() -> HomeDrivers.write(sh, null, false, -1)).equals(HomeDrivers.NO_ANSWER) && out[0], "another Shelly at its address isn't switched");
         locked[0] = true;
         check(HomeDrivers.shellyFound(HERE).get(0).problem.equals(HomeDrivers.PASSWORD), "a Shelly with a password says so");
         gen[0] = "1";

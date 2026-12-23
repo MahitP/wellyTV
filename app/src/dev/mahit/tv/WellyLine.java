@@ -38,6 +38,21 @@ final class WellyLine {
         return can.isEmpty() ? "" : can.get(0);
     }
 
+    /** When ESPN's event starts, or 0 when it isn't simply scheduled (delayed, off) or the hour isn't set yet. Pure, for tests. */
+    static long kickoff(org.json.JSONObject event) {
+        org.json.JSONArray all = event.optJSONArray("competitions");
+        org.json.JSONObject game = all == null ? null : all.optJSONObject(0), status = event.optJSONObject("status");
+        if (status == null && game != null) status = game.optJSONObject("status");   // a team's schedule keeps it there
+        org.json.JSONObject type = status == null ? null : status.optJSONObject("type");
+        if (type == null || !type.optString("name").equals("STATUS_SCHEDULED") || game != null && !game.optBoolean("timeValid", true)) return 0;
+        return time(event.optString("date"));
+    }
+
+    /** Calendar days from now to then: 0 today, 1 tomorrow. */
+    static int daysAhead(long at, long now, java.util.TimeZone zone) {
+        return (int) (Math.floorDiv(at + zone.getOffset(at), 86400000L) - Math.floorDiv(now + zone.getOffset(now), 86400000L));
+    }
+
     /** ESPN's "2026-12-16T00:30Z", or 0. */
     static long time(String iso) {
         try {

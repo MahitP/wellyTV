@@ -31,6 +31,10 @@ public class WellyBrainTest {
         ok(WellyBrain.where("tv", "manager", true).equals("tv") && WellyBrain.where("mac", "standard", true).equals("mac"), "the choice wins");
         ok(WellyBrain.where("mac", "standard", false).equals("tv"), "a Mac that's gone never becomes the internet");
 
+        // Only the question itself is answered from the Watch Log; anything more said goes on.
+        for (String s : new String[] {"What am I watching?", "Hey Welly, continue watching", "pick up where I left off", "where did I leave off", "what was I watching on the TV?"}) ok(WellyBrain.asksWatching(s), "watching: " + s);
+        for (String s : new String[] {"Continue watching here", "continue watching from the bedroom", "what was I watching when Bruno called"}) ok(!WellyBrain.asksWatching(s), "more than that: " + s);
+
         // The whole request: no name of anyone in the house, no address.
         WellyVeil veil = new WellyVeil("Ada", Arrays.asList("Ada", "Bruno", "Cleo"));
         List<String[]> turns = Arrays.asList(new String[] {"user", "is Bruno's show done?"}, new String[] {"assistant", "Not yet, Ada."});

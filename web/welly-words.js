@@ -21,11 +21,19 @@ var WellyWords = (function () {
     return name.replace(/(^| )(\S)/g, function (m, sp, ch) { return sp + ch.toUpperCase(); });
   }
 
-  var GENRES = /\b(?:action|adventure|animat|anime|cartoon|comed(?:y|ies)|sitcom|crime|heist|gangster|documentar|drama|fantasy|horror|scary|slasher|myster|whodunit|detective|romance|romantic|rom-?com|sci-?fi|science fiction|thriller|war|western)/;
+  /** The whole phrase is a genre ("horror movies"): "Star Wars" isn't war (Taste.only). */
+  function onlyGenre(what) {
+    var w = String(what).toLowerCase().replace(/^(?:(?:the|all|any|every|really|old|new|those|these) )+/, '')
+      .replace(/(?:^| )(?:films?|movies?|(?:tv )?shows?|(?:tv )?series|stories|stuff|things|genre)$/, '');
+    return /^(?:romantic comed(?:y|ies)|(?:action|adventure|animation|animated|anime|cartoon|comed(?:y|ies)|funny|sitcom|crime|heist|gangster|documentar(?:y|ies)|docuseries|drama|family|fantasy|horror|scary|slasher|myster(?:y|ies)|whodunit|detective|romance|romantic|rom-?com|sci-?fi|science fiction|thriller|war|western)s?)$/.test(w);
+  }
+
+  // Something on screen or in the story, not a taste to keep (WellyWords.VAGUE).
+  var VAGUE = /^(?:(?:this|that|these|those)(?: .*)?|(?:any|some|all|most|none|both|either|neither|one) of .+|(?:everything|anything|nothing|something)(?: .*)?|the (?:first|second|third|fourth|last|next|other|new|old|same)(?: (?:one|two|three|film|movie|show))?|the (?:one|ones|ending|end|beginning|start|idea|look|sound|voice|music|story|plot|acting|remote|tv)|the way (?:you|it|he|she|they|this|that) .+)$/;
 
   /** A taste said in passing; null for "I'm into it". */
   function taste(what, like) {
-    return /^(?:it|this|that|these|those|them|you|him|her|he|she|they|which|what|who)(?: |$)/.test(what) ? null : call('remember', {kind: 'taste', about: what, like: like});
+    return VAGUE.test(what) || /^(?:it|this|that|these|those|them|you|him|her|he|she|they|which|what|who)(?: |$)/.test(what) ? null : call('remember', {kind: 'taste', about: what, like: like});
   }
 
   var LEAGUES = {nfl: 'nfl', football: 'nfl', nba: 'nba', basketball: 'nba', mlb: 'mlb', baseball: 'mlb', nhl: 'nhl', hockey: 'nhl',
@@ -35,7 +43,7 @@ var WellyWords = (function () {
   function place(words) {
     var w = String(words || '').replace(/^(?:all )?(?:the |my )?/, '').replace(/^(?:whole |entire )/, '').replace(/^\s+|\s+$/g, '');
     if (/^my (?:bed)?room$/.test(words)) return 'mine';
-    return /^(?:house|home|everywhere|everything|all)$/.test(w) ? 'all' : w === 'lounge' ? 'living room' : w;
+    return /^(?:house|home|everywhere|everything|all|every|every single)$/.test(w) ? 'all' : w === 'lounge' ? 'living room' : w;
   }
 
   /** kind: "lamp" narrows it to what's called that; "light" doesn't. all: the whole sentence, for "all the lights". */
@@ -49,14 +57,14 @@ var WellyWords = (function () {
   var RULES = [
     [/^what do you (?:remember|know) about me$|^what have you learn(?:ed|t) about me$/, function () { return call('know', {topic: 'about_me'}); }],
     [/^(?:that'?s wrong,? |actually,? |no,? )?i (?:really |do |actually )?(love|like|adore|enjoy|hate|can'?t stand|don'?t like|do not like|dislike|am not into|'?m not into) (?!(?:it|this|that|them|you|him|her)(?: |$)|to )(.+?)(?: now| too| a lot| so much| anymore)?$/,
-      function (m) { return call('remember', {kind: 'taste', about: m[2], like: /^(?:love|like|adore|enjoy)$/.test(m[1]) ? 1 : -1}); }],
-    [/^(?:call me|my name is) (.+)$/, function (m) { return call('remember', {kind: 'name', about: capitals(m[1])}); }],
+      function (m) { return VAGUE.test(m[2]) ? null : call('remember', {kind: 'taste', about: m[2], like: /^(?:love|like|adore|enjoy)$/.test(m[1]) ? 1 : -1}); }],
+    [/^(?:call me (?!(?:later|back|when|if|a|an|at|in|on|after|before|by|up|out|again|now|then|soon|maybe|tomorrow|tonight|crazy)(?: |$))|my name is )(.+)$/, function (m) { return call('remember', {kind: 'name', about: capitals(m[1])}); }],
     [/^my (?:favou?rite )?team is (?:the )?(.+)$/, function (m) { return call('remember', {kind: 'team', about: capitals(m[1]), like: 1}); }],
     [/^my (?:all.?time )?(?:favou?rite|fave) (?:actor|actress|director|movie|film|show|series|sitcom|franchise)(?: ever| of all time)? (?:is|are|has to be|would be) (.+)$/, function (m) { return taste(m[1], 1); }],
     [/^(.+?) (?:is|are) my (?:all.?time )?(?:favou?rites?|fave|comfort show|guilty pleasure)(?: ever| of all time)?$|^i'?m (?:a )?(?:such a )?(?:big|huge|massive) fan of (.+)$|^i'?m (?:really |so |totally )?(?:obsessed with|hooked on|into) (.+)$|^i'?m a (?:big|huge|massive) (.+?) fan$/,
       function (m) { return taste(m[1] || m[2] || m[3] || m[4], 1); }],
     [/^i'?m (?:so |really |kind of |a bit )?(?:sick|tired|bored) of (.+)$|^(.+?) (?:bores?|scares?|creeps?) me(?: out| to death)?$|^i(?:'?ve)? never (?:really )?(?:liked|got(?:ten)? into) (.+)$/,
-      function (m) { var what = m[1] || m[2] || m[3]; return GENRES.test(what) ? taste(what, -1) : null; }],
+      function (m) { var what = m[1] || m[2] || m[3]; return onlyGenre(what) && !/(?: never|n't| not|no longer) (?:bore|scare|creep)/.test(m[0]) ? taste(what, -1) : null; }],
     [/^remember (?:that )?(.+)$/, function (m) { return call('remember', {kind: 'other', about: m[1]}); }],
     [/^forget (?:everything|all of it|all about me|what you know about me)$|^(?:wipe|clear|erase) (?:your|my) memory$/, function () { return call('forget', {all: true}); }],
     [/^forget (?:that|it|this)$/, function () { return call('forget', {}); }],
@@ -80,10 +88,39 @@ var WellyWords = (function () {
   // What only the Google TV app can do (§15): said so plainly when no brain is answering.
   var GOOGLE_TV = /^(?:pause|resume|stop|play|skip|rewind|fast forward|mute|unmute|undo)\b|\bvolume\b|\b(?:louder|quieter)\b|^turn (?:it )?(?:up|down)$|^(?:close|quit) |sleep timer|do not disturb|^remind me|^when i say |^(?:find|search|recommend|suggest)\b|something to watch|^(?:a|an) (?:movie|film|show)\b|^who(?:'?s| is) (?:that|in this)|what'?s this (?:song|music)|^catch me up|\brecap\b|\btrailer\b|next episode|^turn (?:the )?tv off|^turn off the tv|\bstandby\b|\bmy list\b|\broutines?\b/;
 
+  var TASTE = /^i (?:really |do |actually )?(love|like|adore|enjoy|hate|can'?t stand|don'?t like|do not like|dislike) .+$/;
+
+  /** "I love comedies but hate horror": the first taste, the rest in `more`; null for one title ("Romeo and Juliet") (WellyWords.tastes). */
+  function tastes(w) {
+    var first = TASTE.exec(w), parts = first && w.split(/,? (?:but|and|or) (?:(?:also|really|i) )*|, /), all = [];
+    if (!parts || parts.length < 2 || parts.length > 6) return null;
+    var or = / or /.test(w) && !/ and /.test(w), verb = first[1];
+    for (var i = 0; i < parts.length; i++) {
+      var p = i ? 'i ' + parts[i] : parts[i], own = TASTE.exec(p);
+      if (own) verb = own[1]; else p = 'i ' + verb + ' ' + parts[i];
+      var c = one(p);
+      if (!c || c.tool !== 'remember') return null;
+      if (i && !own && !or && !(onlyGenre(c.args.about) && onlyGenre(all[i - 1].args.about))) return null;
+      all.push(c);
+    }
+    all[0].more = all.slice(1);
+    return all[0];
+  }
+
   /** The plain request, or null when it's none of them. */
   function parse(text) {
-    var w = tidy(text);
-    if (!w) return null;
+    var w = tidy(text), c = w && (tastes(w) || one(w));
+    if (!c) return null;
+    // As it was said: what's kept is shown, and names in it are found by their capitals.
+    var said = String(text).replace(/[’‘]/g, "'"), low = said.toLowerCase(), list = [c].concat(c.more || []);
+    for (var i = 0; i < list.length; i++) {
+      var a = list[i].args, at = list[i].tool === 'remember' && low.length === said.length ? low.indexOf(a.about) : -1;
+      if (at >= 0) a.about = said.substr(at, a.about.length);
+    }
+    return c;
+  }
+
+  function one(w) {
     for (var i = 0; i < RULES.length; i++) {
       var m = RULES[i][0].exec(w);
       var c = m && RULES[i][1](m);
@@ -104,9 +141,14 @@ var WellyWords = (function () {
 
   // MARK: - Never kept: passwords, codes, card, bank, ID and phone numbers, emails and home addresses (WellyMemory.SECRETS)
 
-  var SECRETS = /\b(?:pass ?(?:word|code|port)|pin (?:code|number|is)|my pin|social security|ssn|cvv|routing number|(?:bank )?account number|api key|secret key)\b|[\w.+-]+@[\w-]+\.\w+|(?:\d[ -]?){7,}|\b\d{1,5} (?:\w+ ){1,3}(?:street|st|avenue|ave|road|rd|lane|ln|drive|dr|court|ct|boulevard|blvd|way|place|pl)\b/i;
+  var SECRETS = /\b(?:pass ?(?:word|code|port)|pin (?:code|number|is)|my pin|(?:garage|door|gate|alarm|entry|lock|safe|building|security) code|combination (?:is|to|for)|social security|ssn|cvv|routing number|(?:bank )?account number|api key|secret key)\b|[\w.+-]+@[\w-]+\.\w+|(?:\d[ -]?){7,}|\b\d{1,5} (?:\w+ ){1,3}(?:street|st|avenue|ave|road|rd|lane|ln|drive|dr|court|ct|boulevard|blvd|way|place|pl)\b/i;
 
   function secret(text) { return SECRETS.test(String(text || '')); }
+
+  /** The secret itself is in these words, not only a question about one: no brain hears it (WellyMemory.tells). */
+  function tells(text) {
+    return secret(text) && /[@\d]|\b(?:pass ?(?:word|code)|pin|code|combination|number|key|ssn|cvv)\b(?: \w+){0,3}? (?:is|=) \S+/i.test(text);
+  }
 
   // MARK: - The memory list, the same shape as Android's `told`: {id, kind, text, like, at}
 
@@ -166,11 +208,20 @@ var WellyWords = (function () {
     return true;
   }
 
+  // Words that name nothing, left out of what's to be forgotten (WellyMemory.SMALL).
+  var SMALL = " i i'm that the a an my is am to of about me like likes love don't doesn't hate really said told you films movies shows ";
+  function wordsOf(text) { return String(text).toLowerCase().replace(/’/g, "'").split(/[^a-z0-9'\u00C0-\uFFFF]+/); }
+
   /** Forgets the newest line (no `what`), or every line that mentions `what`; returns what went. */
   function forget(list, what) {
-    var gone = [], w = String(what || '').toLowerCase();
+    var gone = [], w = String(what || '').toLowerCase(), want = [], all = wordsOf(w), i, j;
     if (!w) return list.length ? list.splice(list.length - 1, 1) : [];
-    for (var i = list.length - 1; i >= 0; i--) if (list[i].text.toLowerCase().indexOf(w) >= 0) gone.push(list.splice(i, 1)[0]);
+    for (i = 0; i < all.length; i++) if (all[i] && SMALL.indexOf(' ' + all[i] + ' ') < 0) want.push(all[i]);
+    for (i = list.length - 1; want.length && i >= 0; i--) {
+      var has = wordsOf(line(list[i]));
+      for (j = 0; j < want.length && has.indexOf(want[j]) >= 0; j++);
+      if (j === want.length) gone.push(list.splice(i, 1)[0]);
+    }
     return gone;
   }
 
@@ -192,6 +243,9 @@ var WellyWords = (function () {
 
   function quote(s) { return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }
 
+  // Names that are also words, months or an app: hidden only as written, with the capital (WellyVeil.WORDS).
+  var WORDS = ' max will mark may april june august hope grace joy rose art bill jack frank dean sky summer autumn dawn faith chase hunter grant drew rob sue guy ray angel star rich miles mom dad mum guest kids me tv welly ';
+
   /** `me` is {name}, the rest {p2}, {p3}…; `also` is another name for me ("call me Max"). */
   function Veil(me, others, also) {
     var real = {}, names = [], marks = [], n = 2, i;
@@ -199,7 +253,7 @@ var WellyWords = (function () {
       who = String(who || '').replace(/^\s+|\s+$/g, '');
       if (who.length < 2) return;
       if (!real[mark]) real[mark] = who;
-      names.push(new RegExp('(^|[^' + LETTER + '{])' + quote(who) + '(?=$|[^' + LETTER + '}])', 'g'));
+      names.push(new RegExp('(^|[^' + LETTER + '{])' + quote(who) + '(?=$|[^' + LETTER + '}])', WORDS.indexOf(' ' + who.toLowerCase() + ' ') < 0 ? 'gi' : 'g'));
       marks.push(mark);
     }
     if (String(me || '').length >= 2) real['{name}'] = me;   // {name} shows as the profile's own name, whatever they're called
@@ -238,6 +292,6 @@ var WellyWords = (function () {
     return adults && online && chosen !== 'mac' ? 'online' : mac ? 'mac' : 'tv';
   }
 
-  return {tidy: tidy, parse: parse, personal: personal, chat: chat, notice: notice, mark: mark, googleTvOnly: googleTvOnly, secret: secret, tell: tell, forget: forget,
+  return {tidy: tidy, parse: parse, personal: personal, chat: chat, notice: notice, mark: mark, googleTvOnly: googleTvOnly, secret: secret, tells: tells, tell: tell, forget: forget,
     line: line, name: name, Veil: Veil, where: where, TOLD: TOLD};
 })();

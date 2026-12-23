@@ -441,11 +441,10 @@ final class HomeMode {
             if (want < 0 || !FREE.equals(state(c).optString("mode"))) return;
             synchronized (RUN) {
                 try (Adb adb = Adb.connect(c, 5_000, null)) {
-                    JSONObject s = state(c);
-                    if (!s.has("originalBrightness")) {
-                        s.put("originalBrightness", adb.shell("settings get system screen_brightness").trim())
-                                .put("originalBrightnessMode", adb.shell("settings get system screen_brightness_mode").trim());
-                        save(c, s);
+                    if (!state(c).has("originalBrightness")) {
+                        String was = adb.shell("settings get system screen_brightness").trim();
+                        String mode = adb.shell("settings get system screen_brightness_mode").trim();
+                        change(c, s -> s.put("originalBrightness", was).put("originalBrightnessMode", mode));
                     }
                     adb.shell("settings put system screen_brightness_mode 0");
                     adb.shell("settings put system screen_brightness " + Math.max(1, Math.round(want * 255 / 100f)));
@@ -463,9 +462,10 @@ final class HomeMode {
         if (value.isEmpty() && mode.isEmpty()) return;
         if (value.matches("\\d+")) adb.shell("settings put system screen_brightness " + value);
         if (mode.matches("\\d")) adb.shell("settings put system screen_brightness_mode " + mode);
-        s.remove("originalBrightness");
-        s.remove("originalBrightnessMode");
-        save(c, s);
+        change(c, now -> {
+            now.remove("originalBrightness");
+            now.remove("originalBrightnessMode");
+        });
     }
 
     /**
@@ -508,11 +508,7 @@ final class HomeMode {
 
     /** Clean Up: turns off these apps of the plan (each checked again first), in the main process. */
     static void requestClean(Context c, List<String> pkgs) {
-        JSONObject s = state(c);
-        try {
-            s.put("cleanChosen", new JSONArray(pkgs));
-        } catch (JSONException ignored) {}
-        save(c, s);
+        change(c, s -> s.put("cleanChosen", new JSONArray(pkgs)));
         request(c, CLEAN);
     }
 
@@ -1420,6 +1416,13 @@ final class HomeMode {
                 } catch (IOException e) {
                     AppLog.w("assistant: " + e.getMessage());
                 }
+                try {
+                    restoreBrightness(app, adb);
+                    s.remove("originalBrightness");
+                    s.remove("originalBrightnessMode");
+                } catch (IOException e) {
+                    AppLog.w("brightness: " + e.getMessage());
+                }
                 s.put("homeReverted", true).put("disabled", kept);
                 save(app, s);
                 notice(app, Ui.tr("WellyTV’s home screen crashed 3 times in a row; I switched back to the original one."));
@@ -2023,6 +2026,24 @@ final class HomeMode {
         } catch (JSONException e) {
             return new JSONObject();
         }
+    }
+
+    private interface Change {
+        void to(JSONObject s) throws JSONException;
+    }
+
+    /**
+     * One change to the state file, from any process: read again just before it's written, under a lock they share, so
+     * a brightness kept while the main process switches can't put an older mode or list of apps back.
+     */
+    private static void change(Context c, Change change) {
+        SharedFiles.locked(c, "home-state.json", () -> {
+            JSONObject s = state(c);
+            try {
+                change.to(s);
+            } catch (JSONException ignored) {}
+            save(c, s);
+        });
     }
 
     static void save(Context c, JSONObject s) {

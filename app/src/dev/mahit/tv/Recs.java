@@ -405,13 +405,11 @@ final class Recs {
             liked.add(m);
         }
         Map<String, Boolean> have = new HashMap<>();   // one look per app, not per title (this runs every 15 s)
-        java.util.Set<String> watched = watched();
         WellyMemory memory = WellyMemory.of(context, ProfileManager.current(context));
         for (Pick p : picks) {
             if (!Kids.sees(p, kids, little)) continue;
-            if (p.mine != PROGRESS && p.title != null && (watched.contains(franchise(p.title))
-                    || watched.contains(p.title.toLowerCase(Locale.ROOT)))) continue;   // seen on Netflix (History)
-            if (p.mine == 0 && p.title != null && memory.watched(p.id, p.title)) continue;   // or on this TV
+            if (memory.refused(p.title) || p.mine == 0 && memory.watched(p.kind, p.id, p.title)) continue;   // not for them, or seen
+            if (p.mine == LIKED && memory.brought(p.kind, p.id, p.title)) continue;   // Trakt doesn't know it was seen on Netflix
             if ((kind == null || kind.equals(p.kind))
                     && (!p.detailed || (p.pkg != null && have.computeIfAbsent(p.pkg, this::installed)
                     && (p.servicePkg == null || have.computeIfAbsent(p.servicePkg, this::installed))))) {   // app missing or switched off: skip
@@ -500,26 +498,10 @@ final class Recs {
         return null;
     }
 
-    private String watchedKey = "";
-    private java.util.Set<String> watchedTitles = java.util.Collections.emptySet();
-
-    /** The profile's imported history (History), read again only when files/history or the profile changes. */
-    private synchronized java.util.Set<String> watched() {
-        String id = ProfileManager.current(context).id;
-        String key = id + "@" + History.dir(context).lastModified();
-        if (!key.equals(watchedKey)) {
-            watchedTitles = History.watched(History.load(context, id));
-            watchedKey = key;
-        }
-        return watchedTitles;
-    }
-
     /** Whether the profile in use has watched this title: its imported history, or what Welly kept of it. */
     boolean seen(Pick p) {
-        if (p.title == null) return false;
-        java.util.Set<String> imported = watched();
-        return imported.contains(franchise(p.title)) || imported.contains(p.title.toLowerCase(Locale.ROOT))
-                || WellyMemory.of(context, ProfileManager.current(context)).watched(p.id, p.title);
+        WellyMemory m = WellyMemory.of(context, ProfileManager.current(context));
+        return p.title != null && (m.watched(p.kind, p.id, p.title) || m.refused(p.title));
     }
 
     /** Up to `max` in `out`, starting `start` into `from` (wrapping around), one per franchise. */

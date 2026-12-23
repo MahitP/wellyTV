@@ -218,7 +218,9 @@ final class HomeData {
     /** Scores: one league's games of the day, from ESPN's public scoreboard (only while a league is picked). */
     static final class Game {
         String away, home, awayScore, homeScore, detail;
-        long start;
+        /** Where it's on (GameOn), while it's playing or to come; else empty. */
+        String channel = "";
+        long start, kickoff;   // kickoff: 0 unless it's simply to come and the hour is set
         /** 0 not started, 1 playing, 2 over. */
         int state;
     }
@@ -416,7 +418,7 @@ final class HomeData {
             fetchingScores = true;
             io.execute(() -> {
                 try {
-                    games = parseGames(get("https://site.api.espn.com/apis/site/v2/sports/" + sport[2] + "/scoreboard"));
+                    games = parseGames(get("https://site.api.espn.com/apis/site/v2/sports/" + sport[2] + "/scoreboard"), HomeApps.gameApps(app));
                     scoresAt = System.currentTimeMillis();
                     scoresFor = league;
                     notifyListeners();
@@ -627,12 +629,12 @@ final class HomeData {
     }
 
     /** ESPN's scoreboard: each game's teams (abbreviations), scores, state and ESPN's short detail ("Final", "Q3 5:12"). */
-    static List<Game> parseGames(String body) throws org.json.JSONException {
+    static List<Game> parseGames(String body, java.util.function.Predicate<String> has) throws org.json.JSONException {
         List<Game> out = new ArrayList<>();
         JSONArray events = new JSONObject(body).optJSONArray("events");
         SimpleDateFormat iso = new SimpleDateFormat("yyyy-MM-dd'T'HH:mm'Z'", Locale.US);
         iso.setTimeZone(java.util.TimeZone.getTimeZone("UTC"));
-        for (int i = 0; events != null && i < events.length(); i++) {
+        for (int i = 0; events != null && i < events.length(); i++) try {
             JSONObject e = events.getJSONObject(i);
             JSONObject c = e.getJSONArray("competitions").getJSONObject(0), type = e.getJSONObject("status").getJSONObject("type");
             Game g = new Game();
@@ -646,11 +648,16 @@ final class HomeData {
             String state = type.optString("state");
             g.state = "in".equals(state) ? 1 : "post".equals(state) ? 2 : 0;
             g.detail = type.optString("shortDetail");
+            g.kickoff = WellyLine.kickoff(e);
+            GameOn on = g.state == 2 ? null : GameOn.of(c, has);
+            if (on != null) g.channel = on.channel;
             try {
                 g.start = iso.parse(e.optString("date")).getTime();
             } catch (ParseException ignored) {
             }
             if (g.home != null && g.away != null) out.add(g);
+        } catch (org.json.JSONException broken) {
+            AppLog.w("scores: a game left out, " + broken.getMessage());
         }
         return out;
     }

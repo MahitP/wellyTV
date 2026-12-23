@@ -248,8 +248,14 @@ update signed by another. That certificate is Welly's own (made 2026-12-14 with 
 on the Tizen Developers CA): profile `welly` in `~/tizen-studio-data` (`~/tizen-studio`, Tizen CLI 2.5.25, runs on
 the Mac's JDK 25), a copy at `~/.welly/tizen-author.p12`, its password in the login Keychain as `welly-tizen-author`
 (never print it): `python3 tizen/build.py --generic --sign welly`. The generator writes a fixed expiry, 2027-01-01,
-into every certificate it makes: before a Samsung release after that date, check that `tizen package` still signs
-with it and what a TV makes of it (docs/notes/TODO.md section 11); a new certificate means people uninstall first.
+into every certificate it makes. The date isn't the problem: `tizen package` signs with an expired chain (tried
+2026-12-22), a Tizen 4 display installs one (Samsung/Tizen.Issues #126), and Samsung says the old root keeps working
+until 2032 (#174). The root is: since 0.1.5 the generator signs under "Tizen Developers Root Class", which a 2017
+Tizen 3.0 TV refuses with `install failed[118]` (upstream #597), while 0.1.4's "Tizen Developers Root" installs.
+Releases 2.0 to 2.0.2 hang from the new one; `--sign` warns about it. Since 2026-12-22 `welly` signs under the old
+one with the same key and author certificate: both authorities share one key, so only the authority's certificate in the
+`.p12` changed (`~/.welly/tizen-developers-ca-old-root.cer`, from 0.1.4; the profile's `ca=` is ignored for the author).
+The file from before is `~/.welly/tizen-author-new-root.p12`. Not tried on a Samsung TV yet (docs/notes/TODO.md section 11).
 `python3 webos/build.py --generic` makes the LG `.ipk` that goes along.
 The release's `Welly.apk` updates itself (`Updates`: a weekly job, and Settings > Updates): it reads
 `releases/latest`, so keep the asset named `Welly.apk`, sign it with the project's key, and raise `versionName`
@@ -539,7 +545,9 @@ entries; its system pieces are in `PROTECTED`. USB debugging opens ADB on 5555 t
   (recommendations) and `when` (soon, cinemas), and says where an off-app title rents (`rent_or_buy`). `title_info`: a film
   series in order (collections), a show's next episode, the trailer in SmartTube or YouTube. `rate` ("not for me" swaps the
   first card and keeps the dislike; "I loved that" is the last watched) is personal, on the TV. `scores` with `team`/`mine`:
-  ESPN's team schedule. `know` `watched`: the diary by month. `wikipedia` (owner's OK, 2026-12-15): the TV's language's
+  ESPN's team schedule. Every game playing or to come says its channel and app (`GameOn`, pure: US only, a Spanish channel only
+  when alone, radio and local ones left out; which app shows which channel changes every summer): OK on the card opens the app
+  (`openGame`), the TV tab's card and the web (`gameChannel` in web/data.js) name the channel. `know` `watched`: the diary by month. `wikipedia` (owner's OK, 2026-12-15): the TV's language's
   edition, else English, the best match's description and lead (never a disambiguation page); only the search words go.
   Step 4 (routines, and Welly speaks first, built 2026-12-15): `routine` keeps up to 10 per profile in `WellyMemory`
   ("when I say movie night, lights off and open Netflix"), only steps `WellyWords` understands alone (`steps`); saying the
@@ -686,7 +694,7 @@ entries; its system pieces are in `PROTECTED`. USB debugging opens ADB on 5555 t
   process writes it): reminders, the doorbell, an update ready and a low battery; Control Center's card shows how many
   came since it was opened and OK lists the latest. Kids Daily Limit (`AppLock.dailyLimit`, "!kids <minutes>" on the
   lock file's first line): `KeysOverlay.checkLimit` sums today's Screen Time each minute and, once past it, brings the
-  home screen back with "Time’s Up" (`HomeActivity.EXTRA_TIMES_UP`). Google TV only.
+  home screen back with "Time’s Up" (`HomeActivity.EXTRA_TIMES_UP`); each child's own minutes are kept in `kids-time.txt`. Google TV only.
   Search (`SearchBar`, owner's wish 2026-12-14, after iOS 26's Home Screen; web `openSearch`): a small glass Search capsule
   shows at the bottom only on All Apps' last row (the owner's pick 2026-12-15, after BetterTab; `HomeView.drawFind`,
   `onFind`; web `updateFind`, `st.find`). ↓ lights it, OK on it (or ↓ held, `gridAtBottom`, `HOLD_MS`) stretches it into
@@ -744,10 +752,16 @@ entries; its system pieces are in `PROTECTED`. USB debugging opens ADB on 5555 t
   then `card~cards.json`; `Photos.card` keeps them in files/cards and drops pictures the list no longer names).
   `Glance.customCards` and card.py check the same limits (64 KB, plain text, ids `[a-z0-9-]`). No network. Google TV only.
   Imported history (`History`, couch-tv #16, owner's wish 2026-12-10): `python3 tools/import_history.py [IP]
-  NetflixViewingHistory.csv` (or Takeout's YouTube `watch-history.json`; `--profile <id>`, `--clear`) sends only a
-  summary (shows by episodes, films, channels; no dates or links) through the photo inbox as
-  `history~<profile>~<netflix|youtube>.json` into files/history. Welly's prompt gets it (`History.prompt`), and Recs leaves
-  out picks whose title or franchise was watched (`History.watched`; Trakt's in-progress stay). No network. Google TV only.
+  NetflixViewingHistory.csv` (or Takeout's YouTube `watch-history.json`; `--profile <id>`, `--clear`, `--no-tmdb`) sends every
+  show and film with its first and last day (YouTube: only channels) through the photo inbox as
+  `history~<profile>~<netflix|youtube>.json` into files/history. The Mac asks TMDB for each title's number first (only the title
+  goes); what isn't certain is kept by name and listed. Welly's prompt gets only the channels. Google TV only.
+  Everything watched (`SeenList`, pure; step 2 of the Welly's brain design, built 2026-12-23): one line a title in
+  `files/welly/<id>.seen`, no limit, never sent anywhere. `WellyMemory` owns it: the diary's half-watched and more go in, an
+  import is merged when it comes (`catchUp`, `bring`; `--clear` takes out what was only imported), "that wasn't me", Forget
+  Everything and Reset take out. A number decides first, then the name for the same kind. Every suggestion asks it:
+  `Recs.seen`, `WellyPicks`, Family Pick. Told by hand: hold OK on the Dock while a title shows (I've Seen, Not for Me; both
+  with Undo) or Welly's `seen` and `rate`. A title they said isn't for them leaves the Top Shelf too (`WellyMemory.refused`).
   Hide from Continue Watching (owner's wish, 2026-12-10): Welly's `continue_watching` with `hide` (the hold menu no
   longer offers it, owner's wish 2026-12-12; only a Kids poster's Hide is left there) marks it hidden in the profile's `WatchLog` (`hid`) and in Up Next's
   `Prefs.watchHidden` (`pkg|title|when`); opening or playing it again brings it back. Web: `Profiles.hide`.

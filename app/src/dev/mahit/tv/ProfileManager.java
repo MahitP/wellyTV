@@ -382,10 +382,11 @@ final class ProfileManager {
         }
         guestPrefs = new MemoryPrefs();
         WellyMemory.blank();
-        File welly = new File(app.getFilesDir(), "welly");
-        File[] files = welly.listFiles();
-        if (files != null) for (File f : files) //noinspection ResultOfMethodCallIgnored
-            f.delete();
+        for (String folder : new String[] {"welly", "history"}) {
+            File[] files = new File(app.getFilesDir(), folder).listFiles();
+            if (files != null) for (File f : files) //noinspection ResultOfMethodCallIgnored
+                f.delete();
+        }
         app.getSharedPreferences("recs", Context.MODE_PRIVATE).edit().clear().commit();
         settings(app).edit().remove("people").remove("profileId").remove("lastActive").remove("profile").remove("signedIn").commit();
         wrong.clear();

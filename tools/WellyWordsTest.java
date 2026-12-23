@@ -27,7 +27,8 @@ public final class WellyWordsTest {
             // lights
             {"lights off", "lights on=false"}, {"turn on the lights", "lights on=true"}, {"turn off the living room lights", "lights room=living on=false"},
             {"turn the lights off in my room", "lights room=mine on=false"}, {"turn on my room lamp", "lights room=mine fixture=lamp on=true"},
-            {"switch off all the lights", "lights on=false"}, {"parents room light off", "lights room=parents on=false"}, {"lights out", "lights on=false"},
+            {"switch off all the lights", "lights room=all on=false"}, {"turn off every light", "lights room=all on=false"}, {"turn off the lights in the whole house", "lights room=all on=false"},
+            {"parents room light off", "lights room=parents on=false"}, {"lights out", "lights on=false"},
             {"turn off the kitchen lights", "lights room=kitchen on=false"}, {"kids' room lights on", "lights room=kids' room on=true"},
             {"turn the dining room lights off", "lights room=dining room on=false"}, {"turn on the reading lamp", "lights room=reading fixture=lamp on=true"},
             {"turn off the lights in the garage", "lights room=garage on=false"}, {"turn off the bedroom lights", "lights room=bedroom on=false"},
@@ -46,7 +47,11 @@ public final class WellyWordsTest {
             {"remind me to call mum at 8 pm", "reminder action=set when=at 8 pm text=call mum"},
             {"remind me to feed the cat and the dog tomorrow at 9 am", "reminder action=set when=tomorrow at 9 am text=feed the cat and the dog"},
             {"what are my reminders?", "reminder action=list"}, {"cancel my reminders", "reminder action=cancel text=all"},
-            {"cancel the oven reminder", "reminder action=cancel text=oven"},
+            {"cancel the oven reminder", "reminder action=cancel text=oven"}, {"Delete the reminder about the oven", "reminder action=cancel text=oven"},
+            {"remind me to call mom on friday at 8 pm", "reminder action=set when=on friday at 8 pm text=call mom"},
+            {"remind me at quarter to 10 to take the bread out", "reminder action=set when=at quarter to 10 text=take the bread out"},
+            {"remind me on friday at 8 to buy milk", "reminder action=set when=on friday at 8 text=buy milk"},
+            {"remind me to be at the gym in twenty minutes", "reminder action=set when=in twenty minutes text=be at the gym"},
             // asking
             {"What’s the weather?", "weather"}, {"weather", "weather"}, {"what's the weather like in Paris?", "weather place=paris"},
             {"will it rain today?", "know topic=weather"}, {"do I need an umbrella", "know topic=weather"}, {"what time is it?", "know topic=now"},
@@ -56,12 +61,23 @@ public final class WellyWordsTest {
             {"catch me up", "catch_up"}, {"catch me up on Severance", "catch_up title=severance"}, {"what can you do?", "know topic=help"},
             {"what do you remember about me?", "know topic=about_me"}, {"what did you change?", "know topic=did"}, {"undo that", "undo"}, {"put it back", "undo"},
             // what Welly remembers, before any AI
-            {"I hate horror", "remember kind=taste about=horror like=false"}, {"I really love Tom Hanks", "remember kind=taste about=tom hanks like=true"},
+            {"I hate horror", "remember kind=taste about=horror like=false"}, {"I really love Tom Hanks", "remember kind=taste about=Tom Hanks like=true"},
             {"That's wrong, I like musicals now", "remember kind=taste about=musicals like=true"}, {"I don't like spiders", "remember kind=taste about=spiders like=false"},
             {"call me max power", "remember kind=name about=Max Power"}, {"forget that", "forget"}, {"forget that I like football", "forget what=i like football"},
             {"forget everything", "show_setting key=welly.forget"}, {"stop learning", "learning action=off"}, {"don't learn tonight", "learning action=tonight"},
+            {"I love comedies but hate horror", "remember kind=taste about=comedies like=true | remember kind=taste about=horror like=false"},
+            {"I don't like horror or war movies", "remember kind=taste about=horror like=false | remember kind=taste about=war movies like=false"},
+            {"I hate Saw or Hostel", "remember kind=taste about=Saw like=false | remember kind=taste about=Hostel like=false"},
+            {"I love Romeo and Juliet", "remember kind=taste about=Romeo and Juliet like=true"},
+            {"Horror never scares me", ""}, {"horror doesn't scare me", ""}, {"horror scares me", "remember kind=taste about=horror like=false"},
+            {"I like the first one", ""}, {"I don't like any of those", ""}, {"I hate these", ""}, {"I didn't... I don't like the ending", ""}, {"I love the ending", ""},
+            {"I love The Last of Us", "remember kind=taste about=The Last of Us like=true"}, {"I'm sick of Star Wars", ""},
+            {"call me later", ""}, {"call me back in ten minutes", ""}, {"call me when it's over", ""}, {"call me an idiot", ""},
             {"start learning again", "learning action=on"}, {"that wasn't me", "learning action=not_me"}, {"I love you", ""}, {"I like it", ""}, {"I love it when it rains", ""}, {"I like to watch something funny tonight", ""},
             // better picks and more knowledge
+            {"I've seen it", "seen"}, {"I’ve already seen that one", "seen"}, {"already watched it", "seen"}, {"seen it already", "seen"},
+            {"I've seen Dune", "seen title=dune"}, {"I have already watched The Office before", "seen title=the office"},
+            {"I've seen enough", ""}, {"I've seen better", ""}, {"I've seen everything on Netflix", ""}, {"I've watched all of these", ""}, {"I've seen worse", ""},
             {"not for me", "rate like=false"}, {"That's not my thing", "rate like=false"}, {"I loved that", "rate like=true"}, {"it was amazing", "rate like=true"},
             {"my team is the lakers", "remember kind=team about=Lakers like=true"}, {"how did my team do?", "scores mine=true"},
             {"when does my team play next", "scores mine=true next=true"}, {"when do the lakers play next", "scores team=lakers next=true"},
@@ -78,7 +94,7 @@ public final class WellyWordsTest {
             {"when I say good night", ""}, {"when I say movie night make me a sandwich", ""},
             {"what routines do I have?", "routine action=list"}, {"delete movie night", "routine action=delete name=movie night"},
             {"forget the movie night routine", "routine action=delete name=movie night"},
-            {"remove Dune from my list", ""}, {"delete that", ""},
+            {"remove Dune from my list", ""}, {"delete that", ""}, {"delete Netflix", ""}, {"delete the garage routine", "routine action=delete name=garage"},
             {"tell me about the Eiffel Tower", "wikipedia query=the eiffel tower"}, {"who is Tom Hanks", "wikipedia query=tom hanks"},
             {"what is a black hole?", "wikipedia query=black hole"}, {"who is that", "insight"}, {"what is playing", "whats_playing"},
             // something to watch
@@ -111,9 +127,9 @@ public final class WellyWordsTest {
             {"dim my room, find a comedy under two hours and play it", "scene name=movie | search_titles kind=movie genre=comedy max_runtime=120 | play"},
             {"mute, then turn off in an hour and a half", "volume action=mute | sleep_timer minutes=90"},
             // a taste said in passing
-            {"My favourite movie is Dune", "remember kind=title about=dune like=true"}, {"my favorite actor is Tom Hanks", "remember kind=person about=tom hanks like=true"},
-            {"The Office is my comfort show", "remember kind=taste about=the office like=true"}, {"I'm a huge fan of heist movies", "remember kind=taste about=heist movies like=true"},
-            {"I'm obsessed with Severance", "remember kind=taste about=severance like=true"}, {"I'm so tired of horror", "remember kind=taste about=horror like=false"},
+            {"My favourite movie is Dune", "remember kind=title about=Dune like=true"}, {"my favorite actor is Tom Hanks", "remember kind=person about=Tom Hanks like=true"},
+            {"The Office is my comfort show", "remember kind=taste about=The Office like=true"}, {"I'm a huge fan of heist movies", "remember kind=taste about=heist movies like=true"},
+            {"I'm obsessed with Severance", "remember kind=taste about=Severance like=true"}, {"I'm so tired of horror", "remember kind=taste about=horror like=false"},
             {"I'm tired of waiting", ""}, {"I'm into it", ""},
             // not for here
             {"why is the sky blue?", ""}, {"tell me a joke", ""}, {"", ""}, {"   ", ""}, {"welly", ""},
@@ -121,11 +137,12 @@ public final class WellyWordsTest {
     };
 
     public static void main(String[] a) {
+        WellyWords.routines = () -> java.util.Collections.singleton("movie night");
         WellyWords.tvs = () -> java.util.Arrays.asList("Living Room TV", "Bedroom");   // the home's other TVs (TvHome)
         for (String[] s : SAID) same(s[0], s[1]);
         checks++;
         if (!WellyWords.personal(WellyWords.parse("I hate horror")) || WellyWords.personal(WellyWords.parse("lights off"))
-                || WellyWords.personal(WellyWords.parse("forget my reminders")) || !WellyWords.personal(WellyWords.parse("not for me")) || !WellyWords.personal(WellyWords.parse("delete movie night"))
+                || WellyWords.personal(WellyWords.parse("forget my reminders")) || !WellyWords.personal(WellyWords.parse("not for me")) || !WellyWords.personal(WellyWords.parse("I've seen it")) || WellyWords.personal(WellyWords.parse("I've seen Dune")) || !WellyWords.personal(WellyWords.parse("delete movie night"))
                 || !WellyWords.routineName("Start the Movie Night routine!").equals("movie night")) throw new AssertionError("personal: only what they say about themselves");
         checks++;
         if (!WellyWords.chat(WellyWords.parse("I hate horror")) || !WellyWords.chat(WellyWords.parse("I loved that")) || WellyWords.chat(WellyWords.parse("forget that"))

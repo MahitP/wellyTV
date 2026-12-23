@@ -107,6 +107,9 @@ final class WellyTools {
             tools.put(tool("rate", "\"Not for me\" or \"I loved that\" about a title: kept so picks follow it. Not for me, without a title, "
                     + "is the first card of the last search: it's swapped for the next. Loved, without a title, is what they watched last.",
                     "!like:boolean:true for loved it, false for not for me", "title_id:integer:TMDB id", "title:string:The title, if they name one"));
+            tools.put(tool("seen", "They say they've already seen a film or show (\"I've seen Dune\"): kept, so it's never suggested as new. Without a title "
+                    + "it's the first card of the last search, swapped for the next. If they also loved or hated it, call rate too.",
+                    "title_id:integer:TMDB id", "title:string:The title, if they name one"));
             tools.put(tool("open_title", "Open a title from search_titles in its app.", "!title_id:integer:TMDB id", "!kind:string:movie or tv"));
             tools.put(tool("my_list", "This person's My List (titles to watch later): add or remove a title from search_titles "
                     + "(\"add it to my list\"), or list it (\"what's on my list\"). The Top Shelf shows it too.",
@@ -118,7 +121,8 @@ final class WellyTools {
                     "hide:string:A title to take off Continue Watching"));
             tools.put(tool("whats_on", "TV listings for tonight in the US (TVmaze): broadcast and cable, or streaming premieres.",
                     "date:string:YYYY-MM-DD, default today", "streaming:boolean:true for streaming services instead of broadcast/cable"));
-            tools.put(tool("scores", "Live and recent scores (ESPN). With a team, that team's last result and next game; "
+            tools.put(tool("scores", "Live, recent and coming games (ESPN), with the channel each is on and the app that shows it: say where when a game is on or coming. "
+                    + "With a team, that team's last result and next game; "
                     + "\"my team\" is the team they told you (leave team empty and set mine).", "league:string:nfl, nba, mlb, nhl, mls, wnba, ncaaf, ncaab, epl",
                     "team:string:A team's name or city: Lakers, Arsenal", "mine:boolean:true for their own team"));
             tools.put(tool("weather", "Current weather and the next hours. Defaults to the TV's city.", "place:string:A city, if not the TV's"));
@@ -163,7 +167,7 @@ final class WellyTools {
             tools.put(tool("sleep_timer", "Turn the TV off after some minutes; 0 cancels.", "!minutes:integer:Minutes"));
             tools.put(tool("reminder", "Set, list or cancel reminders (\"remind me in 20 minutes to check the oven\"). When one is due it pops up over any app: OK is done, Back is again in 10 minutes.",
                     "!action:string:set, list or cancel",
-                    "when:string:For set, the time as they said it, in English: in 20 minutes, in an hour, at 8 pm, tomorrow at 9 am (within a week)",
+                    "when:string:For set, the time as they said it, in English: in 20 minutes, in an hour, at 8 pm, tomorrow at 9 am (within a week). They gave no time (\"later\")? Don't set one: ask when",
                     "text:string:For set, what to remind them of, short (check the oven); for cancel, a word from it, or all"));
             tools.put(tool("music", "Control what's playing in any app: play, pause, stop, next, previous, or skip forward or back some seconds.",
                     "!action:string:play, pause, stop, next, previous, forward or back", "seconds:integer:For forward or back; default 10"));
@@ -235,6 +239,7 @@ final class WellyTools {
                 case "title_info": return titleInfo(a.optString("what"), a.optInt("title_id"), a.optString("kind"), a.optString("title"));
                 case "wikipedia": return wikipedia(a.optString("query"));
                 case "routine": return routine(a.optString("action", "list"), WellyWords.routineName(a.optString("name")), a.optString("steps").trim());
+                case "seen": return seen(a.optInt("title_id"), a.optString("title"));
                 case "rate": return rate(a.optBoolean("like"), a.optInt("title_id"), a.optString("title"));
                 case "weather": return weather(a.optString("place"));
                 case "cast_crossref": return castCrossref(a.optInt("title_id"), a.optString("kind", "movie"));
@@ -304,6 +309,7 @@ final class WellyTools {
      */
     Result runFor(ProfileManager.Profile who, String name, JSONObject a, boolean sure) throws JSONException {
         if (!ProfileManager.current(context).id.equals(who.id)) return error("another profile is in use now: stop");
+        if (ProfileManager.locked(context)) return error("nobody has chosen their profile on this TV yet: they do that first");
         Map<String, String> asked = flat(a);
         asked.remove("own_room");   // only this code says which room is theirs
         if (name.equals("lights")) {
@@ -536,7 +542,7 @@ final class WellyTools {
             if (!allowed(p)) continue;
             WellyPicks.Pick w = new WellyPicks.Pick(p.id, p.title, genres, p.rating, all.size());
             w.item = p;
-            w.seen = !named && memory != null && memory.watched(p.id, p.title);
+            w.seen = !named && memory != null && memory.watched(p.kind, p.id, p.title);
             all.add(w);
         }
         List<WellyPicks.Pick> ranked;
@@ -578,7 +584,7 @@ final class WellyTools {
             List<String> because = why.get(p.id).why;
             JSONObject o = new JSONObject().put("title_id", p.id).put("kind", p.kind).put("title", p.title).put("year", p.year)
                     .put("rating", Math.round(p.rating * 10) / 10.0).put("app", p.pkg == null ? JSONObject.NULL : Recs.serviceName(p))
-                    .put("watched_already", memory != null && memory.watched(p.id, p.title)).put("overview", cut(p.overview, 160))
+                    .put("watched_already", memory != null && memory.watched(p.kind, p.id, p.title)).put("overview", cut(p.overview, 160))
                     .put("why", because.contains("named") ? "they named it" : WellyPicks.english(because));
             if (p.pkg == null && !showing) o.put("on_your_apps", false).put("rent_or_buy", elsewhere.containsKey(p.id) ? elsewhere.get(p.id) : JSONObject.NULL);
             out.put(o);
@@ -986,13 +992,10 @@ final class WellyTools {
         if (title.isEmpty()) return error("nothing is playing and nothing was watched lately; ask which title");
         if (id <= 0 || !("movie".equals(kind) || "tv".equals(kind))) {
             JSONArray found = tmdb("/search/multi?query=" + enc(title) + "&include_adult=false&language=" + tmdbLanguage()).optJSONArray("results");
-            id = 0;
-            for (int i = 0; found != null && i < found.length() && id == 0; i++) {
-                JSONObject o = found.getJSONObject(i);
-                kind = o.optString("media_type");
-                if ("movie".equals(kind) || "tv".equals(kind)) id = o.optInt("id");
-            }
-            if (id == 0) return error("TMDB doesn't know \"" + title + "\"");
+            JSONObject o = best(found, "", title);
+            if (o == null) return error("TMDB doesn't know \"" + title + "\"");
+            id = o.optInt("id");
+            kind = o.optString("media_type");
         }
         boolean tv = "tv".equals(kind);
         JSONObject t = tmdb("/" + kind + "/" + id + "?append_to_response=" + (tv ? "aggregate_credits" : "credits") + "&language=" + tmdbLanguage());
@@ -1069,8 +1072,9 @@ final class WellyTools {
         long id = logged != null && logged.title.equalsIgnoreCase(show) ? logged.tmdbId : 0;
         if (id <= 0) {
             JSONArray found = tmdb("/search/tv?query=" + enc(show) + "&language=" + tmdbLanguage()).optJSONArray("results");
-            if (found == null || found.length() == 0) return error("TMDB doesn't know the show \"" + show + "\"");
-            id = found.getJSONObject(0).optInt("id");
+            JSONObject o = best(found, "tv", show);
+            if (o == null) return error("TMDB doesn't know the show \"" + show + "\"");
+            id = o.optInt("id");
         }
         Recs.Pick pick = pick(tmdb("/tv/" + id + "?language=" + tmdbLanguage()), "tv");
         findApp(pick);
@@ -1150,7 +1154,6 @@ final class WellyTools {
             little |= p.kids() && Kids.little(context, p);
             said.add(WellyMemory.of(context, p));
             used.add(p.name);
-            watched.addAll(History.watched(History.load(context, p.id)));
             Map<Integer, Integer> taste = new java.util.HashMap<>();
             int looked = 0;
             for (WatchLog.Entry e : WatchLog.list(context, p)) {
@@ -1196,7 +1199,7 @@ final class WellyTools {
             for (int i = 0; found != null && i < found.length() && picks.size() < 3; i++) {
                 JSONObject o = found.getJSONObject(i);
                 String title = o.optString("title").toLowerCase(Locale.ROOT);
-                if (!ids.add(o.optInt("id")) || seenBy(watched, title) || never.has(o.optLong("id"), title, genres(o, false), 0)) continue;
+                if (!ids.add(o.optInt("id")) || seenBy(watched, title) || seenBy(said, o.optLong("id"), title) || never.has(o.optLong("id"), title, genres(o, false), 0)) continue;
                 Recs.Pick p = pick(o, "movie");
                 findApp(p);
                 if (p.pkg != null && allowed(p)) picks.add(p);   // only what this TV can play
@@ -1216,6 +1219,11 @@ final class WellyTools {
                 .put("rule", "Say whose taste these suit and the shared genres; never what any profile watched. Nobody here has watched these.")
                 .toString();
         return r;
+    }
+
+    private static boolean seenBy(List<WellyMemory> all, long film, String title) {
+        for (WellyMemory m : all) if (m.watched("movie", film, title)) return true;
+        return false;
     }
 
     /** A film's title or its franchise among the titles watched ("Dune: Part Two" counts "dune"). */
@@ -1336,7 +1344,7 @@ final class WellyTools {
     };
 
     /** A game's score card: the scoreboard's events and a team schedule's both; null without teams. */
-    private static WellyCards.Card scoreCard(JSONObject e, String league) {
+    private WellyCards.Card scoreCard(JSONObject e, String league) {
         JSONObject comp = e.optJSONArray("competitions") == null ? null : e.optJSONArray("competitions").optJSONObject(0);
         if (comp == null) return null;
         JSONObject status = comp.optJSONObject("status") != null ? comp.optJSONObject("status") : e.optJSONObject("status");
@@ -1346,7 +1354,10 @@ final class WellyTools {
         c.type = WellyCards.SCORE;
         c.league = league;
         c.status = type == null ? "" : type.optString("shortDetail");
+        long kickoff = WellyLine.kickoff(e);
+        if (kickoff > 0) c.status = Ui.dayTime(kickoff);
         c.live = "in".equals(state);
+        if (!"post".equals(state)) c.where = GameOn.of(comp, HomeApps.gameApps(context));
         JSONArray teams = comp.optJSONArray("competitors");
         for (int j = 0; teams != null && j < teams.length(); j++) {
             JSONObject t = teams.optJSONObject(j);
@@ -1365,26 +1376,53 @@ final class WellyTools {
         return c;
     }
 
+    /** The game's channel and app for the model and Welly's own words; left out when nothing is announced. */
+    static JSONObject whereOn(JSONObject game, GameOn on) throws JSONException {
+        if (on == null) return game;
+        game.put("channel", on.channel);
+        if (on.app != null) game.put("app", on.app).put("app_on_this_tv", on.pkg != null);
+        return game;
+    }
+
+    /** OK on a score card: the channel's app, not the game itself. False: that app isn't on this TV. */
+    boolean openGame(WellyCards.Card c) {
+        if (c.where == null || c.where.pkg == null) return false;
+        try {
+            return HomeApps.open(activity, HomeApps.app(c.where.pkg, c.where.app), null);
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    /** The games playing, then the nearest to now, before or after it: neither old results nor far-off games fill the cards. Pure, for tests. */
+    static List<JSONObject> nearestFirst(JSONArray events, long now) {
+        List<JSONObject> out = new ArrayList<>();
+        for (int i = 0; events != null && i < events.length(); i++) if (events.optJSONObject(i) != null) out.add(events.optJSONObject(i));
+        Collections.sort(out, (a, b) -> {
+            boolean la = state(a).equals("in"), lb = state(b).equals("in");
+            return la != lb ? (la ? -1 : 1) : Long.compare(Math.abs(WellyLine.time(a.optString("date")) - now), Math.abs(WellyLine.time(b.optString("date")) - now));
+        });
+        return out;
+    }
+
     private Result scores(String league) throws Exception {
         String[] l = null;
         for (String[] row : LEAGUES) if (row[0].equalsIgnoreCase(league.trim())) l = row;
         if (l == null) return error("unknown league " + league + "; try nfl, nba, mlb, nhl, mls, wnba, ncaaf, ncaab or epl");
         JSONObject board = new JSONObject(get("https://site.api.espn.com/apis/site/v2/sports/" + l[1] + "/scoreboard", null));
-        JSONArray events = board.optJSONArray("events"), out = new JSONArray();
-        List<WellyCards.Card> live = new ArrayList<>(), rest = new ArrayList<>();
-        for (int i = 0; events != null && i < events.length(); i++) {
-            JSONObject e = events.getJSONObject(i);
+        JSONArray out = new JSONArray();
+        List<WellyCards.Card> cards = new ArrayList<>();
+        for (JSONObject e : nearestFirst(board.optJSONArray("events"), System.currentTimeMillis())) {
             WellyCards.Card c = scoreCard(e, l[2]);
             if (c == null) continue;
             if (out.length() < 12) {
-                out.put(new JSONObject().put("away", c.away).put("home", c.home).put("away_score", c.awayScore)
-                        .put("home_score", c.homeScore).put("status", c.status).put("name", e.optString("name")));
+                out.put(whereOn(new JSONObject().put("away", c.away).put("home", c.home).put("away_score", c.awayScore)
+                        .put("home_score", c.homeScore).put("status", c.status).put("name", e.optString("name")), c.where));
             }
-            (c.live ? live : rest).add(c);
+            if (cards.size() < 4) cards.add(c);
         }
         Result r = new Result(new JSONObject().put("league", l[2]).put("games", out).toString());
-        live.addAll(rest);
-        for (WellyCards.Card c : live) if (r.cards.size() < 4) r.cards.add(c);
+        r.cards.addAll(cards);
         return r;
     }
 
@@ -1402,12 +1440,21 @@ final class WellyTools {
         }
         String in = "movie".equals(kind) || "tv".equals(kind) ? kind : wants.isEmpty() ? "multi" : wants;
         JSONArray found = tmdb("/search/" + in + "?query=" + enc(title.trim()) + "&include_adult=false&language=" + tmdbLanguage()).optJSONArray("results");
+        JSONObject o = best(found, in, title);
+        return o == null ? null : pick(o, o.optString("media_type", in));
+    }
+
+    /** The film or show they named: the first with exactly that title ("Heat" isn't "WWE Heat"), else TMDB's first. Pure, for tests. */
+    static JSONObject best(JSONArray found, String in, String said) throws JSONException {
+        JSONObject first = null;
         for (int i = 0; found != null && i < found.length(); i++) {
             JSONObject o = found.getJSONObject(i);
             String k = o.optString("media_type", in);
-            if ("movie".equals(k) || "tv".equals(k)) return pick(o, k);
+            if (!"movie".equals(k) && !"tv".equals(k)) continue;
+            if (plain(o.optString("movie".equals(k) ? "title" : "name")).equals(plain(said))) return o;
+            if (first == null) first = o;
         }
-        return null;
+        return first;
     }
 
     /** The newest title in their Continue Watching that TMDB knows, of this kind ("" any), or null. */
@@ -1444,7 +1491,7 @@ final class WellyTools {
                 JSONArray out = new JSONArray();
                 for (JSONObject o : parts) {
                     Recs.Pick part = pick(o, "movie");
-                    boolean watched = memory != null && memory.watched(part.id, part.title);
+                    boolean watched = memory != null && memory.watched("movie", part.id, part.title);
                     out.put(new JSONObject().put("title_id", part.id).put("title", part.title).put("year", part.year.isEmpty() ? "not out yet" : part.year)
                             .put("watched_already", watched).put("this_one", part.id == p.id));
                     if (r.cards.size() < 3 && !watched && !part.year.isEmpty()) {
@@ -1579,29 +1626,55 @@ final class WellyTools {
         if (p == null && !like && !last.isEmpty()) p = last.get(0);
         if (p == null && like) p = watchedLast("");
         if (p == null) return error("which title? say its name");
+        Runnable back = memory.before("title", p.title);
         Result kept = learn.remember(memory, "title", p.title, like ? 1 : -1);
         if (kept.failed) return kept;
         final String name = p.title;
-        Result r;
+        Result r = like ? null : without(p);
+        if (r == null) r = new Result(new JSONObject().put(like ? "loved" : "not_for_me", name).put("note", "kept: picks follow it").toString());
+        r.say = like ? Ui.trf("Got it, you loved {title}.", "title", name) : Ui.trf("Got it, {title} isn’t for you.", "title", name);
+        r.acted = true;
+        r.back = back::run;
+        return r;
+    }
+
+    /** The last search again, now without this one, when it was among its cards; null when it wasn't. */
+    private Result without(Recs.Pick p) throws Exception {
         Ask again = lastAsk;
         boolean shown = false;
         for (Recs.Pick x : last) shown |= x.id == p.id;
-        if (!like && shown && again != null && (again.query.isEmpty() || again.similarTo > 0)) {
-            r = searchTitles(again);   // the same search again, now without it
-            r.json = new JSONObject(r.json).put("took_off", name).toString();
-        } else {
-            r = new Result(new JSONObject().put(like ? "loved" : "not_for_me", name).put("note", "kept: picks follow it").toString());
-        }
-        r.say = like ? Ui.trf("Got it, you loved {title}.", "title", name) : Ui.trf("Got it, {title} isn’t for you.", "title", name);
-        r.acted = true;
-        r.back = () -> {
-            try {
-                learn.forget(memory, name);
-            } catch (Exception e) {
-                AppLog.w("Welly rate undo: " + e.getMessage());
-            }
-        };
+        if (!shown || again == null || !again.query.isEmpty() && again.similarTo <= 0) return null;
+        Result r = searchTitles(again);
+        r.json = new JSONObject(r.json).put("took_off", p.title).toString();
         return r;
+    }
+
+    /** "I've seen that": in their seen list, so it's never suggested as new; its card makes room for the next. */
+    private Result seen(int id, String title) throws Exception {
+        if (memory == null) return error("nothing is kept for this profile");
+        Recs.Pick p = id > 0 || !title.trim().isEmpty() ? target(id, "", title, "") : last.isEmpty() ? null : last.get(0);
+        if (p == null) return error("which title? ask its name");
+        if (id <= 0 && !title.trim().isEmpty() && !named(p.title, title)) {   // "I've seen Harry Potter": which one?
+            return error("not kept: the nearest is \"" + p.title + "\" (title_id " + p.id + "). If that's surely what they mean call seen again with its id, else ask which");
+        }
+        Runnable back = memory.saw(p.kind, p.id, p.title, System.currentTimeMillis());
+        Result r = without(p);
+        if (r == null) r = new Result(new JSONObject().put("seen", p.title).put("note", "kept: it won't be suggested as new").toString());
+        r.say = Ui.trf("You’ve seen {title}.", "title", p.title);
+        r.acted = true;
+        r.back = back::run;
+        return r;
+    }
+
+    /** What they said is this whole title, or all of it before its colon. Pure, for tests. */
+    static boolean named(String title, String said) {
+        String t = plain(title), s = plain(said);
+        int colon = title.indexOf(':');
+        return !s.isEmpty() && (t.equals(s) || colon > 0 && plain(title.substring(0, colon)).equals(s));
+    }
+
+    private static String plain(String s) {
+        return s.toLowerCase(Locale.ROOT).replaceAll("[^\\p{L}\\p{N}]+", " ").trim().replaceAll("^the ", "");
     }
 
     /** Each league's teams from ESPN, asked once per run. */
@@ -1632,13 +1705,13 @@ final class WellyTools {
             if (next == null && l[1].startsWith("soccer/")) {   // ESPN keeps soccer's fixtures apart from its results
                 next = nearest(new JSONObject(get(url + "?fixture=true", null)).optJSONArray("events"), false);
             }
+            Object coming = game(next, team.optString("id"));
+            WellyCards.Card last = before == null ? null : scoreCard(before, l[2]), then = next == null ? null : scoreCard(next, l[2]);
+            if (then != null) whereOn((JSONObject) coming, then.where);
             Result r = new Result(new JSONObject().put("team", team.optString("displayName")).put("league", l[2])
-                    .put("last_game", game(before, team.optString("id"))).put("next_game", game(next, team.optString("id"))).toString());
-            for (JSONObject e : new JSONObject[] {before, next}) {
-                if (e == null) continue;
-                WellyCards.Card c = scoreCard(e, l[2]);
-                if (c != null) r.cards.add(c);
-            }
+                    .put("last_game", game(before, team.optString("id"))).put("next_game", coming).toString());
+            if (last != null) r.cards.add(last);
+            if (then != null) r.cards.add(then);
             return r;
         }
         return error("no team called " + name + (league.isEmpty() ? "" : " in " + league) + " on ESPN");
@@ -1687,6 +1760,8 @@ final class WellyTools {
         if (event == null) return JSONObject.NULL;
         JSONObject c = event.optJSONArray("competitions") == null ? null : event.optJSONArray("competitions").optJSONObject(0);
         JSONObject out = new JSONObject().put("date", event.optString("date")).put("name", event.optString("name"));
+        long at = WellyLine.time(event.optString("date"));
+        if (at > 0) out.put("when", new SimpleDateFormat("EEEE, MMMM d, h:mm a", Locale.US).format(new Date(at)));   // ESPN's is UTC: a night game reads as tomorrow
         JSONArray sides = c == null ? null : c.optJSONArray("competitors");
         for (int i = 0; sides != null && i < sides.length(); i++) {
             JSONObject t = sides.getJSONObject(i);
@@ -2278,7 +2353,7 @@ final class WellyTools {
                 list.put(new JSONObject().put("text", i.text).put("at", at.format(new Date(i.due)))
                         .put("in_minutes", Math.max(0, (i.due - now + 59_999) / 60_000)));
             }
-            return new Result(new JSONObject().put("reminders", list).toString());
+            return new Result(new JSONObject().put("reminders", list).put("note", "say each one with its day and time").toString());
         }
         if (act.equals("cancel")) {
             int[] gone = {0}, left = {0};
@@ -2306,7 +2381,7 @@ final class WellyTools {
         });
         if (full[0]) return error("there are already " + Reminders.MOST + " reminders: cancel one first");
         Result r = new Result(new JSONObject().put("set", what).put("at", at.format(new Date(due)))
-                .put("in_minutes", (due - now + 59_999) / 60_000).toString());
+                .put("in_minutes", (due - now + 59_999) / 60_000).put("note", "say the time it's set for").toString());
         r.acted = true;
         r.back = () -> Reminders.update(context, list -> list.removeIf(i -> i.due == due && i.text.equals(what)));
         return r;

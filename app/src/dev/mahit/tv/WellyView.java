@@ -407,6 +407,11 @@ final class WellyView extends View implements Choreographer.FrameCallback {
                     cardArt.prepare(c);
                     kick();
                     break;
+                case WellyCards.SCORE:
+                    if (c.where == null || c.where.app == null) break;   // over, or a channel no app shows
+                    if (tools.openGame(c)) emote(WellyBot.State.PLAY, WellyBot.Expression.LOVE);
+                    else note(Ui.tr("That app isn’t on this TV."));
+                    break;
                 case WellyCards.SCHEDULE:
                     if (!preview && c.rows.length > 0) send(c.rows[0][1]);
                     break;
@@ -571,8 +576,7 @@ final class WellyView extends View implements Choreographer.FrameCallback {
         String t = "";
         if (row == ROW_PILLS && col[ROW_PILLS] < pills.length) t = pills[col[ROW_PILLS]];
         else if (row == ROW_CARDS && col[ROW_CARDS] < shown.size()) {
-            WellyCards.Card c = shown.get(col[ROW_CARDS]);
-            t = c.meta.isEmpty() ? c.title : c.title + ", " + c.meta;
+            t = shown.get(col[ROW_CARDS]).spoken();
         } else if (row == ROW_INPUT) t = col[ROW_INPUT] == 0 ? Ui.tr("Microphone") : placeholder;
         if (t == null || t.equals(spokenFocus)) return;
         spokenFocus = t;
@@ -835,9 +839,10 @@ final class WellyView extends View implements Choreographer.FrameCallback {
 
     /**
      * The profile using the TV (checked on resume and focus: one lookup, no work when it's the same). Someone else, or
-     * the TV locked and back as another: their own memory and a fresh greeting, never the last person's conversation.
+     * the TV locked and back as another: their own memory and a fresh greeting, never the last person's conversation. HomeView calls it when
+     * the profile changes too, so no computer asks with the last one's taste.
      */
-    private void person() {
+    void person() {
         ProfileManager.Profile p = ProfileManager.current(activity);
         if (p == profile && memory != null) {
             String name = memory.name().isEmpty() ? p.name : memory.name();
@@ -1622,7 +1627,7 @@ final class WellyView extends View implements Choreographer.FrameCallback {
         }
         float a = age < 0.2f ? age / 0.2f : age > 3f ? (3.4f - age) / 0.4f : 1;
         user.setColor(Ui.alpha(WHITE, 0.8f * a));
-        Rtl.text(c, note, colLeft, (PILLS_TOP - 26) * k, user);
+        Rtl.text(c, note, colLeft, (PILLS_TOP - 12) * k, user);
         user.setColor(Ui.alpha(WHITE, 0.6f));
     }
 

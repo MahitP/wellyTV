@@ -296,7 +296,8 @@ var Lock = (function () {
     setClass(dotsBox, 'gold', true);
     sp.gold.impulse(26);
     busy = true;
-    setTimeout(function () { busy = false; success(chosen); }, 300);
+    var c = chosen;   // who typed it, whatever is pressed meanwhile
+    setTimeout(function () { busy = false; success(c); }, 300);
   }
 
   /** Where the status pill's avatar is, in stage pixels (the stage may be scaled to the window). */
@@ -453,6 +454,7 @@ var Lock = (function () {
         return true;
       }
       if (mode === 'pin') {
+        if (busy && !asking) return true;   // checking, or right and about to open
         var arrow = k === K.up ? 'U' : k === K.down ? 'D' : k === K.left ? 'L' : k === K.right ? 'R' : '';
         if (n >= 0) digit(n);
         else if (remote && arrow) { if (!e.repeat) digit(arrow); }

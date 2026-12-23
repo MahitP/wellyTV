@@ -56,6 +56,33 @@ var Place = (function () {
   };
 })();
 
+/** The channel a game is on ("CBS"), or '' (over, none announced, outside the US). GameOn.java's rules, for the name only. */
+function gameChannel(c, state) {
+  var spanish = /^(Telemundo|Tele|Universo|ESPN Deportes|Fox Deportes)$/, other = '';
+  var said = {'USA Net': 'USA Network', Tele: 'Telemundo', BTN: 'Big Ten Network', CBSSN: 'CBS Sports Network', SECN: 'SEC Network', ACCN: 'ACC Network',
+    'NFL Net': 'NFL Network', 'NHL Net': 'NHL Network', 'MLB Net': 'MLB Network', 'ESPN Unlmtd': 'ESPN Unlimited'};
+  var all = (c && (c.geoBroadcasts || c.broadcasts)) || [];
+  if (state === 'post' || Place.country !== 'US') return '';
+  for (var i = 0; i < all.length; i++) {
+    var b = all[i] || {}, name = b.media && b.media.shortName;
+    if (!name || (b.type && /^radio$/i.test(b.type.shortName)) || (b.market && b.market.type !== 'National')) continue;
+    if (!spanish.test(name)) return said[name] || name;
+    other = other || said[name] || name;
+  }
+  return other;
+}
+
+/** When a game starts where the TV is ("8:15 PM", "Fri 8:15 PM"), or '' when it isn't set: WellyLine.kickoff's rules. */
+function gameTime(e, now) {
+  var type = (e.status && e.status.type) || {}, c = (e.competitions && e.competitions[0]) || {}, at = Date.parse(e.date) || 0;
+  if (!at || type.name !== 'STATUS_SCHEDULED' || c.timeValid === false) return '';
+  var a = new Date(at), b = new Date(now), time = formatDate('format|h:mm a', at);
+  var days = Math.round((Date.UTC(a.getFullYear(), a.getMonth(), a.getDate()) - Date.UTC(b.getFullYear(), b.getMonth(), b.getDate())) / 86400000);
+  if (!days) return time;
+  if (days > 0 && days < 7) return formatDate('format|EEE', at) + ' ' + time;
+  return a.toLocaleDateString(I18N.locale(), {month: 'short', day: 'numeric'}) + ' ' + time;
+}
+
 /** `ms` within a day, whichever side of zero. */
 function floorDay(ms) { return ((ms % 86400000) + 86400000) % 86400000; }
 
@@ -245,7 +272,8 @@ var Data = (function () {
   }
 
   function parseWeather(o) {
-    if (!o || !o.current) return null;
+    var need = o && o.daily, has = ['time', 'temperature_2m_max', 'temperature_2m_min', 'sunrise', 'sunset'];
+    for (var hi = 0; hi < has.length; hi++) if (!o || !o.current || !need || !need[has[hi]] || !need[has[hi]].length) return null;
     var off = o.utc_offset_seconds || 0, dl = o.daily, now = Date.now();
     var w = {
       temp: o.current.temperature_2m, code: o.current.weather_code, isDay: o.current.is_day !== 0,
@@ -306,9 +334,10 @@ var Data = (function () {
     getMeteo('api.open-meteo.com/v1/forecast?latitude=' + Prefs.latitude() + '&longitude=' + Prefs.longitude() + QUERY, function (err, body) {
       fetchingWeather = false;
       if (at !== place()) { refreshWeather(); return; }   // another city was picked meanwhile
-      if (err) { if (!weatherFailed) { weatherFailed = true; changed(); } return; }
+      var fresh = err ? null : parseWeather(body);
+      if (!fresh) { if (!weatherFailed) { weatherFailed = true; changed(); } return; }
       weatherFailed = false;
-      weather = parseWeather(body);
+      weather = fresh;
       weatherAt = Date.now();
       store('weather', {place: at, body: body, at: weatherAt, query: QUERY});
       changed();
@@ -345,14 +374,15 @@ var Data = (function () {
       if (err || !body || !body.events) return;
       var out = [];
       for (var i = 0; i < body.events.length; i++) {
-        var e = body.events[i], c = e.competitions && e.competitions[0], type = (e.status && e.status.type) || {}, g = {};
+        var e = body.events[i] || {}, c = e.competitions && e.competitions[0], type = (e.status && e.status.type) || {}, g = {};
         if (!c || !c.competitors) continue;
         for (var t = 0; t < c.competitors.length; t++) {
           var team = c.competitors[t], name = team.team ? team.team.abbreviation : '';
           if (team.homeAway === 'home') { g.home = name; g.homeScore = team.score; } else { g.away = name; g.awayScore = team.score; }
         }
         g.state = type.state === 'in' ? 1 : type.state === 'post' ? 2 : 0;
-        g.detail = type.shortDetail || '';
+        g.detail = gameTime(e, Date.now()) || type.shortDetail || '';
+        g.channel = gameChannel(c, type.state);
         g.start = Date.parse(e.date) || 0;
         if (g.home && g.away) out.push(g);
       }
@@ -528,7 +558,10 @@ var Data = (function () {
     key = key || KEY;
     var bearer = key.indexOf('eyJ') === 0;   // read access token (v4) or API key (v3)
     var url = API + path + (bearer ? '' : (path.indexOf('?') >= 0 ? '&' : '?') + 'api_key=' + encodeURIComponent(key));
-    get(url, bearer ? {Authorization: 'Bearer ' + key, Accept: 'application/json'} : {Accept: 'application/json'}, done);
+    get(url, bearer ? {Authorization: 'Bearer ' + key, Accept: 'application/json'} : {Accept: 'application/json'}, function (err, o) {
+      if (!err && (!o || typeof o !== 'object')) err = new Error('TMDB sent an empty answer');
+      done(err, o);
+    });
   }
 
   /** Asks TMDB whether a key works before it's saved: done(error), with error.rejected when TMDB said no. */
@@ -757,7 +790,7 @@ var Data = (function () {
       each(['movie', 'tv'], function (kind, next) {
         tmdb('/trending/' + kind + '/week?language=' + lang(), function (e, r) {
           var candidates = [];
-          for (var j = 0; !e && j < r.results.length && j < 16; j++) addPick(candidates, r.results[j], kind);
+          for (var j = 0; !e && r.results && j < r.results.length && j < 16; j++) addPick(candidates, r.results[j], kind);
           // Trending is only kept when it's on one of the TV's apps: the details say where.
           each(candidates, function (p, n) {
             details(p, function (de) { if (!de && p.app) hot[kind].push(p); n(); });
@@ -765,9 +798,9 @@ var Data = (function () {
         });
       }, function () {
         tmdb('/discover/movie?vote_count.gte=30&primary_release_date.gte=' + day(-365) + '&primary_release_date.lte=' + day(0) + common, function (e1, r1) {
-          for (var j = 0; !e1 && j < r1.results.length; j++) addPick(fresh.movie, r1.results[j], 'movie');
+          for (var j = 0; !e1 && r1.results && j < r1.results.length; j++) addPick(fresh.movie, r1.results[j], 'movie');
           tmdb('/discover/tv?vote_count.gte=20&air_date.gte=' + day(-90) + '&air_date.lte=' + day(0) + common, function (e2, r2) {
-            for (var k = 0; !e2 && k < r2.results.length; k++) addPick(fresh.tv, r2.results[k], 'tv');
+            for (var k = 0; !e2 && r2.results && k < r2.results.length; k++) addPick(fresh.tv, r2.results[k], 'tv');
             var list = [], seen = {};
             alternate(list, seen, hot.movie, hot.tv, 24);
             alternate(list, seen, fresh.movie, fresh.tv, 24);

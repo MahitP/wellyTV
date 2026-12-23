@@ -90,11 +90,32 @@ final class KasaClient implements SmartHome.Bridge {
      */
     private String ask(SmartHome.Device d, String json) throws IOException {
         try {
+            itself(d);
+        } catch (IOException e) {
+            if (!found(d)) throw e;   // moved: `found` has its new address, from its own answer there
+        }
+        try {
             return send(d.host, json);
         } catch (IOException e) {
             if (!found(d)) throw e;
             return send(d.host, json);
         }
+    }
+
+    private final Map<String, Long> itself = new HashMap<>();   // address and MAC → when it last said so (worker thread)
+
+    /** Another light has d's address now (the router shuffled them): never switched or read in its place. */
+    private void itself(SmartHome.Device d) throws IOException {
+        Long at = itself.get(d.host + d.mac);
+        if (d.mac.isEmpty() || at != null && SystemClock.elapsedRealtime() - at < SEARCH_GAP_MS) return;
+        String m;
+        try {
+            m = macOf(sysinfo(send(d.host, SYSINFO)));
+        } catch (org.json.JSONException e) {
+            throw new IOException("not Kasa");
+        }
+        if (!m.isEmpty() && !m.equals(d.mac)) throw new IOException("another device at " + d.host);
+        itself.put(d.host + d.mac, SystemClock.elapsedRealtime());
     }
 
     /** d's MAC answers at another address (searching again if the last search is a minute old): d moved there. */
@@ -212,12 +233,6 @@ final class KasaClient implements SmartHome.Bridge {
                 try {
                     JSONObject info = sysinfo(ask(d, SYSINFO));
                     String m = macOf(info);
-                    if (!d.mac.isEmpty() && !m.isEmpty() && !m.equals(d.mac)) {
-                        // Another light has this address now (the router shuffled them): this one is elsewhere.
-                        if (!found(d)) throw new IOException("another device at " + d.host);
-                        info = sysinfo(send(d.host, SYSINFO));
-                        m = macOf(info);
-                    }
                     if (info.has("relay_state")) {
                         d.on = info.getInt("relay_state") == 1;
                     } else {

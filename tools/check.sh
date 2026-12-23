@@ -62,7 +62,7 @@ if [ "$what" = all ] || [ "$what" = android ]; then
     exit 1
   fi
   wallpaper_classes="$(mktemp -d)"
-  javac -d "$wallpaper_classes" app/src/dev/mahit/tv/Wallpaper.java app/src/dev/mahit/tv/WallpaperPicker.java app/src/dev/mahit/tv/AerialCache.java app/src/dev/mahit/tv/AerialRequest.java tools/WallpaperTest.java tools/WallpaperPickerTest.java tools/AerialCacheTest.java tools/AerialRequestTest.java tools/DockRecessTest.java app/src/dev/mahit/tv/RowAccess.java tools/RowAccessTest.java app/src/dev/mahit/tv/TraktOauth.java tools/TraktOauthTest.java app/src/dev/mahit/tv/TimeCheck.java tools/TimeCheckTest.java app/src/dev/mahit/tv/Transport.java tools/TransportTest.java app/src/dev/mahit/tv/TclAppBoot.java tools/TclAppBootTest.java app/src/dev/mahit/tv/AppGrid.java app/src/dev/mahit/tv/YouTubeFeed.java tools/FolderSortTest.java tools/YouTubeFeedTest.java app/src/dev/mahit/tv/AppLayout.java app/src/dev/mahit/tv/FolderNames.java tools/AppLayoutTest.java tools/FolderNamesTest.java app/src/dev/mahit/tv/WellyMove.java tools/WellyMoveTest.java app/src/dev/mahit/tv/WellyRules.java tools/WellyRulesTest.java app/src/dev/mahit/tv/WellyVeil.java tools/WellyVeilTest.java app/src/dev/mahit/tv/WellyTurn.java tools/WellyTurnTest.java app/src/dev/mahit/tv/WellyLine.java tools/WellyLineTest.java app/src/dev/mahit/tv/WellyUndo.java tools/WellyUndoTest.java
+  javac -d "$wallpaper_classes" app/src/dev/mahit/tv/Wallpaper.java app/src/dev/mahit/tv/WallpaperPicker.java app/src/dev/mahit/tv/AerialCache.java app/src/dev/mahit/tv/AerialRequest.java tools/WallpaperTest.java tools/WallpaperPickerTest.java tools/AerialCacheTest.java tools/AerialRequestTest.java tools/DockRecessTest.java app/src/dev/mahit/tv/RowAccess.java tools/RowAccessTest.java app/src/dev/mahit/tv/TraktOauth.java tools/TraktOauthTest.java app/src/dev/mahit/tv/TimeCheck.java tools/TimeCheckTest.java app/src/dev/mahit/tv/Transport.java tools/TransportTest.java app/src/dev/mahit/tv/TclAppBoot.java tools/TclAppBootTest.java app/src/dev/mahit/tv/AppGrid.java app/src/dev/mahit/tv/YouTubeFeed.java tools/FolderSortTest.java tools/YouTubeFeedTest.java app/src/dev/mahit/tv/AppLayout.java app/src/dev/mahit/tv/FolderNames.java tools/AppLayoutTest.java tools/FolderNamesTest.java app/src/dev/mahit/tv/WellyMove.java tools/WellyMoveTest.java app/src/dev/mahit/tv/WellyRules.java tools/WellyRulesTest.java app/src/dev/mahit/tv/WellyVeil.java tools/WellyVeilTest.java app/src/dev/mahit/tv/WellyTurn.java tools/WellyTurnTest.java app/src/dev/mahit/tv/WellyUndo.java tools/WellyUndoTest.java
   java -cp "$wallpaper_classes" dev.mahit.tv.WallpaperTest
   java -cp "$wallpaper_classes" dev.mahit.tv.WallpaperPickerTest
   java -cp "$wallpaper_classes" dev.mahit.tv.AerialCacheTest
@@ -81,7 +81,6 @@ if [ "$what" = all ] || [ "$what" = android ]; then
   java -cp "$wallpaper_classes" dev.mahit.tv.WellyRulesTest   # what Welly may do for each profile, every tool and setting listed
   java -cp "$wallpaper_classes" dev.mahit.tv.WellyVeilTest   # no names or addresses go to a brain
   java -cp "$wallpaper_classes" dev.mahit.tv.WellyTurnTest   # one request: its time, nothing done twice
-  java -cp "$wallpaper_classes" dev.mahit.tv.WellyLineTest   # the one line Welly says first
   java -cp "$wallpaper_classes" dev.mahit.tv.WellyUndoTest   # what can be put back, each profile's own
   ./build.sh
   watch_classes="$(mktemp -d)"
@@ -116,8 +115,12 @@ if [ "$what" = all ] || [ "$what" = android ]; then
   java -cp "$watch_classes:out/classes:$android_jar" dev.mahit.tv.PerformanceTest   # the self-check: lite, the weekly measurement, the setting
   # The weather parser: android.jar's org.json is only stubs on a plain JVM, so tools/testjson's stands in, ahead of it.
   javac -d "$watch_classes/json" tools/testjson/org/json/*.java tools/testjson/android/os/*.java tools/testjson/android/util/*.java
+  javac -cp "$watch_classes/json:out/classes:$android_jar" -d "$watch_classes" tools/SeenListTest.java
+  java -cp "$watch_classes:$watch_classes/json:out/classes:$android_jar" dev.mahit.tv.SeenListTest   # everything a profile ever watched
   javac -cp "$watch_classes/json:out/classes:$android_jar" -d "$watch_classes" tools/WeatherParseTest.java
   java -cp "$watch_classes:$watch_classes/json:out/classes:$android_jar" dev.mahit.tv.WeatherParseTest
+  javac -cp "$watch_classes/json:out/classes:$android_jar" -d "$watch_classes" tools/GameOnTest.java
+  java -cp "$watch_classes:$watch_classes/json:out/classes:$android_jar" dev.mahit.tv.GameOnTest   # where a game is on: the channel and its app
   java -cp "$watch_classes:$watch_classes/json:out/classes:$android_jar" dev.mahit.tv.GlanceTest   # Glance cards: dates, bins, moon, commute, your cards
   java -cp "$watch_classes:$watch_classes/json:out/classes:$android_jar" dev.mahit.tv.HomeAssistantTest   # Home Assistant: what's offered, names, the AC, the doorbell
   javac -cp "$watch_classes/json:out/classes:$android_jar" -d "$watch_classes" tools/HomeDriversTest.java
@@ -140,7 +143,8 @@ if [ "$what" = all ] || [ "$what" = android ]; then
   java -cp "$watch_classes:$watch_classes/json:out/classes:$android_jar" dev.mahit.tv.KeyKindTest   # keys and links sent from a phone
   java -cp "$watch_classes:$watch_classes/json:out/classes:$android_jar" dev.mahit.tv.HistoryTest   # imported watch history
   java -cp "$watch_classes:$watch_classes/json:out/classes:$android_jar" dev.mahit.tv.InsightTest   # InSight: the music credits
-  javac -cp "$watch_classes/json:out/classes:$android_jar" -d "$watch_classes" tools/McpTest.java tools/WellyBrainTest.java tools/WellyMemoryTest.java tools/TasteTest.java tools/SeasonsTest.java tools/ForYouTest.java tools/WellyPicksTest.java tools/WellyWordsTest.java
+  javac -cp "$watch_classes/json:out/classes:$android_jar" -d "$watch_classes" tools/McpTest.java tools/WellyBrainTest.java tools/WellyMemoryTest.java tools/TasteTest.java tools/SeasonsTest.java tools/ForYouTest.java tools/WellyPicksTest.java tools/WellyWordsTest.java tools/WellyLineTest.java
+  java -cp "$watch_classes:$watch_classes/json:out/classes:$android_jar" dev.mahit.tv.WellyLineTest   # the one line Welly says first
   java -cp "$watch_classes:$watch_classes/json:out/classes:$android_jar" dev.mahit.tv.WellyMemoryTest   # what Welly keeps, refuses and learns
   java -cp "$watch_classes:$watch_classes/json:out/classes:$android_jar" dev.mahit.tv.TasteTest   # what the diary adds up to
   java -cp "$watch_classes:$watch_classes/json:out/classes:$android_jar" dev.mahit.tv.SeasonsTest   # the season, the order of preference, whose turn
@@ -167,6 +171,7 @@ if [ "$what" = all ] || [ "$what" = web ]; then
   restore_packages=true
   python3 tools/test_merge_i18n.py
   python3 tools/test_tv_mcp.py
+  python3 tools/test_tizen_root.py
   python3 tools/card.py --self-test
   python3 tools/check_tv.py --self-test
   python3 tools/import_history.py --self-test
@@ -183,6 +188,10 @@ if [ "$what" = all ] || [ "$what" = web ]; then
   node tools/home-background-dom-test.js
   node tools/web-keys-test.js   # H (Dock / Recent Apps), S (screensaver), + and − (volume HUD), one Inputs tile
   node tools/web-sound-test.js  # the interface sounds: tick, knock, select, sheets, the hold's tension, the setting
+  node tools/web-lock-test.js     # a right passcode lets in who typed it, whatever is pressed next
+  node tools/web-data-test.js     # odd answers from TMDB, Open-Meteo and ESPN
+  node tools/web-welly-test.js    # an answer after a profile switch; clicks outside Control Center
+  node tools/web-gameon-test.js   # where a game is on, as GameOnTest
   node tools/web-layout-test.js   # moving apps: the board and folder names, as AppLayoutTest
   node tools/web-move-test.js     # moving apps in the browser: hold, Back, a new folder, kept after a reload
   node tools/web-island-test.js   # the dynamic dot: dot, bubble, pill; opens without overlapping; goes when paused

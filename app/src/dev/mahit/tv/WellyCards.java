@@ -38,6 +38,7 @@ final class WellyCards {
         // score
         String league = "", home = "", away = "", homeScore = "", awayScore = "", status = "";
         boolean live;
+        GameOn where;   // null: over, or no channel announced
         // weather
         String place = "", temp = "", condition = "", highLow = "";
         int code = -1;
@@ -59,9 +60,22 @@ final class WellyCards {
         float w;
         BitmapShader shader;
         Bitmap shaderOf;
-        String fitTitle = "", fitMeta = "", fitPlace = "", fitStatus = "";
+        String fitTitle = "", fitMeta = "", fitPlace = "", fitStatus = "", fitOn = "";
         String[][] fitRows = new String[0][];
         int homeColor, awayColor;
+
+        /** "On CBS  ·  Paramount+": the channel, and the app when its name differs. Empty: nothing to say. */
+        String whereOn() {
+            if (where == null) return "";
+            return Ui.trf("On {channel}", "channel", where.channel) + (where.app == null || where.app.equals(where.channel) ? "" : "  ·  " + where.app);
+        }
+
+        /** What TalkBack reads. */
+        String spoken() {
+            if (type != SCORE) return meta.isEmpty() ? title : title + ", " + meta;
+            String on = whereOn();
+            return (away + " " + awayScore).trim() + ", " + (home + " " + homeScore).trim() + ", " + status + (on.isEmpty() ? "" : ", " + on);
+        }
 
         float width() {
             switch (type) {
@@ -152,6 +166,7 @@ final class WellyCards {
                 break;
             case SCORE:
                 c.fitStatus = fit(c.status, caption, inner - caption.measureText(c.league) - 12 * k);
+                c.fitOn = fit(c.whereOn(), meta, inner);
                 c.homeColor = team(c.home);
                 c.awayColor = team(c.away);
                 break;
@@ -229,9 +244,10 @@ final class WellyCards {
         caption.setColor(Ui.alpha(WHITE, 0.6f));
         int as = parse(c.awayScore), hs = parse(c.homeScore);
         boolean decided = !c.live && as >= 0 && hs >= 0;
-        float rowH = (h - top - pad) / 2;
+        float rowH = (h - top - pad - (c.fitOn.isEmpty() ? 0 : capMeta + 10 * k)) / 2;   // the teams make room for the channel
         teamRow(cv, c, c.away, c.awayScore, c.awayColor, top + rowH * 0.5f + 6 * k, !decided || as >= hs);
         teamRow(cv, c, c.home, c.homeScore, c.homeColor, top + rowH * 1.5f + 6 * k, !decided || hs >= as);
+        if (!c.fitOn.isEmpty()) Rtl.text(cv, c.fitOn, pad, h - pad, meta);
     }
 
     private void teamRow(Canvas cv, Card c, String team, String points, int color, float cy, boolean lead) {

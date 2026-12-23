@@ -144,7 +144,7 @@ final class ToolServer {
         try (Socket s = socket) {
             s.setSoTimeout(5_000);
             handle(s.getInputStream(), s.getOutputStream());
-        } catch (IOException | RuntimeException e) {
+        } catch (IOException | RuntimeException | StackOverflowError e) {   // the last: JSON nested thousands deep
             // A computer that went away midway. Nothing may escape: :home's watchdog counts crashes.
         } finally {
             answering.decrementAndGet();

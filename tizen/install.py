@@ -14,6 +14,7 @@ the TV names in its capabilities and installs it with `0 vd_appinstall`, the com
 every Tizen; `0 was_execute` opens it. Tested on a 2017 UN50MU6100 (Tizen 3.0), a 2019 UN55RU7100 (Tizen 5.0) and a
 2024 QA75Q60D (Tizen 9.0).
 """
+import base64
 import os
 import re
 import socket
@@ -129,6 +130,16 @@ class Sdb:
         self.send(b'WRTE', stream[0], stream[1], b'QUIT' + struct.pack('<I', 0))
 
 
+def new_tizen_root(wgt):
+    """True where the author certificate hangs from "Tizen Developers Root Class", the root Samsung's
+    certificate-generator signs under since 0.1.5: a 2017 Tizen 3.0 TV refuses it (upstream #597), and so did 0.1.5's
+    on Tizen 4 and 7 signage. The name is plain text inside the certificates, so no parser is needed."""
+    with zipfile.ZipFile(wgt) as z:
+        xml = z.read('author-signature.xml').decode('utf-8', 'replace')
+    return any(b'Tizen Developers Root Class' in base64.b64decode(c)
+               for c in re.findall(r'<X509Certificate>([^<]+)</X509Certificate>', xml))
+
+
 def this_computer(ip):
     """This computer's address on the TV's network (what Host PC IP must be)."""
     try:
@@ -204,6 +215,11 @@ def main():
                     '--uninstall\n(That also clears what Welly keeps on the TV, such as a TMDB key typed there.) '
                     'Still failed[118] after that? Some models refuse developer installs altogether (a 2016 Full HD '
                     'K5670 did, #349): a Google TV streamer on HDMI runs Welly there.' % ip)
+            if new_tizen_root(WGT):
+                hint = ('\nThis build is signed under Samsung\'s new root ("Tizen Developers Root Class", from '
+                        'certificate-generator 0.1.5 and later), which older TVs may not know. Make the certificate '
+                        'with certificate-generator 0.1.4 (CLAUDE.md, the Samsung section), sign again and run this '
+                        'again.' + hint)
         sys.exit('The TV didn\'t finish installing. It said:\n' + out.strip() + hint)
     sdb.shell('0 was_execute ' + app_id, r'launched|spend time', 20)
     print('Installed and open on the TV.')

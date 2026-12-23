@@ -26,6 +26,14 @@ public class InsightTest {
         m = WellyTools.musicCredits(show);
         ok(m.length() == 1 && m.getJSONObject(0).getString("name").equals("Ramin"), "show: the composer only: " + m);
         ok(WellyTools.musicCredits(null).length() == 0, "no crew");
+        // "I've seen Dune": the whole title, or all of it before its colon; "Harry Potter" is eight films.
+        ok(WellyTools.named("Dune", "dune") && WellyTools.named("The Office", "the office") && WellyTools.named("Office", "The Office")
+                && WellyTools.named("Avatar: The Last Airbender", "avatar") && !WellyTools.named("Harry Potter and the Goblet of Fire", "harry potter")
+                && !WellyTools.named("A Ghost Story", "a ghost") && !WellyTools.named("Dune", "?"), "the title they named");
+        // "Heat" is the film, though TMDB lists WWE Heat first; people never count; nothing named so: the first.
+        JSONArray heat = new JSONArray("[{\"media_type\":\"person\",\"id\":1,\"name\":\"Heat\"},{\"media_type\":\"tv\",\"id\":2,\"name\":\"WWE Heat\"},{\"media_type\":\"movie\",\"id\":949,\"title\":\"Heat\"}]");
+        ok(WellyTools.best(heat, "multi", "heat").getInt("id") == 949 && WellyTools.best(heat, "multi", "wwe").getInt("id") == 2 && WellyTools.best(new JSONArray(), "multi", "x") == null
+                && WellyTools.best(null, "tv", "x") == null, "an exact title wins");
         // Catch Me Up: before S2 E5 → S2 up to E4; before S3 E1 → all of S2; S1 E1 or no season → nothing.
         ok(java.util.Arrays.equals(WellyTools.catchUpRange(2, 5), new int[] {2, 4}), "mid-season");
         ok(java.util.Arrays.equals(WellyTools.catchUpRange(3, 1), new int[] {2, Integer.MAX_VALUE}), "a new season: the last one whole");
@@ -80,13 +88,47 @@ public class InsightTest {
         JSONObject game = (JSONObject) WellyTools.game(event, "13");
         ok(game.optBoolean("won") && game.optBoolean("home") && game.optString("their_score").equals("111") && game.optString("other_score").equals("103")
                 && game.optString("against").equals("New Orleans Pelicans"), "the game, from their side: " + game);
+        java.util.TimeZone was = java.util.TimeZone.getDefault();
+        java.util.TimeZone.setDefault(java.util.TimeZone.getTimeZone("America/New_York"));
+        String local = ((JSONObject) WellyTools.game(event, "13")).optString("when");
+        java.util.TimeZone.setDefault(was);
+        ok(local.equals("Monday, December 14, 10:00 PM"), "in the TV's own time, not ESPN's: " + local);
         ok(WellyTools.game(null, "13") == JSONObject.NULL, "no game");
+        // Where it's on: for the model, and at the end of what Welly says without one.
+        JSONObject cbs = new JSONObject("{\"geoBroadcasts\":[{\"media\":{\"shortName\":\"CBS\"}}]}"), cw = new JSONObject("{\"geoBroadcasts\":[{\"media\":{\"shortName\":\"CW\"}}]}");
+        JSONObject next = WellyTools.whereOn(new JSONObject("{\"against\":\"Bills\",\"date\":\"2026-12-27T19:00Z\"}"), GameOn.of(cbs, p -> false));
+        ok(next.optString("channel").equals("CBS") && next.optString("app").equals("Paramount+") && !next.optBoolean("app_on_this_tv", true), "channel and app: " + next);
+        JSONObject bare = WellyTools.whereOn(new JSONObject(), GameOn.of(cw, p -> true));
+        ok(bare.optString("channel").equals("CW") && !bare.has("app") && !bare.has("app_on_this_tv"), "a channel without an app");
+        ok(!WellyTools.whereOn(new JSONObject(), null).has("channel"), "no channel announced");
         // The last game and the next one, whichever way ESPN lists them (soccer: newest first).
         String post = "\",\"status\":{\"type\":{\"state\":\"post\"}}}", pre = "\",\"status\":{\"type\":{\"state\":\"pre\"}}}";
         JSONArray season = new JSONArray("[{\"date\":\"2026-12-13T14:00Z" + post + ",{\"date\":\"2026-12-06T16:30Z" + post
                 + ",{\"date\":\"2026-12-27T19:00Z" + pre + ",{\"date\":\"2026-12-20T16:30Z" + pre + "]");
         ok(WellyTools.nearest(season, true).optString("date").startsWith("2026-12-13") && WellyTools.nearest(season, false).optString("date").startsWith("2026-12-20")
                 && WellyTools.nearest(new JSONArray(), true) == null, "the last game and the next");
+        // A league's games: playing first, then the nearest to now, before or after it, so old results can't push out tonight's.
+        String live = "\",\"status\":{\"type\":{\"state\":\"in\"}}}";
+        JSONArray board = new JSONArray("[{\"date\":\"2026-12-24T18:00Z" + post + ",{\"date\":\"2026-12-27T14:00Z" + post + ",{\"date\":\"2026-12-27T18:00Z" + live
+                + ",{\"date\":\"2026-12-27T21:00Z" + pre + ",{\"date\":\"2026-12-29T01:15Z" + pre + ",7]");
+        StringBuilder order = new StringBuilder();
+        for (JSONObject ev : WellyTools.nearestFirst(board, WellyLine.time("2026-12-27T19:00Z"))) order.append(ev.optString("date").substring(8, 13)).append(' ');
+        ok(order.toString().equals("27T18 27T21 27T14 29T01 24T18 "), "the order: " + order);
+        ok(WellyTools.nearestFirst(null, 0).isEmpty(), "no games");
+        // When a game starts, in the TV's own time: only when ESPN knows it.
+        String when = "{\"date\":\"2026-12-26T01:15Z\",\"status\":{\"type\":{\"name\":\"STATUS_SCHEDULED\",\"state\":\"pre\"}},\"competitions\":[{\"timeValid\":true}]}";
+        long kick = WellyLine.time("2026-12-26T01:15Z");
+        ok(WellyLine.kickoff(new JSONObject(when)) == kick, "a game to come");
+        ok(WellyLine.kickoff(new JSONObject(when.replace("true", "false"))) == 0, "the time isn't set yet");
+        ok(WellyLine.kickoff(new JSONObject(when.replace("SCHEDULED", "DELAYED"))) == 0, "delayed: ESPN's words");
+        ok(WellyLine.kickoff(new JSONObject("{}")) == 0, "nothing known");
+        ok(WellyLine.kickoff(new JSONObject("{\"date\":\"2026-12-26T01:15Z\",\"competitions\":[{\"status\":{\"type\":{\"name\":\"STATUS_SCHEDULED\"}}}]}")) == kick, "a team's schedule");
+        java.util.TimeZone east = java.util.TimeZone.getTimeZone("America/New_York"), paris = java.util.TimeZone.getTimeZone("Europe/Paris");
+        ok(WellyLine.daysAhead(kick, WellyLine.time("2026-12-25T06:00Z"), east) == 0 && WellyLine.daysAhead(kick, WellyLine.time("2026-12-25T06:00Z"), paris) == 1, "tonight there, tomorrow here");
+        ok(WellyLine.daysAhead(kick, WellyLine.time("2026-12-25T04:59Z"), east) == 1, "a minute before midnight");
+        ok(WellyLine.daysAhead(WellyLine.time("2027-01-02T01:00Z"), kick, east) == 7, "over New Year");
+        ok(WellyLine.daysAhead(WellyLine.time("2027-03-14T23:00Z"), WellyLine.time("2027-03-14T05:30Z"), east) == 0
+                && WellyLine.daysAhead(WellyLine.time("2027-03-15T04:30Z"), WellyLine.time("2027-03-14T05:30Z"), east) == 1, "the day the clocks change");
         // Wikipedia: the edition for the TV's language, and what Welly says without an AI.
         ok(WellyTools.wikiLanguage("zh-TW").equals("zh") && WellyTools.wikiLanguage("pt").equals("pt") && WellyTools.wikiLanguage("").equals("en"), "wiki editions");
         ok(WellyTools.firstSentences("Tom Hanks is an actor. He was born in 1956. He won two Oscars.", 2).equals("Tom Hanks is an actor. He was born in 1956."), "two sentences");

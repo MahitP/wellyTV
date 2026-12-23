@@ -3737,6 +3737,7 @@ public class SettingsActivity extends Activity {
                     ProfileManager.Profile me = ProfileManager.current(c);
                     Sheet.confirm(activity, dark, Ui.trf("Clear Welly’s memory for {name}", "name", me.name),
                             Ui.tr("Clears Welly’s chats, what it learned and this profile’s watch history."), Ui.tr("Clear"), () -> {
+                                History.clear(c, me.id);
                                 WellyMemory.of(c, me).wipe();
                                 WatchLog.clear(c);
                                 say(Ui.trf("Welly’s memory for {name} is cleared.", "name", me.name));
@@ -4311,6 +4312,7 @@ public class SettingsActivity extends Activity {
                     return;
                 case THEN_REMOVE:
                     ProfileManager.setPin(c, pinFor, "");
+                    AppLock.profileChanged(c);
                     say(Ui.trf("{name} has no passcode now.", "name", pinFor.name));
                     leavePin();
                     return;

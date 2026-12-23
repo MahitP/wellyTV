@@ -23,13 +23,14 @@ final class Taste {
 
     /** TMDB's film genres as people say them: id, the name, then other words that mean it. */
     private static final String[][] NAMES = {
+            {"10749", "romance", "romantic", "rom-?com"},   // before comedy: "romantic comedies"
             {"28", "action"}, {"12", "adventure"}, {"16", "animation", "animated", "anime", "cartoon"}, {"35", "comed(?:y|ies)", "funny", "sitcom"},
             {"80", "crime", "heist", "gangster"}, {"99", "documentar(?:y|ies)", "docuseries"}, {"18", "drama"}, {"10751", "family"}, {"14", "fantasy"},
-            {"27", "horror", "scary", "slasher"}, {"9648", "myster(?:y|ies)", "whodunit", "detective"}, {"10749", "romance", "romantic", "rom-?com"},
+            {"27", "horror", "scary", "slasher"}, {"9648", "myster(?:y|ies)", "whodunit", "detective"},
             {"878", "sci-?fi", "science fiction"}, {"53", "thriller"}, {"10752", "war (?:film|movie|stor)", "war"}, {"37", "western"},
     };
-    private static final String[] SHOWN = {"action", "adventure", "animation", "comedy", "crime", "documentary", "drama", "family", "fantasy", "horror",
-            "mystery", "romance", "science fiction", "thriller", "war", "western"};
+    private static final String[] SHOWN = {"romance", "action", "adventure", "animation", "comedy", "crime", "documentary", "drama", "family", "fantasy", "horror",
+            "mystery", "science fiction", "thriller", "war", "western"};
 
     /** Genres and people at least 5 titles point to, best first, never one they've said they don't like. */
     final List<Integer> genres = new ArrayList<>();
@@ -49,6 +50,17 @@ final class Taste {
         String w = words == null ? "" : words.toLowerCase(Locale.ROOT);
         for (String[] g : NAMES) {
             for (int i = 1; i < g.length; i++) if (Pattern.compile("\\b" + g[i]).matcher(w).find()) return Integer.parseInt(g[0]);
+        }
+        return 0;
+    }
+
+    /** The genre when these words are one and nothing else ("horror movies"), or 0: "Star Wars" isn't war, nor "Family Guy" family. */
+    static int only(String words) {
+        String w = words == null ? "" : words.toLowerCase(Locale.ROOT).replaceAll("^(?:(?:the|all|any|every|really|old|new|those|these) )+", "")
+                .replaceAll("(?:^| )(?:films?|movies?|(?:tv )?shows?|(?:tv )?series|stories|stuff|things|genre)$", "").trim();
+        if (w.matches("romantic comed(?:y|ies)")) return 10749;
+        for (String[] g : NAMES) {
+            for (int i = 1; i < g.length; i++) if (w.matches("(?:" + g[i] + ")s?")) return Integer.parseInt(g[0]);
         }
         return 0;
     }

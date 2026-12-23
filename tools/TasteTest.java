@@ -49,6 +49,11 @@ public final class TasteTest {
     public static void main(String[] args) {
         ranked();
         check(Taste.genre("scary movies") == 27 && Taste.genre("a rom-com") == 10749 && Taste.genre("Tom Hanks") == 0, "words to genres");
+        check(Taste.genre("romantic comedies") == 10749, "a romantic comedy is a romance before it's a comedy");
+        for (String[] g : new String[][] {{"horror", "27"}, {"scary movies", "27"}, {"the horror genre", "27"}, {"thrillers", "53"}, {"war films", "10752"}, {"romantic comedies", "10749"},
+                {"Star Wars", "0"}, {"Family Guy", "0"}, {"American Horror Story", "0"}, {"horror comedies", "0"}, {"Crime and Punishment", "0"}, {"", "0"}}) {
+            check(Taste.only(g[0]) == Integer.parseInt(g[1]), "only a genre? " + g[0] + ": " + Taste.only(g[0]));
+        }
         check(Taste.name(35).equals("comedy"), "named");
         long now = 1_800_000_000_000L, day = WellyMemory.DAY;
         List<WellyMemory.Seen> diary = new ArrayList<>();
