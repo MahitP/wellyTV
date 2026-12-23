@@ -76,6 +76,8 @@ var WellyWords = (function () {
     [/\bweather\b|\bforecast\b|^is it (?:going to )?(?:rain|snow|cold|hot|warm)|^will it (?:rain|snow)|temperature outside/, function () { return call('weather'); }],
     [/\b(nfl|nba|mlb|nhl|mls|ncaaf|ncaab|wnba|football|basketball|baseball|hockey|soccer)\b.*\bscores?\b|\bscores?\b.*\b(nfl|nba|mlb|nhl|mls|ncaaf|ncaab|wnba|football|basketball|baseball|hockey|soccer)\b|^(?:live )?(?:sports )?scores$/,
       function (m) { return call('scores', {league: LEAGUES[m[1] || m[2]] || 'nfl'}); }],
+    [/^(?:(?:what|which|any|are there(?: any)?|is there an?) )?(nfl|nba|mlb|nhl|mls|ncaaf|ncaab|wnba|football|basketball|baseball|hockey|soccer) (?:games?|match(?:es)?)(?: (?:is|are))?(?: on| playing)?(?: (?:tv|tonight|today|now))*$/,
+      function (m) { return call('scores', {league: LEAGUES[m[1]]}); }],
     [/^what'?s on(?: tv)?(?: tonight)?$|^what is on(?: tv)?(?: tonight)?$|^tv (?:schedule|listings)(?: tonight)?$/, function () { return call('whats_on'); }],
     [/^(?:turn|switch|put) (on|off) (?:all )?(?:the )?(light|lamp|bulb)s?(?: in (.+))?$/, function (m) { return light(m[1], m[3], m[2], m[0]); }],
     [/^(?:turn|switch|put) (?:all )?(?:the )?(light|lamp|bulb)s? (on|off)(?: in (.+))?$|^(?:all )?(?:the )?(light|lamp|bulb)s? (on|off|out)$/,

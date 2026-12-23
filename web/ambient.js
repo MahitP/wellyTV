@@ -145,10 +145,15 @@ var Ambient = (function () {
     ctx.font = 'bold 26px -apple-system, "SF Pro Display", "Helvetica Neue", Arial, sans-serif';
     ctx.textBaseline = 'alphabetic';
     var tw = ctx.measureText(now.greeting).width, x = W - 64 - tw, y = 150;
-    ctx.shadowColor = 'rgba(0,0,0,0.4)'; ctx.shadowBlur = 8; ctx.shadowOffsetY = 2;
+    // Dark glass under it, so it reads on a white sky or a bright picture too.
+    ctx.fillStyle = 'rgba(0,0,0,0.45)';
+    ctx.beginPath();
+    ctx.arc(x - 26, y - 9, 22, Math.PI / 2, Math.PI * 1.5);
+    ctx.arc(W - 68, y - 9, 22, -Math.PI / 2, Math.PI / 2);
+    ctx.closePath();
+    ctx.fill();
     ctx.fillStyle = '#fff4df';
     ctx.fillText(now.greeting, x, y);
-    ctx.shadowColor = 'rgba(0,0,0,0)'; ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
     ctx.fillStyle = 'rgba(255,217,132,0.95)';
     ctx.beginPath();
     for (var i = 0; i < 10; i++) {

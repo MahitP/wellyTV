@@ -138,6 +138,7 @@ final class WellyWords {
         on("how (?:long|much)(?: time)?(?: is)? left|when (?:does|will) (?:this|it|the (?:movie|film|show|episode)) (?:end|finish)|what time does (?:this|it) (?:end|finish)", m -> new Call("know", "topic", "playing"));
         on("what'?s on(?: tv)?(?: (?:tonight|today|now))?", m -> new Call("whats_on"));
         on("(?:(?:what'?s|what are|show) (?:the )?|the )?(nfl|nba|mlb|nhl|mls|wnba|football|basketball|baseball|hockey|soccer|premier league)(?: (?:scores?|games?))", m -> new Call("scores", "league", league(m.group(1))));
+        on("(?:(?:what|which|any|are there(?: any)?|is there an?) )?(nfl|nba|mlb|nhl|mls|wnba|football|basketball|baseball|hockey|soccer|premier league) (?:games?|match(?:es)?)(?: (?:is|are))?(?: on| playing)?(?: (?:tv|tonight|today|now))*", m -> new Call("scores", "league", league(m.group(1))));
         on("who(?:'?s| is) (?:that|this|in (?:this|it))|who'?s in (.+)", m -> new Call("insight", "title", m.group(1)));
         on("catch me up(?: on (.+))?", m -> new Call("catch_up", "title", m.group(1)));
         on("what(?:'?s| is) the volume|how loud is it|(?:tv )?status", m -> new Call("tv_status"));

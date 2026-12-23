@@ -57,6 +57,7 @@ public final class WellyWordsTest {
             {"will it rain today?", "know topic=weather"}, {"do I need an umbrella", "know topic=weather"}, {"what time is it?", "know topic=now"},
             {"what day is it", "know topic=now"}, {"what's playing?", "whats_playing"}, {"how long is left?", "know topic=playing"},
             {"when does this end", "know topic=playing"}, {"what's on tonight?", "whats_on"}, {"NBA scores", "scores league=nba"},
+            {"what NBA games are on tonight?", "scores league=nba"}, {"are there any football games today", "scores league=nfl"}, {"is there a hockey game on tonight?", "scores league=nhl"}, {"nba games tonight", "scores league=nba"},
             {"what are the football scores", "scores league=nfl"}, {"who is that?", "insight"}, {"who's in Dune", "insight title=dune"},
             {"catch me up", "catch_up"}, {"catch me up on Severance", "catch_up title=severance"}, {"what can you do?", "know topic=help"},
             {"what do you remember about me?", "know topic=about_me"}, {"what did you change?", "know topic=did"}, {"undo that", "undo"}, {"put it back", "undo"},

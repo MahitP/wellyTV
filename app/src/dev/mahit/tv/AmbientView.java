@@ -254,11 +254,14 @@ final class AmbientView extends View {
 
     private void drawGreeting(Canvas c, int w, float s) {
         text.setTextSize(26 * s);
-        text.setShadowLayer(8 * s, 0, 2 * s, 0x66000000);
+        text.clearShadowLayer();
         float tw = text.measureText(greeting), x = w - 64 * s - tw, y = 150 * s;
+        // Dark glass under it, so it reads on a white sky or a bright picture too.
+        paint.setStyle(Paint.Style.FILL);
+        paint.setColor(0x73000000);
+        c.drawRoundRect(x - 48 * s, y - 31 * s, w - 46 * s, y + 13 * s, 22 * s, 22 * s, paint);
         Rtl.text(c, greeting, x, y, text);
         // A small gold star before it.
-        paint.setStyle(Paint.Style.FILL);
         paint.setColor(0xF2FFD984);
         float cx = x - 22 * s, cy = y - 9 * s, r = 10 * s;
         garlandStar.rewind();
