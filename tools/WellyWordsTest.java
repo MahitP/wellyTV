@@ -165,6 +165,19 @@ public final class WellyWordsTest {
         checks++;
         if (WellyWords.no("not now for that show", "Nein") || WellyWords.knownTv("tv")
                 || !WellyWords.knownTv("The Bedroom") || !WellyWords.knownTv("living room")) throw new AssertionError("knownTv: whole words of a TV's name");
+        // Why it didn't work, when Welly knows: never only "That didn't work."
+        String[][] whys = {{"a Kids profile is on and this isn't for it: say kindly", "kids"},
+            {"no TMDB key on this TV, so no title search", "key"},
+            {"nothing is playing", "silent"}, {"Now Playing is off in Settings, so I can't see what's playing", "now playing"},
+            {"couldn't tell when \"later\" is: a time like in 20 minutes", "time"},
+            {"this TV's volume is fixed (a soundbar or receiver controls it)", "volume"},
+            {"Do Not Disturb needs WellyTV mode", "mode"}, {"couldn't close Netflix (it needs WellyTV mode)", "mode"},
+            {"Wikipedia has nothing on zzz", "nothing"}, {"no reminder matches \"x\"", "nothing"}, {"TMDB doesn't know \"x\"", "nothing"},
+            {"Unable to resolve host \"api.tmdb.org\"", "offline"}, {"java.lang.IllegalStateException", ""}};
+        for (String[] w : whys) {
+            checks++;
+            if (!WellySay.cause(w[0]).equals(w[1])) throw new AssertionError(w[0] + " → " + WellySay.cause(w[0]) + ", not " + w[1]);
+        }
         System.out.println("WellyWordsTest: " + checks + " checks passed");
     }
 }
