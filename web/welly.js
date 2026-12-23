@@ -1108,18 +1108,26 @@
     x.send();
   }
 
+  /** The games playing, then the nearest to now, before or after it (WellyTools.nearestFirst). */
+  function nearestFirst(events, now) {
+    function live(e) { return e.status && e.status.type && e.status.type.state === 'in' ? 0 : 1; }
+    return events.slice().sort(function (a, b) {
+      return live(a) - live(b) || Math.abs(Date.parse(a.date) - now) - Math.abs(Date.parse(b.date) - now);
+    });
+  }
+
   function scores(league, list, done) {
     var path = LEAGUES[league] || LEAGUES.nfl;
     get('https://site.api.espn.com/apis/site/v2/sports/' + path + '/scoreboard', function (json) {
       if (!json || !json.events) { done({error: 'no scores'}); return; }
-      var games = [];
-      for (var i = 0; i < json.events.length && games.length < 6; i++) {
-        var c = json.events[i].competitions && json.events[i].competitions[0];
+      var games = [], events = nearestFirst(json.events, Date.now());
+      for (var i = 0; i < events.length && games.length < 6; i++) {
+        var c = events[i].competitions && events[i].competitions[0];
         if (!c || !c.competitors || c.competitors.length < 2) continue;
         var h = c.competitors[0].homeAway === 'home' ? c.competitors[0] : c.competitors[1], a = h === c.competitors[0] ? c.competitors[1] : c.competitors[0];
         var g = {type: 'score', league: league.toUpperCase(), home: h.team.abbreviation, away: a.team.abbreviation,
-          homeScore: parseInt(h.score, 10) || 0, awayScore: parseInt(a.score, 10) || 0, status: (c.status || json.events[i].status).type.shortDetail,
-          channel: gameChannel(c, (c.status || json.events[i].status).type.state)};
+          homeScore: parseInt(h.score, 10) || 0, awayScore: parseInt(a.score, 10) || 0, status: (c.status || events[i].status).type.shortDetail,
+          channel: gameChannel(c, (c.status || events[i].status).type.state)};
         games.push(g);
         if (list.length < 4) list.push(g);
       }

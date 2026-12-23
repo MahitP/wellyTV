@@ -576,8 +576,7 @@ final class WellyView extends View implements Choreographer.FrameCallback {
         String t = "";
         if (row == ROW_PILLS && col[ROW_PILLS] < pills.length) t = pills[col[ROW_PILLS]];
         else if (row == ROW_CARDS && col[ROW_CARDS] < shown.size()) {
-            WellyCards.Card c = shown.get(col[ROW_CARDS]);
-            t = c.meta.isEmpty() ? c.title : c.title + ", " + c.meta;
+            t = shown.get(col[ROW_CARDS]).spoken();
         } else if (row == ROW_INPUT) t = col[ROW_INPUT] == 0 ? Ui.tr("Microphone") : placeholder;
         if (t == null || t.equals(spokenFocus)) return;
         spokenFocus = t;

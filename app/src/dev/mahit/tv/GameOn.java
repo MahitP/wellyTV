@@ -17,8 +17,8 @@ final class GameOn {
     private static final String[][] APPS = {
         {"Paramount+", "CBS|Paramount+", "com.cbs.ott", "com.cbs.ca"},
         {"Peacock", "NBC|NBCSN|Peacock|Telemundo|Tele|Universo", "com.peacocktv.peacockandroid", "com.peacock.peacockfiretv"},
-        {"ESPN", "ESPN|ABC|ESPN2|ESPNU|ESPNEWS|ESPN+|ESPN Deportes|SEC Network|SECN|SECN+|ACC Network|ACCN|ACCNX", "com.espn.gtv", "com.espn.score_center"},
-        {"Disney+", "ESPN|ABC|ESPN2|ESPNU|ESPNEWS|ESPN+|ESPN Deportes|SEC Network|SECN|SECN+|ACC Network|ACCN|ACCNX|Disney+", "com.disney.disneyplus"},
+        {"ESPN", "ESPN|ABC|ESPN2|ESPNU|ESPNEWS|ESPN+|ESPN Unlmtd|ESPN Deportes|SEC Network|SECN|SECN+|ACC Network|ACCN|ACCNX", "com.espn.gtv", "com.espn.score_center"},
+        {"Disney+", "ESPN|ABC|ESPN2|ESPNU|ESPNEWS|ESPN+|ESPN Unlmtd|ESPN Deportes|SEC Network|SECN|SECN+|ACC Network|ACCN|ACCNX|Disney+", "com.disney.disneyplus"},
         {"HBO Max", "TNT|truTV|TBS|HBO Max|Max", "com.wbd.stream", "com.hbo.hbonow"},
         {"Fox One", "Fox|FOX|FS1|FS2|BTN|Big Ten Network|Fox Deportes|Fox One", "com.fox.foxone"},
         {"Prime Video", "Prime Video", "com.amazon.amazonvideo.livingroom", "com.amazon.firebat", "com.amazon.avod"},
@@ -29,7 +29,8 @@ final class GameOn {
     private static final String SPANISH = "|Telemundo|Tele|Universo|ESPN Deportes|Fox Deportes|";
     /** ESPN's short names nobody says. */
     private static final String[][] NAMES = {{"USA Net", "USA Network"}, {"Tele", "Telemundo"}, {"BTN", "Big Ten Network"},
-        {"CBSSN", "CBS Sports Network"}, {"SECN", "SEC Network"}, {"ACCN", "ACC Network"}};
+        {"CBSSN", "CBS Sports Network"}, {"SECN", "SEC Network"}, {"ACCN", "ACC Network"},
+        {"NFL Net", "NFL Network"}, {"NHL Net", "NHL Network"}, {"MLB Net", "MLB Network"}, {"ESPN Unlmtd", "ESPN Unlimited"}};
 
     final String channel;
     /** The app that shows it; null: none we know of. */

@@ -60,6 +60,12 @@ public final class GameOnTest {
         // The scoreboard's own "broadcasts" has another shape: never a channel, never a crash.
         ok(on("broadcasts", TV, "{\"market\":\"national\",\"names\":[\"NBC\"]}") == null, "the scoreboard's short list");
 
+        // ESPN's short names, as they're said.
+        is(on(geo, TV, tv("NFL Net")), "NFL Network", null, null);
+        is(on(geo, TV, tv("NHL Net")), "NHL Network", null, null);
+        is(on(geo, TV, tv("MLB Net")), "MLB Network", null, null);
+        is(on(geo, TV, c("Streaming", "National", "ESPN Unlmtd")), "ESPN Unlimited", "Disney+", "com.disney.disneyplus");
+
         is(on(geo, TV, tv("Victory+")), "Victory+", null, null);   // a channel nobody told us about
         ok(on(geo, TV) == null && GameOn.of(new JSONObject("{}"), p -> true) == null && GameOn.of(null, p -> true) == null, "no channel announced");
         ok(on(geo, TV, "{}", "null", "7", "{\"media\":{}}", "{\"type\":3,\"media\":{\"shortName\":\"\"}}") == null, "broken entries");

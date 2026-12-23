@@ -94,6 +94,14 @@ public class InsightTest {
                 + ",{\"date\":\"2026-12-27T19:00Z" + pre + ",{\"date\":\"2026-12-20T16:30Z" + pre + "]");
         ok(WellyTools.nearest(season, true).optString("date").startsWith("2026-12-13") && WellyTools.nearest(season, false).optString("date").startsWith("2026-12-20")
                 && WellyTools.nearest(new JSONArray(), true) == null, "the last game and the next");
+        // A league's games: playing first, then the nearest to now, before or after it, so old results can't push out tonight's.
+        String live = "\",\"status\":{\"type\":{\"state\":\"in\"}}}";
+        JSONArray board = new JSONArray("[{\"date\":\"2026-12-24T18:00Z" + post + ",{\"date\":\"2026-12-27T14:00Z" + post + ",{\"date\":\"2026-12-27T18:00Z" + live
+                + ",{\"date\":\"2026-12-27T21:00Z" + pre + ",{\"date\":\"2026-12-29T01:15Z" + pre + ",7]");
+        StringBuilder order = new StringBuilder();
+        for (JSONObject ev : WellyTools.nearestFirst(board, WellyLine.time("2026-12-27T19:00Z"))) order.append(ev.optString("date").substring(8, 13)).append(' ');
+        ok(order.toString().equals("27T18 27T21 27T14 29T01 24T18 "), "the order: " + order);
+        ok(WellyTools.nearestFirst(null, 0).isEmpty(), "no games");
         // Wikipedia: the edition for the TV's language, and what Welly says without an AI.
         ok(WellyTools.wikiLanguage("zh-TW").equals("zh") && WellyTools.wikiLanguage("pt").equals("pt") && WellyTools.wikiLanguage("").equals("en"), "wiki editions");
         ok(WellyTools.firstSentences("Tom Hanks is an actor. He was born in 1956. He won two Oscars.", 2).equals("Tom Hanks is an actor. He was born in 1956."), "two sentences");

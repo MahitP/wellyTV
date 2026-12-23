@@ -1,6 +1,6 @@
 # Where's the Game: every score says where it's on
 
-Written 2026-12-22, waiting for the owner's approval. Nothing here is built yet. A small change.
+Written and approved 2026-12-22, built the same day. Not on the TV yet. A small change.
 
 ## What it's for
 
@@ -30,6 +30,7 @@ Welly shows scores today, but never the channel.
 - **Welly's spoken answers**: "When do the Bills play?" ends with the channel. The AI gets the channel and app of each game too.
 - **Scores card on the TV tab**: the channel after the time, "8:15 PM · CBS". Text only.
 - **LG and Samsung**: the channel's name in the same two places. OK opens nothing.
+- **Which games come first** in Welly's answer: those playing, then the nearest to now, past or coming.
 - **No channel announced** (common for soccer weeks ahead): no line, never a guess.
 
 ## Which app
@@ -56,7 +57,7 @@ applies). NFL 10 of 16: the other 6 are on Fox, and Fox One isn't installed.
 
 ## Limits, said plainly
 
-- US channels only. Outside the US the lines stay off, by the TV's country.
+- US channels only. Outside the US the lines stay off, by where the TV is (`Place.region`), not its language.
 - Welly sees which apps are installed, not what's paid for. Disney+ needs an ESPN plan, HBO Max its Standard plan or higher.
 - A local team's game can be blacked out in its streaming app; ESPN's data doesn't say so.
 - Kids mode: OK opens only apps allowed there, as everywhere else.

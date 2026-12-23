@@ -1385,26 +1385,35 @@ final class WellyTools {
         }
     }
 
+    /** The games playing, then the nearest to now, before or after it: neither old results nor far-off games fill the cards. Pure, for tests. */
+    static List<JSONObject> nearestFirst(JSONArray events, long now) {
+        List<JSONObject> out = new ArrayList<>();
+        for (int i = 0; events != null && i < events.length(); i++) if (events.optJSONObject(i) != null) out.add(events.optJSONObject(i));
+        Collections.sort(out, (a, b) -> {
+            boolean la = state(a).equals("in"), lb = state(b).equals("in");
+            return la != lb ? (la ? -1 : 1) : Long.compare(Math.abs(WellyLine.time(a.optString("date")) - now), Math.abs(WellyLine.time(b.optString("date")) - now));
+        });
+        return out;
+    }
+
     private Result scores(String league) throws Exception {
         String[] l = null;
         for (String[] row : LEAGUES) if (row[0].equalsIgnoreCase(league.trim())) l = row;
         if (l == null) return error("unknown league " + league + "; try nfl, nba, mlb, nhl, mls, wnba, ncaaf, ncaab or epl");
         JSONObject board = new JSONObject(get("https://site.api.espn.com/apis/site/v2/sports/" + l[1] + "/scoreboard", null));
-        JSONArray events = board.optJSONArray("events"), out = new JSONArray();
-        List<WellyCards.Card> live = new ArrayList<>(), rest = new ArrayList<>();
-        for (int i = 0; events != null && i < events.length(); i++) {
-            JSONObject e = events.getJSONObject(i);
+        JSONArray out = new JSONArray();
+        List<WellyCards.Card> cards = new ArrayList<>();
+        for (JSONObject e : nearestFirst(board.optJSONArray("events"), System.currentTimeMillis())) {
             WellyCards.Card c = scoreCard(e, l[2]);
             if (c == null) continue;
             if (out.length() < 12) {
                 out.put(whereOn(new JSONObject().put("away", c.away).put("home", c.home).put("away_score", c.awayScore)
                         .put("home_score", c.homeScore).put("status", c.status).put("name", e.optString("name")), c.where));
             }
-            (c.live ? live : rest).add(c);
+            if (cards.size() < 4) cards.add(c);
         }
         Result r = new Result(new JSONObject().put("league", l[2]).put("games", out).toString());
-        live.addAll(rest);
-        for (WellyCards.Card c : live) if (r.cards.size() < 4) r.cards.add(c);
+        r.cards.addAll(cards);
         return r;
     }
 

@@ -59,9 +59,10 @@ var Place = (function () {
 /** The channel a game is on ("CBS"), or '' (over, none announced, outside the US). GameOn.java's rules, for the name only. */
 function gameChannel(c, state) {
   var spanish = /^(Telemundo|Tele|Universo|ESPN Deportes|Fox Deportes)$/, other = '';
-  var said = {'USA Net': 'USA Network', Tele: 'Telemundo', BTN: 'Big Ten Network', CBSSN: 'CBS Sports Network', SECN: 'SEC Network', ACCN: 'ACC Network'};
+  var said = {'USA Net': 'USA Network', Tele: 'Telemundo', BTN: 'Big Ten Network', CBSSN: 'CBS Sports Network', SECN: 'SEC Network', ACCN: 'ACC Network',
+    'NFL Net': 'NFL Network', 'NHL Net': 'NHL Network', 'MLB Net': 'MLB Network', 'ESPN Unlmtd': 'ESPN Unlimited'};
   var all = (c && (c.geoBroadcasts || c.broadcasts)) || [];
-  if (state === 'post' || !Place.fahrenheit) return '';   // Place.fahrenheit: a TV in the US
+  if (state === 'post' || Place.country !== 'US') return '';
   for (var i = 0; i < all.length; i++) {
     var b = all[i] || {}, name = b.media && b.media.shortName;
     if (!name || (b.type && /^radio$/i.test(b.type.shortName)) || (b.market && b.market.type !== 'National')) continue;

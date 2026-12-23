@@ -64,6 +64,19 @@ final class WellyCards {
         String[][] fitRows = new String[0][];
         int homeColor, awayColor;
 
+        /** "On CBS  ·  Paramount+": the channel, and the app when its name differs. Empty: nothing to say. */
+        String whereOn() {
+            if (where == null) return "";
+            return Ui.trf("On {channel}", "channel", where.channel) + (where.app == null || where.app.equals(where.channel) ? "" : "  ·  " + where.app);
+        }
+
+        /** What TalkBack reads. */
+        String spoken() {
+            if (type != SCORE) return meta.isEmpty() ? title : title + ", " + meta;
+            String on = whereOn();
+            return (away + " " + awayScore).trim() + ", " + (home + " " + homeScore).trim() + ", " + status + (on.isEmpty() ? "" : ", " + on);
+        }
+
         float width() {
             switch (type) {
                 case MEDIA: return 400;
@@ -153,8 +166,7 @@ final class WellyCards {
                 break;
             case SCORE:
                 c.fitStatus = fit(c.status, caption, inner - caption.measureText(c.league) - 12 * k);
-                c.fitOn = c.where == null ? "" : fit(Ui.trf("On {channel}", "channel", c.where.channel)
-                        + (c.where.app == null || c.where.app.equals(c.where.channel) ? "" : "  ·  " + c.where.app), meta, inner);
+                c.fitOn = fit(c.whereOn(), meta, inner);
                 c.homeColor = team(c.home);
                 c.awayColor = team(c.away);
                 break;
