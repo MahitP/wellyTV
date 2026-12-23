@@ -51,6 +51,7 @@ public final class WellyWordsTest {
             {"remind me to call mom on friday at 8 pm", "reminder action=set when=on friday at 8 pm text=call mom"},
             {"remind me at quarter to 10 to take the bread out", "reminder action=set when=at quarter to 10 text=take the bread out"},
             {"remind me on friday at 8 to buy milk", "reminder action=set when=on friday at 8 text=buy milk"},
+            {"remind me to stretch", "reminder action=set text=stretch"}, {"remind me later to stretch", "reminder action=set when=later text=stretch"},   // no time: the tool asks for one
             {"remind me to be at the gym in twenty minutes", "reminder action=set when=in twenty minutes text=be at the gym"},
             // asking
             {"What’s the weather?", "weather"}, {"weather", "weather"}, {"what's the weather like in Paris?", "weather place=paris"},

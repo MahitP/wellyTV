@@ -128,6 +128,8 @@ final class WellyWords {
         on("remind me (in .+?|at .+?|tomorrow .+?|tonight .+?) (?:to|about|that) (.+)", m -> new Call("reminder", "action", "set", "when", m.group(1), "text", m.group(2)));
         on("remind me (?:to|about|that) (.+?) ((?:in (?:\\d|an? |half|one|two|three|four|five|ten|fifteen|twenty|thirty)|at (?:\\d|noon|midnight)|tomorrow|tonight).*)", m ->
                 new Call("reminder", "action", "set", "when", m.group(2), "text", m.group(1)));
+        on("remind me (?:(later|soon|sometime|again) )?(?:to|about|that) (.+)", m ->   // no time in it: the tool says so
+                new Call("reminder", "action", "set", "when", m.group(1) == null ? "" : m.group(1), "text", m.group(2)));
         on("(?:what are |show |list )?my reminders|what reminders do i have", m -> new Call("reminder", "action", "list"));
         on("(?:cancel|delete|clear|forget) (?:all )?(?:my |the )?reminders?", m -> new Call("reminder", "action", "cancel", "text", "all"));
         on("(?:cancel|delete|remove|forget) (?:my |the )?reminder (?:about|to|for|that) (?:the |my )?(.+)", m -> new Call("reminder", "action", "cancel", "text", m.group(1)));
