@@ -118,6 +118,8 @@ if [ "$what" = all ] || [ "$what" = android ]; then
   javac -d "$watch_classes/json" tools/testjson/org/json/*.java tools/testjson/android/os/*.java tools/testjson/android/util/*.java
   javac -cp "$watch_classes/json:out/classes:$android_jar" -d "$watch_classes" tools/WeatherParseTest.java
   java -cp "$watch_classes:$watch_classes/json:out/classes:$android_jar" dev.mahit.tv.WeatherParseTest
+  javac -cp "$watch_classes/json:out/classes:$android_jar" -d "$watch_classes" tools/GameOnTest.java
+  java -cp "$watch_classes:$watch_classes/json:out/classes:$android_jar" dev.mahit.tv.GameOnTest   # where a game is on: the channel and its app
   java -cp "$watch_classes:$watch_classes/json:out/classes:$android_jar" dev.mahit.tv.GlanceTest   # Glance cards: dates, bins, moon, commute, your cards
   java -cp "$watch_classes:$watch_classes/json:out/classes:$android_jar" dev.mahit.tv.HomeAssistantTest   # Home Assistant: what's offered, names, the AC, the doorbell
   javac -cp "$watch_classes/json:out/classes:$android_jar" -d "$watch_classes" tools/HomeDriversTest.java

@@ -37,11 +37,11 @@
 **Interfaces:** Produces `static GameOn GameOn.of(JSONObject competition, Predicate<String> has)` (null: nothing to say; `has` null:
 outside the US), with `String channel`, `String app` (null: none), `String pkg` (null: not on this TV).
 
-- [ ] **Step 1: The failing test**, asserting: CBS → Paramount+ `com.cbs.ott`; ABC → Disney+ without the ESPN app, ESPN with it;
+- [x] **Step 1: The failing test**, asserting: CBS → Paramount+ `com.cbs.ott`; ABC → Disney+ without the ESPN app, ESPN with it;
   Fox without Fox One → app "Fox One", pkg null; USA Net + Universo → "USA Network", no app; Universo alone → Peacock; radio and
   Home/Away markets → null; TNT + truTV once; a team schedule's `broadcasts`, with and without `market`; an unknown channel;
   broken entries; `has` null → null.
-- [ ] **Step 2: Run it:** doesn't compile. **Step 3: Write `GameOn`.** **Step 4: Run it:** passes. **Step 5: Commit.**
+- [x] **Step 2: Run it:** doesn't compile. **Step 3: Write `GameOn`.** **Step 4: Run it:** passes. **Step 5: Commit.**
 
 ### Task 2: Welly's cards and answers
 
