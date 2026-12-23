@@ -3512,11 +3512,12 @@ public class SettingsActivity extends Activity {
             invalidate();
         }
 
-        /** Without the manager's passcode a child can leave Kids mode: said when there's a child and none set. */
+        /** Without the manager's passcode a child has every app and can leave: said when there's a child and none set. */
         private String childNote(String role) {
             Context c = getContext();
-            return ProfileManager.KIDS.equals(role) && !ProfileManager.needsPin(c, ProfileManager.manager(c))
-                    ? " " + Ui.tr("Set your own passcode, so a child can’t leave their profile.") : "";
+            ProfileManager.Profile m = ProfileManager.manager(c);
+            return ProfileManager.KIDS.equals(role) && !ProfileManager.needsPin(c, m)
+                    ? " " + Ui.trf("Kids mode starts once {name} has a passcode.", "name", m.name) : "";
         }
 
         /** What was picked for a person in People. Who they are, their passcode and removing ask for the manager's passcode. */

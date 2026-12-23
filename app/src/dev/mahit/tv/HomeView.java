@@ -5134,8 +5134,8 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         ccTemp.setColor(drawerInk(1));
         Rtl.text(c, nowTemp, x + sw + 10 * k - Ui.leftBearing(ccTemp, nowTemp), r.top + 92 * k, ccTemp);
         cardText.setColor(drawerInk(0.95f));
-        if (platterSky != null) Rtl.text(c, platterSky, x, r.top + 120 * k, cardText);
-        if (platterHighLow != null) Rtl.text(c, platterHighLow, x, r.top + 142 * k, cardDim);   // left-aligned, as the city
+        if (platterSky != null) Rtl.text(c, platterSky, x, r.top + 117 * k, cardText);
+        if (platterHighLow != null) Rtl.text(c, platterHighLow, x, r.top + 144 * k, cardDim);   // left-aligned, as the city
         int n = 4;
         float x0 = r.left + 240 * k, col = 252 * k / n;
         int shown = textDays ? Math.min(n, wx.days.size()) : Math.min(n, wx.hours.size());
@@ -5178,8 +5178,8 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
                 dayMinText[i] = HomeData.degrees(wx.dayMin.get(i));
             }
             for (int i = 0; !textDays && i < wx.hours.size() && i < 6; i++) {
-                // "12PM", as Apple's Weather: with the space, two neighbours' labels ran into each other.
-                hourText[i] = HomeData.hour(wx.hours.get(i)).replaceAll("(\\d)[\\s\u202F\u00A0]+([AaPp]\\.?[Mm]\\.?)$", "$1$2");
+                // "12PM" and "14", as Apple's Weather: with the space or the ":00", two neighbours' labels ran into each other.
+                hourText[i] = HomeData.hour(wx.hours.get(i)).replaceAll("(\\d)[\\s\u202F\u00A0]+([AaPp]\\.?[Mm]\\.?)$", "$1$2").replaceAll("^(\\d{1,2})[:.]00$", "$1");
                 hourTempText[i] = HomeData.degrees(wx.hourTemp.get(i));
             }
         }
