@@ -114,6 +114,9 @@ final class AmbientView extends View {
         if (on) invalidate();
     }
 
+    /** Faded piece by piece: as one picture it took another full-screen pass on the GPU for every frame of a tab change. */
+    @Override public boolean hasOverlappingRendering() { return false; }
+
     boolean showing() {
         return kind != NONE || lights || greeting != null || tintFor != 0;
     }

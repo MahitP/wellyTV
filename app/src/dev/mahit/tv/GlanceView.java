@@ -148,6 +148,9 @@ final class GlanceView extends View {
         progressPaint.setStrokeCap(Paint.Cap.ROUND);
     }
 
+    /** As the home screen's own layers: without a GPU layer, a fade must not take a full-screen pass (HomeView.Layer). */
+    @Override public boolean hasOverlappingRendering() { return !Ui.LEGACY; }
+
     boolean showing() {
         return !columns[0].cards.isEmpty();
     }
