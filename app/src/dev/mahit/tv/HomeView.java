@@ -5897,7 +5897,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         // The shelf and All Apps (100 to 500 ms of package queries on a TV) only when they can have changed.
         long up = SystemClock.uptimeMillis();
         final boolean apps = appsStale || Prefs.version != appsVersion || Ui.generation != appsGeneration
-                || up - appsAt > APPS_MAX_AGE_MS;
+                || up - appsAt > APPS_MAX_AGE_MS || AppLock.kids(c);   // a child's Dock starts with what they just watched
         if (apps) {
             appsStale = false;
             appsVersion = Prefs.version;

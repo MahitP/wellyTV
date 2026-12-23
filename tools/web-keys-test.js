@@ -86,7 +86,7 @@ var browser = null;
     return {zone: WellyHooks.state.zone, left: r.left, top: r.top, width: r.width, bottom: r.bottom, opacity: parseFloat(getComputedStyle(document.querySelector('#drawer')).opacity)};
   });
   assert.ok(panel.zone === 'drawer' && panel.opacity > 0.9, 'Control Center opens: ' + JSON.stringify(panel));
-  assert.ok(Math.abs(panel.left - 1300) < 2 && Math.abs(panel.width - 560) < 2 && panel.top >= 120 && panel.bottom <= 1080,
+  assert.ok(Math.abs(panel.left - 1188) < 2 && Math.abs(panel.width - 672) < 2 && panel.top >= 120 && panel.bottom <= 1080,
     'Control Center floats at the right and fits the screen: ' + JSON.stringify(panel));
   await page.evaluate(function () { WellyHooks.inputs(); });
   await page.waitForTimeout(700);

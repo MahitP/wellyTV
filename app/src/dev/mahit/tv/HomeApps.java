@@ -257,7 +257,7 @@ final class HomeApps {
      */
     static List<Item> shelf(Context c, boolean extract) {
         List<Item> items = new ArrayList<>();
-        if (AppLock.kids(c) && AppLock.hasCode(c)) items.addAll(Kids.shows(c));   // Kids mode: the shows first, as posters
+        if (AppLock.kids(c) && AppLock.hasCode(c)) items.addAll(Kids.shows(c, extract));   // Kids mode: the shows first, as posters
         PackageManager pm = c.getPackageManager();
         int max = maxShelf(c);
         for (String pkg : shelfPackages(c)) {

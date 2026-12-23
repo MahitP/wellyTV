@@ -63,8 +63,8 @@ final class Kids {
         ProfileManager.prefs(c, p).edit().putBoolean("kidsLittle", on).apply();
     }
 
-    /** The poster items for the current (kids) profile, newest first. Off the UI thread: it may ask TMDB. */
-    static List<HomeApps.Item> shows(Context c) {
+    /** The poster items for the current (kids) profile, newest first. `fetch`: may ask TMDB (off the UI thread only). */
+    static List<HomeApps.Item> shows(Context c, boolean fetch) {
         List<HomeApps.Item> out = new ArrayList<>();
         Set<String> seen = new HashSet<>();
         for (WatchLog.Entry e : WatchLog.list(c)) {
@@ -75,7 +75,7 @@ final class Kids {
             it.title = e.title;
             it.mediaKind = e.kind;
             it.tmdbId = e.tmdbId;
-            Bitmap art = art(c, e.title, "tv".equals(e.kind));
+            Bitmap art = art(c, e.title, "tv".equals(e.kind), fetch);
             if (art != null) it.setTile(art);
             else HomeApps.compose(c, it, true);
             out.add(it);
@@ -91,7 +91,7 @@ final class Kids {
         HomeApps.Item it = HomeApps.app(pkg, app);
         it.key = "offer:" + key;
         it.title = label;
-        Bitmap art = title.isEmpty() ? null : art(c, title, false);
+        Bitmap art = title.isEmpty() ? null : art(c, title, false, true);
         if (art != null) it.setTile(art);
         else HomeApps.compose(c, it, true);
         return it;
@@ -102,13 +102,13 @@ final class Kids {
         return e != null && !e.hidden && e.title != null && !e.title.trim().isEmpty() && e.pkg != null && allowed.contains(e.pkg);
     }
 
-    /** The title's TMDB backdrop, from cache/kids or fetched once (a miss isn't tried again for a day). */
-    private static Bitmap art(Context c, String title, boolean show) {
+    /** The title's TMDB backdrop, from cache/kids or fetched once (`fetch`; a miss, often only a bad connection, is tried again after an hour). */
+    private static Bitmap art(Context c, String title, boolean show, boolean fetch) {
         File dir = new File(c.getCacheDir(), "kids");
         String name = Integer.toHexString(title.toLowerCase(Locale.ROOT).hashCode());
         File f = new File(dir, name + ".jpg"), miss = new File(dir, name + ".none");
         if (f.isFile()) return BitmapFactory.decodeFile(f.getPath());
-        if (miss.isFile() && System.currentTimeMillis() - miss.lastModified() < 24 * 3600_000L) return null;
+        if (!fetch || miss.isFile() && System.currentTimeMillis() - miss.lastModified() < 3600_000L) return null;
         //noinspection ResultOfMethodCallIgnored
         dir.mkdirs();
         Bitmap b = Recs.titleBackdrop(title, show, 520, 312);
