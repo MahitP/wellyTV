@@ -1626,7 +1626,7 @@ final class WellyView extends View implements Choreographer.FrameCallback {
         }
         float a = age < 0.2f ? age / 0.2f : age > 3f ? (3.4f - age) / 0.4f : 1;
         user.setColor(Ui.alpha(WHITE, 0.8f * a));
-        Rtl.text(c, note, colLeft, (PILLS_TOP - 26) * k, user);
+        Rtl.text(c, note, colLeft, (PILLS_TOP - 12) * k, user);
         user.setColor(Ui.alpha(WHITE, 0.6f));
     }
 

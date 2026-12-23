@@ -102,6 +102,20 @@ public class InsightTest {
         for (JSONObject ev : WellyTools.nearestFirst(board, WellyLine.time("2026-12-27T19:00Z"))) order.append(ev.optString("date").substring(8, 13)).append(' ');
         ok(order.toString().equals("27T18 27T21 27T14 29T01 24T18 "), "the order: " + order);
         ok(WellyTools.nearestFirst(null, 0).isEmpty(), "no games");
+        // When a game starts, in the TV's own time: only when ESPN knows it.
+        String when = "{\"date\":\"2026-12-26T01:15Z\",\"status\":{\"type\":{\"name\":\"STATUS_SCHEDULED\",\"state\":\"pre\"}},\"competitions\":[{\"timeValid\":true}]}";
+        long kick = WellyLine.time("2026-12-26T01:15Z");
+        ok(WellyLine.kickoff(new JSONObject(when)) == kick, "a game to come");
+        ok(WellyLine.kickoff(new JSONObject(when.replace("true", "false"))) == 0, "the time isn't set yet");
+        ok(WellyLine.kickoff(new JSONObject(when.replace("SCHEDULED", "DELAYED"))) == 0, "delayed: ESPN's words");
+        ok(WellyLine.kickoff(new JSONObject("{}")) == 0, "nothing known");
+        ok(WellyLine.kickoff(new JSONObject("{\"date\":\"2026-12-26T01:15Z\",\"competitions\":[{\"status\":{\"type\":{\"name\":\"STATUS_SCHEDULED\"}}}]}")) == kick, "a team's schedule");
+        java.util.TimeZone east = java.util.TimeZone.getTimeZone("America/New_York"), paris = java.util.TimeZone.getTimeZone("Europe/Paris");
+        ok(WellyLine.daysAhead(kick, WellyLine.time("2026-12-25T06:00Z"), east) == 0 && WellyLine.daysAhead(kick, WellyLine.time("2026-12-25T06:00Z"), paris) == 1, "tonight there, tomorrow here");
+        ok(WellyLine.daysAhead(kick, WellyLine.time("2026-12-25T04:59Z"), east) == 1, "a minute before midnight");
+        ok(WellyLine.daysAhead(WellyLine.time("2027-01-02T01:00Z"), kick, east) == 7, "over New Year");
+        ok(WellyLine.daysAhead(WellyLine.time("2027-03-14T23:00Z"), WellyLine.time("2027-03-14T05:30Z"), east) == 0
+                && WellyLine.daysAhead(WellyLine.time("2027-03-15T04:30Z"), WellyLine.time("2027-03-14T05:30Z"), east) == 1, "the day the clocks change");
         // Wikipedia: the edition for the TV's language, and what Welly says without an AI.
         ok(WellyTools.wikiLanguage("zh-TW").equals("zh") && WellyTools.wikiLanguage("pt").equals("pt") && WellyTools.wikiLanguage("").equals("en"), "wiki editions");
         ok(WellyTools.firstSentences("Tom Hanks is an actor. He was born in 1956. He won two Oscars.", 2).equals("Tom Hanks is an actor. He was born in 1956."), "two sentences");

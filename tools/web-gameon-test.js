@@ -30,6 +30,17 @@ is(f(geo(tv('NFL Net')), 'pre') + ', ' + f(geo(tv('NHL Net')), 'pre') + ', ' + f
 is(f({}, 'pre') + f(geo(), 'pre') + f(null, 'pre'), '', 'nothing announced');
 is(load(false)(geo(tv('CBS')), 'pre'), '', 'outside the US');
 
+// When a game starts, in the TV's own time.
+process.env.TZ = 'America/New_York';
+var gt = src.indexOf('function gameTime('), tb = {formatDate: function (k) { return k === 'format|EEE' ? 'Fri' : k === 'format|h:mm a' ? '8:15 PM' : '?'; }, I18N: {locale: function () { return 'en-US'; }}, Date: Date};
+if (gt < 0) throw new Error('web/data.js has no gameTime');
+vm.runInNewContext(src.slice(gt, src.indexOf('\n}\n', gt) + 3) + 'this.f = gameTime;', tb);
+function sched(name, valid) { return {date: '2026-12-26T01:15Z', status: {type: {name: name, shortDetail: 'ESPN'}}, competitions: [{timeValid: valid}]}; }
+is(tb.f(sched('STATUS_SCHEDULED', true), Date.parse('2026-12-25T06:00Z')), '8:15 PM', 'tonight');
+is(tb.f(sched('STATUS_SCHEDULED', true), Date.parse('2026-12-25T04:59Z')), 'Fri 8:15 PM', 'tomorrow');
+is(tb.f(sched('STATUS_SCHEDULED', true), Date.parse('2026-12-01T04:59Z')), 'Dec 25 8:15 PM', 'weeks away');
+is(tb.f(sched('STATUS_SCHEDULED', false), 0) + tb.f(sched('STATUS_DELAYED', true), 0) + tb.f({}, 0), '', 'not known: ESPN says it');
+
 // Welly's cards: playing first, then the nearest to now, as WellyTools.nearestFirst.
 var w = fs.readFileSync(path.join(__dirname, '..', 'web', 'welly.js'), 'utf8'), from = w.indexOf('  function nearestFirst(');
 if (from < 0) throw new Error('web/welly.js has no nearestFirst');
@@ -44,7 +55,7 @@ function game(date, state, home, away, channel) {
     competitors: [{homeAway: 'home', team: {abbreviation: home}, score: '0'}, {homeAway: 'away', team: {abbreviation: away}, score: '0'}]}]};
 }
 var soon = new Date(Date.now() + 3600000).toISOString(), old = new Date(Date.now() - 9e8).toISOString(), cards = [];
-var all = {LEAGUES: {nfl: 'football/nfl'}, gameChannel: f, get: function (url, done) { done({events: [game(old, 'post', 'NYG', 'DAL', 'Fox'), game(soon, 'pre', 'BUF', 'KC', 'CBS')]}); }};
+var all = {gameTime: function () { return ''; }, LEAGUES: {nfl: 'football/nfl'}, gameChannel: f, get: function (url, done) { done({events: [game(old, 'post', 'NYG', 'DAL', 'Fox'), game(soon, 'pre', 'BUF', 'KC', 'CBS')]}); }};
 vm.runInNewContext(w.slice(from, w.indexOf('\n  }\n', w.indexOf('  function scores(league', from)) + 5) + 'this.f = scores;', all);
 all.f('nfl', cards, function () {});
 is(cards.map(function (c) { return c.away + '@' + c.home + ' ' + c.channel; }).join(', '), 'KC@BUF CBS, DAL@NYG ', 'the cards');

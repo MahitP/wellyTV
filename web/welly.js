@@ -1126,7 +1126,7 @@
         if (!c || !c.competitors || c.competitors.length < 2) continue;
         var h = c.competitors[0].homeAway === 'home' ? c.competitors[0] : c.competitors[1], a = h === c.competitors[0] ? c.competitors[1] : c.competitors[0];
         var g = {type: 'score', league: league.toUpperCase(), home: h.team.abbreviation, away: a.team.abbreviation,
-          homeScore: parseInt(h.score, 10) || 0, awayScore: parseInt(a.score, 10) || 0, status: (c.status || events[i].status).type.shortDetail,
+          homeScore: parseInt(h.score, 10) || 0, awayScore: parseInt(a.score, 10) || 0, status: gameTime(events[i], Date.now()) || (c.status || events[i].status).type.shortDetail,
           channel: gameChannel(c, (c.status || events[i].status).type.state)};
         games.push(g);
         if (list.length < 4) list.push(g);

@@ -72,6 +72,17 @@ function gameChannel(c, state) {
   return other;
 }
 
+/** When a game starts where the TV is ("8:15 PM", "Fri 8:15 PM"), or '' when it isn't set: WellyLine.kickoff's rules. */
+function gameTime(e, now) {
+  var type = (e.status && e.status.type) || {}, c = (e.competitions && e.competitions[0]) || {}, at = Date.parse(e.date) || 0;
+  if (!at || type.name !== 'STATUS_SCHEDULED' || c.timeValid === false) return '';
+  var a = new Date(at), b = new Date(now), time = formatDate('format|h:mm a', at);
+  var days = Math.round((Date.UTC(a.getFullYear(), a.getMonth(), a.getDate()) - Date.UTC(b.getFullYear(), b.getMonth(), b.getDate())) / 86400000);
+  if (!days) return time;
+  if (days > 0 && days < 7) return formatDate('format|EEE', at) + ' ' + time;
+  return a.toLocaleDateString(I18N.locale(), {month: 'short', day: 'numeric'}) + ' ' + time;
+}
+
 /** `ms` within a day, whichever side of zero. */
 function floorDay(ms) { return ((ms % 86400000) + 86400000) % 86400000; }
 
@@ -368,7 +379,7 @@ var Data = (function () {
           if (team.homeAway === 'home') { g.home = name; g.homeScore = team.score; } else { g.away = name; g.awayScore = team.score; }
         }
         g.state = type.state === 'in' ? 1 : type.state === 'post' ? 2 : 0;
-        g.detail = type.shortDetail || '';
+        g.detail = gameTime(e, Date.now()) || type.shortDetail || '';
         g.channel = gameChannel(c, type.state);
         g.start = Date.parse(e.date) || 0;
         if (g.home && g.away) out.push(g);

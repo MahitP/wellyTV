@@ -636,6 +636,13 @@ final class Ui {
         return once(h24() ? "time24" : "time", at, () -> clockPattern("format|h:mm a", "Hm", "hmma").format(at));
     }
 
+    /** When something starts: "8:15 PM" today, "Fri 8:15 PM" this week, "Jan 3 8:15 PM" later. */
+    static String dayTime(long at) {
+        int days = WellyLine.daysAhead(at, System.currentTimeMillis(), java.util.TimeZone.getDefault());
+        if (days == 0) return time(at);
+        return (days > 0 && days < 7 ? datePattern("format|EEE") : timePattern("MMMd")).format(at) + " " + time(at);
+    }
+
     /** An hourly forecast label ("8 PM", "20h"), following the clock's 12/24-hour choice. */
     static String hour(long at) {
         return once(h24() ? "hour24" : "hour", at, () -> clockPattern("format|h a", "Hm", "ha").format(at));

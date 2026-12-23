@@ -220,7 +220,7 @@ final class HomeData {
         String away, home, awayScore, homeScore, detail;
         /** Where it's on (GameOn), while it's playing or to come; else empty. */
         String channel = "";
-        long start;
+        long start, kickoff;   // kickoff: 0 unless it's simply to come and the hour is set
         /** 0 not started, 1 playing, 2 over. */
         int state;
     }
@@ -648,6 +648,7 @@ final class HomeData {
             String state = type.optString("state");
             g.state = "in".equals(state) ? 1 : "post".equals(state) ? 2 : 0;
             g.detail = type.optString("shortDetail");
+            g.kickoff = WellyLine.kickoff(e);
             GameOn on = g.state == 2 ? null : GameOn.of(c, has);
             if (on != null) g.channel = on.channel;
             try {

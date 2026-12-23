@@ -1347,6 +1347,8 @@ final class WellyTools {
         c.type = WellyCards.SCORE;
         c.league = league;
         c.status = type == null ? "" : type.optString("shortDetail");
+        long kickoff = WellyLine.kickoff(e);
+        if (kickoff > 0) c.status = Ui.dayTime(kickoff);
         c.live = "in".equals(state);
         if (!"post".equals(state)) c.where = GameOn.of(comp, HomeApps.gameApps(context));
         JSONArray teams = comp.optJSONArray("competitors");

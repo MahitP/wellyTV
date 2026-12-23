@@ -391,7 +391,7 @@ var Glance = (function () {
       for (i = 0; i < Math.min(4, games.length); i++) {
         var g = games[i];
         lines += '<div class="g-score">' + esc(g.state === 0 ? g.away + '  @  ' + g.home : g.away + '  ' + g.awayScore + ' – ' + g.homeScore + '  ' + g.home) + '</div>'
-          + '<div class="g-line' + (g.state === 1 ? ' g-live' : '') + '">' + esc((g.state === 0 && g.start ? Data.time(g.start) : g.detail) + (g.channel ? '  ·  ' + g.channel : '')) + '</div>';
+          + '<div class="g-line' + (g.state === 1 ? ' g-live' : '') + '">' + esc(g.detail + (g.channel ? '  ·  ' + g.channel : '')) + '</div>';
       }
       l.push(card(LEAGUE_NAMES[league], lines));
     }
