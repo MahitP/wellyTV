@@ -72,10 +72,11 @@ final class Doorbell {
             }
             if (camera.isEmpty()) return;
             Context app = service.getApplicationContext();
-            int w = Math.round(Card.PIC_W * card.k);
+            final Card shown = card;   // the service can stop, and the card go, while the picture loads
+            int w = Math.round(Card.PIC_W * shown.k);
             new Thread(() -> {
                 Bitmap b = decode(HomeAssistant.snapshot(app, camera), w);
-                if (b != null) card.post(() -> { if (n == ring && card != null) card.picture(b); });
+                if (b != null) shown.post(() -> { if (n == ring && card == shown) shown.picture(b); });
             }, "doorbell").start();
         }
 

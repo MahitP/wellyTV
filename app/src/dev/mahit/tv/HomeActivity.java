@@ -54,7 +54,9 @@ public class HomeActivity extends Activity {
         // Fire TV: HomeActivity's resumeWhilePausing leaves window focus on Amazon's paused launcher there, so every
         // launch goes to FireHomeActivity, the Fire TV home.
         if (HomeMode.AMAZON && !(this instanceof FireHomeActivity)) {
-            startActivity(new Intent(this, FireHomeActivity.class));
+            Intent go = new Intent(this, FireHomeActivity.class);
+            if (savedInstanceState == null && getIntent().getExtras() != null) go.putExtras(getIntent());   // Time's Up, the lock: what it was opened for
+            startActivity(go);
             finish();
             return;
         }
@@ -85,6 +87,7 @@ public class HomeActivity extends Activity {
                 t.setBackgroundColor(dark ? 0xFF1C2638 : 0xFFDCE6EF);   // the Horizon's mid-sky
             }
             setContentView(t);
+            t.postDelayed(afterCrash, 30_000);
             return;
         }
         Ui.init(this);
@@ -111,13 +114,8 @@ public class HomeActivity extends Activity {
         root.addView(home, new FrameLayout.LayoutParams(-1, -1));
         setContentView(Rtl.mirror(root));
         getWindow().setBackgroundDrawable(null);
-        if (getIntent().getBooleanExtra(EXTRA_ALL_APPS, false)) home.showAllApps();
-        if (getIntent().getBooleanExtra(EXTRA_WELLY, false)) home.listenWelly();
-        if (getIntent().getBooleanExtra(EXTRA_WELLY_TAB, false)) home.showWelly();
-        if (getIntent().getBooleanExtra(EXTRA_TIMES_UP, false)) home.timesUp();
-        if (getIntent().hasExtra(EXTRA_UNLOCK)) home.askUnlock(getIntent().getStringExtra(EXTRA_UNLOCK), getIntent().getStringExtra(EXTRA_UNLOCK_URI));
-        if (getIntent().getBooleanExtra(EXTRA_RECENTS, false)) home.showRecents();
-        if (getIntent().getBooleanExtra(EXTRA_PLAY_HERE, false)) home.playHere();
+        // Only what this start was asked for: made again (a setting changed, Android closed it), the old request is over.
+        if (savedInstanceState == null) asked(getIntent());
         // At power-on "Live TV" (#346): the first time the home screen comes up after a full start, in Welly mode.
         if (HomeMode.noteHomeShown(this) && SystemClock.elapsedRealtime() < 240_000 && "live".equals(Prefs.powerOn())) {
             org.json.JSONObject s = HomeMode.state(this);
@@ -217,6 +215,39 @@ public class HomeActivity extends Activity {
         super.onPause();
     }
 
+    /** What the home screen was opened for (the EXTRA_* above). False: only Home. */
+    private boolean asked(Intent intent) {
+        if (intent.getBooleanExtra(EXTRA_ALL_APPS, false)) home.showAllApps();
+        else if (intent.getBooleanExtra(EXTRA_WELLY, false)) home.listenWelly();
+        else if (intent.getBooleanExtra(EXTRA_WELLY_TAB, false)) home.showWelly();
+        else if (intent.getBooleanExtra(EXTRA_TIMES_UP, false)) home.timesUp();
+        else if (intent.hasExtra(EXTRA_UNLOCK)) home.askUnlock(intent.getStringExtra(EXTRA_UNLOCK), intent.getStringExtra(EXTRA_UNLOCK_URI));
+        else if (intent.getBooleanExtra(EXTRA_LOCK, false)) home.post(home::showLock);
+        else if (intent.getBooleanExtra(EXTRA_PLAY_HERE, false)) home.playHere();
+        else if (intent.getBooleanExtra(EXTRA_RECENTS, false)) {
+            lastHome = 0;
+            home.showRecents();
+        } else return false;
+        return true;
+    }
+
+    /**
+     * The crash notice is up and the TV's own home screen hasn't come back (its ADB doesn't answer, say): asked again,
+     * and once the 5 minutes are over ours is tried again. Never a notice for good.
+     */
+    private final Runnable afterCrash = new Runnable() {
+        @Override public void run() {
+            if (home != null || isFinishing()) return;
+            if (!Watchdog.crashedTooOften(HomeActivity.this)) {
+                recreate();
+                return;
+            }
+            HomeMode.requestRevertHome(HomeActivity.this);
+            getWindow().getDecorView().removeCallbacks(this);
+            getWindow().getDecorView().postDelayed(this, 30_000);
+        }
+    };
+
     /**
      * Home button pressed on the home screen: back to the entry state (focus on the first app, sheet closed). Pressed
      * twice within DOUBLE_HOME_MS: Recent Apps.
@@ -224,40 +255,11 @@ public class HomeActivity extends Activity {
     @Override protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
         AccessorySheet.close();
-        if (home == null) return;
-        if (intent.getBooleanExtra(EXTRA_ALL_APPS, false)) {
-            home.showAllApps();
+        if (home == null) {
+            afterCrash.run();
             return;
         }
-        if (intent.getBooleanExtra(EXTRA_WELLY, false)) {
-            home.listenWelly();
-            return;
-        }
-        if (intent.getBooleanExtra(EXTRA_WELLY_TAB, false)) {
-            home.showWelly();
-            return;
-        }
-        if (intent.getBooleanExtra(EXTRA_TIMES_UP, false)) {
-            home.timesUp();
-            return;
-        }
-        if (intent.hasExtra(EXTRA_UNLOCK)) {
-            home.askUnlock(intent.getStringExtra(EXTRA_UNLOCK), intent.getStringExtra(EXTRA_UNLOCK_URI));
-            return;
-        }
-        if (intent.getBooleanExtra(EXTRA_LOCK, false)) {
-            home.showLock();
-            return;
-        }
-        if (intent.getBooleanExtra(EXTRA_PLAY_HERE, false)) {
-            home.playHere();
-            return;
-        }
-        if (intent.getBooleanExtra(EXTRA_RECENTS, false)) {
-            lastHome = 0;
-            home.showRecents();
-            return;
-        }
+        if (asked(intent)) return;
         long now = SystemClock.uptimeMillis();
         boolean twice = lastHome != 0 && now - lastHome < DOUBLE_HOME_MS;
         lastHome = twice ? 0 : now;

@@ -536,8 +536,8 @@ final class McpTools implements Mcp.Host {
         }
         if (!before.isEmpty()) {
             synchronized (undo) {
-                Deque<List<String[]>> mine = undo.get(who.computer + "\n" + who.person);
-                if (mine == null) undo.put(who.computer + "\n" + who.person, mine = new ArrayDeque<>());
+                Deque<List<String[]>> mine = undo.get(undoKey(who));
+                if (mine == null) undo.put(undoKey(who), mine = new ArrayDeque<>());
                 mine.addLast(before);
                 while (mine.size() > UNDO_MAX) mine.removeFirst();
             }
@@ -546,7 +546,7 @@ final class McpTools implements Mcp.Host {
                 String what = entries.size() == 1 ? SettingsActivity.SettingsView.Catalog.rowName(context, entries.get(0).row)
                         : Ui.plural("plural|one:{n} setting|other:{n} settings", entries.size());
                 String said = Ui.trf("{who} changed {what}.", "who", Ui.tr("Claude"), "what", what);
-                String mine = who.computer + "\n" + who.person;
+                String mine = undoKey(who);
                 // after refreshIfFront's recreate; OK on the TV within a few seconds puts this batch back (plan §6.2)
                 main.postDelayed(() -> HomeActivity.undoIfFront(said, () -> putBack(mine, before)), 400);
             }
@@ -591,7 +591,7 @@ final class McpTools implements Mcp.Host {
     private JSONObject undo(Mcp.Caller who) throws JSONException {
         List<String[]> last;
         synchronized (undo) {
-            Deque<List<String[]>> mine = undo.get(who.computer + "\n" + who.person);
+            Deque<List<String[]>> mine = undo.get(undoKey(who));
             last = mine == null ? null : mine.pollLast();
         }
         if (last == null) return Mcp.failure("Nothing to undo: this computer hasn't changed a setting since the TV's home screen started.");
@@ -649,6 +649,11 @@ final class McpTools implements Mcp.Host {
         return welly("launch_app", new JSONObject().put("name", what));
     }
 
+    /** Each computer, person and TV profile has its own Undo: after a switch, one's changes never land in another's settings. */
+    private String undoKey(Mcp.Caller who) {
+        return who.computer + "\n" + who.person + "\n" + ProfileManager.current(context).id;
+    }
+
     private JSONObject openScreen(String screen) throws JSONException {
         Intent i;
         switch (screen) {
@@ -662,7 +667,7 @@ final class McpTools implements Mcp.Host {
                 if (screen.equals("recents")) i.putExtra(HomeActivity.EXTRA_RECENTS, true);
                 if (screen.equals("welly")) i.putExtra(HomeActivity.EXTRA_WELLY_TAB, true);   // never the microphone
         }
-        if (screen.equals("settings") && AppLock.kids(context)) return Mcp.failure("A Kids profile is on: Settings takes the manager's passcode on the TV.");
+        if ((screen.equals("settings") || screen.equals("quick_panel")) && AppLock.kids(context)) return Mcp.failure("A Kids profile is on: Settings takes the manager's passcode on the TV.");
         if (screen.equals("settings") && ProfileManager.locked(context)) return Mcp.failure(LOCKED);
         Intent go = i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         String failed = onMain(() -> {

@@ -95,12 +95,11 @@ final class Inbox {
         List<Note> all = read(c);
         StringBuilder s = new StringBuilder();
         java.text.DateFormat day = android.text.format.DateFormat.getMediumDateFormat(c), time = android.text.format.DateFormat.getTimeFormat(c);
-        long today = System.currentTimeMillis() / 86_400_000L;
         for (int i = all.size() - 1; i >= 0 && all.size() - i <= SHOWN; i--) {
             Note n = all.get(i);
             java.util.Date d = new java.util.Date(n.at);
             if (s.length() > 0) s.append('\n');
-            s.append(n.at / 86_400_000L == today ? time.format(d) : day.format(d)).append(" · ").append(n.text);
+            s.append(android.text.format.DateUtils.isToday(n.at) ? time.format(d) : day.format(d)).append(" · ").append(n.text);
         }
         return s.toString();
     }

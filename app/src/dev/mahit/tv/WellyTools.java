@@ -305,6 +305,7 @@ final class WellyTools {
      */
     Result runFor(ProfileManager.Profile who, String name, JSONObject a, boolean sure) throws JSONException {
         if (!ProfileManager.current(context).id.equals(who.id)) return error("another profile is in use now: stop");
+        if (ProfileManager.locked(context)) return error("nobody has chosen their profile on this TV yet: they do that first");
         Map<String, String> asked = flat(a);
         asked.remove("own_room");   // only this code says which room is theirs
         if (name.equals("lights")) {

@@ -795,6 +795,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
             updatePicks();      // three new ones every hour
             updateSleep();
             updateReminder(false);
+            followWallpaper(false);
             handler.postDelayed(this, 15_000);
         }
     };
@@ -1031,6 +1032,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         checkOffer();
         updatePalette();
         updatePicks();
+        followWallpaper(true);
         updateSleep();      // a timer just set in Settings shows at once, not at the next tick
         Reminders.onChange = () -> handler.post(() -> updateReminder(true));   // Welly just set or cancelled one
         updateReminder(true);
@@ -2537,6 +2539,14 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         handler.postDelayed(aerialTick, untilMinute());
     }
 
+    /** Live Aerial's video stops with the home screen, and Bing's photo is the day's: drawn again on coming back, or on a new day. */
+    private void followWallpaper(boolean back) {
+        if (backgroundMode != BACKGROUND_PROFILE) return;
+        String choice = Prefs.wallpaper();
+        if ("live:bing".equals(choice) ? !BingDaily.today(getContext()).getAbsolutePath().equals(officialStillLoaded)
+                : back && "live:aerial".equals(choice)) updateBackground();
+    }
+
     private int livePart = -1;
     /** Once a minute while the Live Aerial shows: a new part of the day brings its own video and grade. */
     private final Runnable aerialTick = () -> {
@@ -2551,7 +2561,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         if (url.equals(officialStillLoaded)) return wallpaper;
         File cached = aerialCache.get(url);
         if (cached != null) loadOfficialStill(cached, url);
-        else aerialCache.fetch(url, file -> { if (file != null) loadOfficialStill(file, url); else handler.post(() -> failOfficialStill(url)); });
+        else aerialCache.fetch(url, file -> handler.post(() -> { if (file != null) loadOfficialStill(file, url); else failOfficialStill(url); }));
         return wallpaper;
     }
 
@@ -2580,8 +2590,11 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
             final Backdrop ready = built;
             handler.post(() -> {
                 wallpaperLoading = false;
-                if (ready == null) { failOfficialStill(url); return; }
-                if (!url.equals(officialStill)) return;
+                if (ready == null && url.equals(officialStill)) { failOfficialStill(url); return; }
+                if (!url.equals(officialStill)) {   // another was asked for meanwhile, and waited for this one
+                    if (running) updateBackground();
+                    return;
+                }
                 wallpaper = ready;
                 officialStillLoaded = url;
                 if (running) updateBackground();
@@ -3235,7 +3248,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
      * The dot comes when the first starts and goes with the last; one that stops under the focus hands it to the next.
      */
     private void updateIsland() {
-        long now = SystemClock.uptimeMillis();
+        long now = SystemClock.uptimeMillis(), clock = System.currentTimeMillis();   // clock: what ClaudeLink keeps its times in
         boolean has = playing.hasMedia(), playingNow = has && playing.mediaPlaying;
         if (islandWasPlaying && !playingNow && has) {
             islandPausedUntil = now + ISLAND_PAUSE_MS;
@@ -3261,7 +3274,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         // Claude on a paired computer: the last thing it did, for a minute after (ClaudeLink.ACTIVE_MS), or Paused.
         Live claude = lives[LIVE_CLAUDE];
         ClaudeLink link = ClaudeLink.at(getContext().getFilesDir());
-        boolean claudePaused = link.pausedUntil() > now;
+        boolean claudePaused = link.pausedUntil() > clock;
         claude.title = Ui.tr("Claude");
         claude.sub = claudePaused ? Ui.tr("Paused") : link.lastWhat == null || link.lastWhat.isEmpty() ? link.lastComputer : link.lastWhat;
         boolean was = anyLive();
@@ -3271,10 +3284,10 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         sleep.on = !sleepText.isEmpty();
         remind.on = !remindTitle.isEmpty();
         net.on = offline;
-        claude.on = link.active(now);
+        claude.on = link.active(clock);
         if (claude.on) {
             handler.removeCallbacks(islandCheck);
-            handler.postDelayed(islandCheck, (claudePaused ? link.pausedUntil() - now : link.lastCallAt + ClaudeLink.ACTIVE_MS - now) + 50);
+            handler.postDelayed(islandCheck, (claudePaused ? link.pausedUntil() : link.lastCallAt + ClaudeLink.ACTIVE_MS) - clock + 50);
         }
         boolean any = anyLive();
         islandShown.target = any ? 1 : 0;
@@ -3432,9 +3445,8 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
             updateIsland();
         } else if (islandAt == LIVE_NET) {
             click.open();   // offline: the TV's Wi-Fi page
-            HomeMode.holdHome(activity, 6_000);
-            try {
-                activity.startActivity(new Intent(android.provider.Settings.ACTION_WIFI_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+            try {   // as Control Center's: in Kids mode it takes the passcode
+                HomeApps.open(activity, HomeApps.action(HomeApps.WIFI, "wifi", Ui.tr("Wi-Fi"), "wifi"), null);
             } catch (RuntimeException e) {
                 showToast(Ui.tr("This TV has no Wi-Fi page."));
             }
@@ -5354,9 +5366,12 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         java.util.Set<String> known = new java.util.HashSet<>(layout.grid);
         List<HomeApps.Item> fresh = new ArrayList<>();
         boolean changed = false;
+        java.util.Set<String> inFolders = new java.util.HashSet<>();   // a folder's last app comes out of it: not a new one
+        for (HomeApps.Item f : others) if (f.children != null) for (HomeApps.Item it : f.children) inFolders.add(it.key);
         for (HomeApps.Item it : list) {
             if (known.contains(it.key)) continue;
             changed = true;
+            if (inFolders.contains(it.key)) continue;
             if (it.kind == HomeApps.APP) fresh.add(it);
         }
         if (!changed) return;
@@ -9219,13 +9234,20 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
     /** The Welly tab, without listening. */
     void showWelly() {
         post(() -> {
+            if (nobody()) return;
             wake();
             peek.dismiss();
             toWelly();
         });
     }
 
+    /** "Who's Watching?" or the intro covers the screen: Welly waits until someone is in, or it would act as whoever was last. */
+    private boolean nobody() {
+        return lock.showing() || intro.showing() || ProfileManager.locked(getContext());
+    }
+
     private void voice() {
+        if (nobody()) return;
         wake();
         // Peek-A-Boo Welly (docs/notes/TODO.md Phase 4): on the TV or Home tab with nothing open, Welly peeks up from the bottom
         // edge, listens and answers there, and the tab stays. Where the peek can't listen, the Welly tab does.

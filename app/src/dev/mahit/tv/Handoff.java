@@ -516,7 +516,7 @@ final class Handoff {
             }
             try {
                 a = answer(c, route, new String(body, StandardCharsets.UTF_8), s.getInetAddress().getHostAddress(), s.getLocalAddress().getHostAddress());
-            } catch (Exception e) {
+            } catch (Exception | StackOverflowError e) {   // the last: JSON nested thousands deep
                 AppLog.w("handoff " + route + ": " + e.getClass().getSimpleName());
                 a = Answer.error(500, "failed");
             }
