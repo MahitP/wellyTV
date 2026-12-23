@@ -24,7 +24,7 @@ final class WellySay {
             if (named && o.optString("error").startsWith("no ")) return Ui.trf("I can’t find {name} on this TV.", "name", a.optString("name"));
             String why = o.optString("error");
             if (why.startsWith("YouTube isn't")) return Ui.trf("I can’t find {name} on this TV.", "name", "YouTube");
-            return Ui.tr("That didn’t work.");
+            return WellyTools.unreachable(why) ? Ui.tr("I can’t reach my brain right now. Check the TV’s internet and try again.") : Ui.tr("That didn’t work.");
         }
         switch (tool) {
             case "launch_app":

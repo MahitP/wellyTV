@@ -103,7 +103,7 @@ final class Recs {
     interface WatchResolver { void onWatch(long generation, Pick pick); }
 
     // TMDB's own mirror of api.themoviedb.org, on the images' domain: some ISPs block the other name (Jio, #327)
-    private static final String API = "https://api.tmdb.org/3";
+    static final String API = "https://api.tmdb.org/3";
     /** Trakt's most titles in the list; the Top Shelf shows what wanted() picks of them. */
     static final int MAX_CARDS = 6;
 

@@ -58,7 +58,7 @@ final class WellyTools {
         }
     }
 
-    private static final String TMDB = "https://api.themoviedb.org/3";
+    private static final String TMDB = Recs.API;
     private static final String BACKDROPS = "https://image.tmdb.org/t/p/w780";
     private static final int TIMEOUT = 6000;
 
@@ -2822,6 +2822,12 @@ final class WellyTools {
         int n;
         while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
         return out.toByteArray();
+    }
+
+    /** A failed request's message means the service couldn't be reached, not that it said no. Pure, for tests. */
+    static boolean unreachable(String error) {
+        String m = error.toLowerCase(Locale.ROOT);
+        return m.matches("(?s).*(unable to resolve host|unreachable|failed to connect|connection (reset|abort)|timeout|timed out|http 5\\d\\d).*");
     }
 
     /** A backdrop for a card (w780 is plenty for a 400 px card), or null. */
