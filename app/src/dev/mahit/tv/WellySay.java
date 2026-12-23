@@ -22,6 +22,8 @@ final class WellySay {
         if (r.failed) {
             boolean named = tool.equals("launch_app") || tool.equals("close_app") || tool.equals("input");
             if (named && o.optString("error").startsWith("no ")) return Ui.trf("I can’t find {name} on this TV.", "name", a.optString("name"));
+            String why = o.optString("error");
+            if (why.startsWith("YouTube isn't")) return Ui.trf("I can’t find {name} on this TV.", "name", "YouTube");
             return Ui.tr("That didn’t work.");
         }
         switch (tool) {

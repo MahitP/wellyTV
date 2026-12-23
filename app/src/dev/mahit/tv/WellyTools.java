@@ -992,13 +992,10 @@ final class WellyTools {
         if (title.isEmpty()) return error("nothing is playing and nothing was watched lately; ask which title");
         if (id <= 0 || !("movie".equals(kind) || "tv".equals(kind))) {
             JSONArray found = tmdb("/search/multi?query=" + enc(title) + "&include_adult=false&language=" + tmdbLanguage()).optJSONArray("results");
-            id = 0;
-            for (int i = 0; found != null && i < found.length() && id == 0; i++) {
-                JSONObject o = found.getJSONObject(i);
-                kind = o.optString("media_type");
-                if ("movie".equals(kind) || "tv".equals(kind)) id = o.optInt("id");
-            }
-            if (id == 0) return error("TMDB doesn't know \"" + title + "\"");
+            JSONObject o = best(found, "", title);
+            if (o == null) return error("TMDB doesn't know \"" + title + "\"");
+            id = o.optInt("id");
+            kind = o.optString("media_type");
         }
         boolean tv = "tv".equals(kind);
         JSONObject t = tmdb("/" + kind + "/" + id + "?append_to_response=" + (tv ? "aggregate_credits" : "credits") + "&language=" + tmdbLanguage());
@@ -1075,8 +1072,9 @@ final class WellyTools {
         long id = logged != null && logged.title.equalsIgnoreCase(show) ? logged.tmdbId : 0;
         if (id <= 0) {
             JSONArray found = tmdb("/search/tv?query=" + enc(show) + "&language=" + tmdbLanguage()).optJSONArray("results");
-            if (found == null || found.length() == 0) return error("TMDB doesn't know the show \"" + show + "\"");
-            id = found.getJSONObject(0).optInt("id");
+            JSONObject o = best(found, "tv", show);
+            if (o == null) return error("TMDB doesn't know the show \"" + show + "\"");
+            id = o.optInt("id");
         }
         Recs.Pick pick = pick(tmdb("/tv/" + id + "?language=" + tmdbLanguage()), "tv");
         findApp(pick);
@@ -1442,12 +1440,21 @@ final class WellyTools {
         }
         String in = "movie".equals(kind) || "tv".equals(kind) ? kind : wants.isEmpty() ? "multi" : wants;
         JSONArray found = tmdb("/search/" + in + "?query=" + enc(title.trim()) + "&include_adult=false&language=" + tmdbLanguage()).optJSONArray("results");
+        JSONObject o = best(found, in, title);
+        return o == null ? null : pick(o, o.optString("media_type", in));
+    }
+
+    /** The film or show they named: the first with exactly that title ("Heat" isn't "WWE Heat"), else TMDB's first. Pure, for tests. */
+    static JSONObject best(JSONArray found, String in, String said) throws JSONException {
+        JSONObject first = null;
         for (int i = 0; found != null && i < found.length(); i++) {
             JSONObject o = found.getJSONObject(i);
             String k = o.optString("media_type", in);
-            if ("movie".equals(k) || "tv".equals(k)) return pick(o, k);
+            if (!"movie".equals(k) && !"tv".equals(k)) continue;
+            if (plain(o.optString("movie".equals(k) ? "title" : "name")).equals(plain(said))) return o;
+            if (first == null) first = o;
         }
-        return null;
+        return first;
     }
 
     /** The newest title in their Continue Watching that TMDB knows, of this kind ("" any), or null. */

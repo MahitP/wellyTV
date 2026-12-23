@@ -30,6 +30,10 @@ public class InsightTest {
         ok(WellyTools.named("Dune", "dune") && WellyTools.named("The Office", "the office") && WellyTools.named("Office", "The Office")
                 && WellyTools.named("Avatar: The Last Airbender", "avatar") && !WellyTools.named("Harry Potter and the Goblet of Fire", "harry potter")
                 && !WellyTools.named("A Ghost Story", "a ghost") && !WellyTools.named("Dune", "?"), "the title they named");
+        // "Heat" is the film, though TMDB lists WWE Heat first; people never count; nothing named so: the first.
+        JSONArray heat = new JSONArray("[{\"media_type\":\"person\",\"id\":1,\"name\":\"Heat\"},{\"media_type\":\"tv\",\"id\":2,\"name\":\"WWE Heat\"},{\"media_type\":\"movie\",\"id\":949,\"title\":\"Heat\"}]");
+        ok(WellyTools.best(heat, "multi", "heat").getInt("id") == 949 && WellyTools.best(heat, "multi", "wwe").getInt("id") == 2 && WellyTools.best(new JSONArray(), "multi", "x") == null
+                && WellyTools.best(null, "tv", "x") == null, "an exact title wins");
         // Catch Me Up: before S2 E5 → S2 up to E4; before S3 E1 → all of S2; S1 E1 or no season → nothing.
         ok(java.util.Arrays.equals(WellyTools.catchUpRange(2, 5), new int[] {2, 4}), "mid-season");
         ok(java.util.Arrays.equals(WellyTools.catchUpRange(3, 1), new int[] {2, Integer.MAX_VALUE}), "a new season: the last one whole");
