@@ -70,4 +70,4 @@ outside the US), with `String channel`, `String app` (null: none), `String pkg` 
 
 ### Task 5: Notes and all checks
 
-- [ ] `CLAUDE.md` (The code), `docs/notes/TODO.md` (11d: built; TV checks; the yearly rights check). `tools/check.sh android` and `web`. One fresh review of the branch. Commit.
+- [x] `CLAUDE.md` (The code), `docs/notes/TODO.md` (11d: built; TV checks; the yearly rights check). `tools/check.sh android` and `web`. One fresh review of the branch. Commit.
