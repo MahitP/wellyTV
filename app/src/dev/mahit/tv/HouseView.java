@@ -245,9 +245,16 @@ final class HouseView extends HomeTab implements Choreographer.FrameCallback {
     /** The Home tab is coming up. On LEGACY the view stays visible while hidden, so onVisibilityChanged doesn't say so. */
     @Override void tabShown() {
         lastKey = System.nanoTime();
+        float yaw = camYaw.value, zoom = camZoom.value, x = camX.value, y = camY.value;
         cameraTarget(true);
-        kick();
+        removeCallbacks(settle);
+        // LEGACY keeps the hidden house drawn (HomeView.show): drawing it all again as the tab starts to slide took 44 ms
+        // twice on a TCL. The same picture waits until the slide is over.
+        if (Ui.LEGACY && yaw == camYaw.value && zoom == camZoom.value && x == camX.value && y == camY.value) postDelayed(settle, 600);
+        else kick();
     }
+
+    private final Runnable settle = this::kick;
 
     /** Whether the house has the focus (the tab bar has it otherwise): the camera frames the focused light's room. */
     @Override void setFocused(boolean f) {
@@ -387,6 +394,7 @@ final class HouseView extends HomeTab implements Choreographer.FrameCallback {
 
     /** On: the filament flashes (IGNITE) and the warmth starts spreading from the light (off, it pulls back in). */
     private void setOn(int f, boolean value) {
+        if (on[f] == value && lit[f].target == (value ? 1 : 0)) return;   // as it was: nothing to draw
         if (value && !on[f] && !Spring.instant) {
             flash[f].snap(0);
             flash[f].impulse(FLASH);
@@ -491,7 +499,7 @@ final class HouseView extends HomeTab implements Choreographer.FrameCallback {
         }
         shown.target = focused ? 1 : 0;
         if (focused) Spoken.say(this, pillName + ", " + pillState + (pillSub.isEmpty() ? "" : ", " + pillSub));   // TalkBack: the focused light
-        kick();
+        if (focused || shown.value > 0.005f) kick();   // hidden, its new words need no drawing
     }
 
     /** house.json's names, translated (spelled out so tools/translate.py finds them). */
