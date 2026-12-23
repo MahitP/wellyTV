@@ -353,7 +353,7 @@ var Setup = (function () {
       } else if (k === keys.ok) {
         if (r.spec.spin || r.spec.city || r.spec.go) activate(r);
         else if (r.spec.button) go(step + 1);
-        else if (r.spec.list) pick(row, col);
+        else if (r.spec.list && r.spec.options[col][0] !== r.spec.value) pick(row, col);   // OK on the ticked one goes on, below
         else if (row + 1 < rows.length) { row++; col = current(rows[row]); }
       } else if (k === keys.back || k === 27 || k === 8) {
         go(step - 1);

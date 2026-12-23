@@ -100,6 +100,8 @@ public final class WeatherParseTest {
         }
         games = HomeData.parseGames("{\"events\":[" + all + "]}", p -> false);
         ok(games.size() == 3 && games.get(0).channel.equals("CBS") && games.get(1).channel.equals("CBS") && games.get(2).channel.isEmpty(), "the channel");
+        games = HomeData.parseGames("{\"events\":[{\"competitions\":[]},null," + all + "]}", p -> false);
+        ok(games.size() == 3, "a game ESPN sends broken doesn't lose the others");
 
         System.out.println("WeatherParseTest: " + checks + " checks passed");
     }

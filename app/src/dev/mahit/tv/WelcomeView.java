@@ -202,7 +202,7 @@ final class WelcomeView extends View implements Choreographer.FrameCallback {
             if (c != null) c.open();
             for (Row o : rows) if (o.spin && o.action == null) o.set.accept(o.value);   // a language chosen, not yet applied
             go(step + 1);
-        } else if (r.type == LIST) {
+        } else if (r.type == LIST && !r.values[col].equals(r.value)) {   // OK on the ticked one goes on, below
             pick(r, col);
             click();
             speak();

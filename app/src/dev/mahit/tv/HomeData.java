@@ -634,7 +634,7 @@ final class HomeData {
         JSONArray events = new JSONObject(body).optJSONArray("events");
         SimpleDateFormat iso = new SimpleDateFormat("yyyy-MM-dd'T'HH:mm'Z'", Locale.US);
         iso.setTimeZone(java.util.TimeZone.getTimeZone("UTC"));
-        for (int i = 0; events != null && i < events.length(); i++) {
+        for (int i = 0; events != null && i < events.length(); i++) try {
             JSONObject e = events.getJSONObject(i);
             JSONObject c = e.getJSONArray("competitions").getJSONObject(0), type = e.getJSONObject("status").getJSONObject("type");
             Game g = new Game();
@@ -656,6 +656,8 @@ final class HomeData {
             } catch (ParseException ignored) {
             }
             if (g.home != null && g.away != null) out.add(g);
+        } catch (org.json.JSONException broken) {
+            AppLog.w("scores: a game left out, " + broken.getMessage());
         }
         return out;
     }
