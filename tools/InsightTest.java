@@ -81,6 +81,13 @@ public class InsightTest {
         ok(game.optBoolean("won") && game.optBoolean("home") && game.optString("their_score").equals("111") && game.optString("other_score").equals("103")
                 && game.optString("against").equals("New Orleans Pelicans"), "the game, from their side: " + game);
         ok(WellyTools.game(null, "13") == JSONObject.NULL, "no game");
+        // Where it's on: for the model, and at the end of what Welly says without one.
+        JSONObject cbs = new JSONObject("{\"geoBroadcasts\":[{\"media\":{\"shortName\":\"CBS\"}}]}"), cw = new JSONObject("{\"geoBroadcasts\":[{\"media\":{\"shortName\":\"CW\"}}]}");
+        JSONObject next = WellyTools.whereOn(new JSONObject("{\"against\":\"Bills\",\"date\":\"2026-12-27T19:00Z\"}"), GameOn.of(cbs, p -> false));
+        ok(next.optString("channel").equals("CBS") && next.optString("app").equals("Paramount+") && !next.optBoolean("app_on_this_tv", true), "channel and app: " + next);
+        JSONObject bare = WellyTools.whereOn(new JSONObject(), GameOn.of(cw, p -> true));
+        ok(bare.optString("channel").equals("CW") && !bare.has("app") && !bare.has("app_on_this_tv"), "a channel without an app");
+        ok(!WellyTools.whereOn(new JSONObject(), null).has("channel"), "no channel announced");
         // The last game and the next one, whichever way ESPN lists them (soccer: newest first).
         String post = "\",\"status\":{\"type\":{\"state\":\"post\"}}}", pre = "\",\"status\":{\"type\":{\"state\":\"pre\"}}}";
         JSONArray season = new JSONArray("[{\"date\":\"2026-12-13T14:00Z" + post + ",{\"date\":\"2026-12-06T16:30Z" + post

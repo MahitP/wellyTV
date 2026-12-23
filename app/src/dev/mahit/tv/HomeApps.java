@@ -1373,6 +1373,13 @@ final class HomeApps {
         return n;
     }
 
+    /** Which apps GameOn may open on this TV; null outside the US, where its channels aren't true. */
+    static java.util.function.Predicate<String> gameApps(Context c) {
+        if (!"US".equals(java.util.Locale.getDefault().getCountry())) return null;
+        PackageManager pm = c.getPackageManager();
+        return pkg -> launchIntent(pm, pkg) != null;
+    }
+
     static Intent launchIntent(PackageManager pm, String pkg) {
         Intent intent = pm.getLeanbackLaunchIntentForPackage(pkg);
         return intent != null ? intent : pm.getLaunchIntentForPackage(pkg);

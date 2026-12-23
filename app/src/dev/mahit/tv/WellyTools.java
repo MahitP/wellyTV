@@ -118,7 +118,8 @@ final class WellyTools {
                     "hide:string:A title to take off Continue Watching"));
             tools.put(tool("whats_on", "TV listings for tonight in the US (TVmaze): broadcast and cable, or streaming premieres.",
                     "date:string:YYYY-MM-DD, default today", "streaming:boolean:true for streaming services instead of broadcast/cable"));
-            tools.put(tool("scores", "Live and recent scores (ESPN). With a team, that team's last result and next game; "
+            tools.put(tool("scores", "Live, recent and coming games (ESPN), with the channel each is on and the app that shows it: say where when a game is on or coming. "
+                    + "With a team, that team's last result and next game; "
                     + "\"my team\" is the team they told you (leave team empty and set mine).", "league:string:nfl, nba, mlb, nhl, mls, wnba, ncaaf, ncaab, epl",
                     "team:string:A team's name or city: Lakers, Arsenal", "mine:boolean:true for their own team"));
             tools.put(tool("weather", "Current weather and the next hours. Defaults to the TV's city.", "place:string:A city, if not the TV's"));
@@ -1336,7 +1337,7 @@ final class WellyTools {
     };
 
     /** A game's score card: the scoreboard's events and a team schedule's both; null without teams. */
-    private static WellyCards.Card scoreCard(JSONObject e, String league) {
+    private WellyCards.Card scoreCard(JSONObject e, String league) {
         JSONObject comp = e.optJSONArray("competitions") == null ? null : e.optJSONArray("competitions").optJSONObject(0);
         if (comp == null) return null;
         JSONObject status = comp.optJSONObject("status") != null ? comp.optJSONObject("status") : e.optJSONObject("status");
@@ -1347,6 +1348,7 @@ final class WellyTools {
         c.league = league;
         c.status = type == null ? "" : type.optString("shortDetail");
         c.live = "in".equals(state);
+        if (!"post".equals(state)) c.where = GameOn.of(comp, HomeApps.gameApps(context));
         JSONArray teams = comp.optJSONArray("competitors");
         for (int j = 0; teams != null && j < teams.length(); j++) {
             JSONObject t = teams.optJSONObject(j);
@@ -1365,6 +1367,24 @@ final class WellyTools {
         return c;
     }
 
+    /** The game's channel and app for the model and Welly's own words; left out when nothing is announced. */
+    static JSONObject whereOn(JSONObject game, GameOn on) throws JSONException {
+        if (on == null) return game;
+        game.put("channel", on.channel);
+        if (on.app != null) game.put("app", on.app).put("app_on_this_tv", on.pkg != null);
+        return game;
+    }
+
+    /** OK on a score card: the channel's app, not the game itself. False: that app isn't on this TV. */
+    boolean openGame(WellyCards.Card c) {
+        if (c.where == null || c.where.pkg == null) return false;
+        try {
+            return HomeApps.open(activity, HomeApps.app(c.where.pkg, c.where.app), null);
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
     private Result scores(String league) throws Exception {
         String[] l = null;
         for (String[] row : LEAGUES) if (row[0].equalsIgnoreCase(league.trim())) l = row;
@@ -1377,8 +1397,8 @@ final class WellyTools {
             WellyCards.Card c = scoreCard(e, l[2]);
             if (c == null) continue;
             if (out.length() < 12) {
-                out.put(new JSONObject().put("away", c.away).put("home", c.home).put("away_score", c.awayScore)
-                        .put("home_score", c.homeScore).put("status", c.status).put("name", e.optString("name")));
+                out.put(whereOn(new JSONObject().put("away", c.away).put("home", c.home).put("away_score", c.awayScore)
+                        .put("home_score", c.homeScore).put("status", c.status).put("name", e.optString("name")), c.where));
             }
             (c.live ? live : rest).add(c);
         }
@@ -1632,13 +1652,13 @@ final class WellyTools {
             if (next == null && l[1].startsWith("soccer/")) {   // ESPN keeps soccer's fixtures apart from its results
                 next = nearest(new JSONObject(get(url + "?fixture=true", null)).optJSONArray("events"), false);
             }
+            Object coming = game(next, team.optString("id"));
+            WellyCards.Card last = before == null ? null : scoreCard(before, l[2]), then = next == null ? null : scoreCard(next, l[2]);
+            if (then != null) whereOn((JSONObject) coming, then.where);
             Result r = new Result(new JSONObject().put("team", team.optString("displayName")).put("league", l[2])
-                    .put("last_game", game(before, team.optString("id"))).put("next_game", game(next, team.optString("id"))).toString());
-            for (JSONObject e : new JSONObject[] {before, next}) {
-                if (e == null) continue;
-                WellyCards.Card c = scoreCard(e, l[2]);
-                if (c != null) r.cards.add(c);
-            }
+                    .put("last_game", game(before, team.optString("id"))).put("next_game", coming).toString());
+            if (last != null) r.cards.add(last);
+            if (then != null) r.cards.add(then);
             return r;
         }
         return error("no team called " + name + (league.isEmpty() ? "" : " in " + league) + " on ESPN");

@@ -407,6 +407,11 @@ final class WellyView extends View implements Choreographer.FrameCallback {
                     cardArt.prepare(c);
                     kick();
                     break;
+                case WellyCards.SCORE:
+                    if (c.where == null || c.where.app == null) break;   // over, or a channel no app shows
+                    if (tools.openGame(c)) emote(WellyBot.State.PLAY, WellyBot.Expression.LOVE);
+                    else note(Ui.tr("That app isn’t on this TV."));
+                    break;
                 case WellyCards.SCHEDULE:
                     if (!preview && c.rows.length > 0) send(c.rows[0][1]);
                     break;

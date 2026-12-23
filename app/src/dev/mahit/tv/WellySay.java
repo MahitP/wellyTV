@@ -67,7 +67,8 @@ final class WellySay {
             case "scores": {
                 if (a.optBoolean("next")) {
                     JSONObject n = o.optJSONObject("next_game");
-                    return n == null ? Ui.tr("I found nothing.") : o.optString("team") + " – " + n.optString("against") + " · " + when(WellyLine.time(n.optString("date")));
+                    return n == null ? Ui.tr("I found nothing.") : o.optString("team") + " – " + n.optString("against") + " · " + when(WellyLine.time(n.optString("date")))
+                            + (n.optString("channel").isEmpty() ? "" : " · " + n.optString("channel"));
                 }
                 JSONObject g = o.optJSONObject("last_game");
                 if (g != null && g.has("their_score")) {
