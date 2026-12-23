@@ -326,6 +326,8 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
     private boolean sheetBefore;
     private int zoneBefore, shelfIndexBefore, gridIndexBefore, shelfFirstBefore;
     private int dockSlots;   // the Dock keeps its width while something moves
+    private String dockEmpty;   // a child with no apps yet: where to choose them, in the Dock's glass
+    private Paint dockEmptyText;
     private Spring[] tileSlide = new Spring[0], gridSlideX = new Spring[0], gridSlideY = new Spring[0];
     private final Spring carryX = new Spring(0.36f, 0.8f, 0).px(), carryY = new Spring(0.36f, 0.8f, 0).px();
     private final Spring carryS = new Spring(0.36f, 0.86f, 1), carryA = new Spring(0.24f, 1, 1);
@@ -1366,6 +1368,8 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         drawerLabel.setTextAlign(Paint.Align.CENTER);
         cardTitle = Ui.text(Ui.semibold, 25 * k, 0xB3FFFFFF);
         cardText = Ui.text(Ui.medium, 29 * k, 0xF2FFFFFF);
+        dockEmptyText = Ui.text(Ui.medium, 29 * k, 0xFFFFFFFF);
+        dockEmptyText.setTextAlign(Paint.Align.CENTER);
         cardDim = Ui.numbers(Ui.medium, 23 * k, 0xADFFFFFF);
         cardDimRight = Ui.text(Ui.medium, Ui.MIN_TEXT * k, 0x99FFFFFF);
         cardDimRight.setTextAlign(Paint.Align.RIGHT);
@@ -3087,6 +3091,10 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         for (int i = 0; same && i < list.size(); i++) same = dockKey(list.get(i)).equals(dockKey(shelf.get(i)));
         String focused = !same && shelfIndex < shelf.size() ? dockKey(shelf.get(shelfIndex)) : null;
         shelf = list;
+        String empty = kids && list.isEmpty() ? Ui.trf("No apps yet. Choose them in Settings › {page} › {row}.",
+                "page", Ui.tr("Profiles & Passcodes"), "row", Ui.tr("Kids Mode")) : null;
+        same &= java.util.Objects.equals(empty, dockEmpty);
+        dockEmpty = empty;
         if (!same || tileFocus.length != list.size()) {
             tileFocus = new Spring[list.size()];
             tileSlide = new Spring[list.size()];
@@ -3124,7 +3132,8 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         // The Dock: up to 6 tiles in tvOS's 5:3, centred (x 85–1835 with 6); with more apps, it scrolls. While an app
         // moves it keeps its width (dockSlots), its tiles centred in it.
         float width = n * tw + Math.max(0, n - 1) * gap, left = (w - width) / 2f;
-        float glass = slots * tw + Math.max(0, slots - 1) * gap, glassLeft = (w - glass) / 2f;
+        float glass = slots > 0 || dockEmpty == null || dockEmptyText == null ? slots * tw + Math.max(0, slots - 1) * gap
+                : dockEmptyText.measureText(dockEmpty), glassLeft = (w - glass) / 2f;
         float top = (TV_DOCK_TOP + TV_TILE_H * (1 - ds)) * k;   // a bigger Dock (Kids mode) grows upwards
         platterRect.set(glassLeft - padX, top, glassLeft + glass + padX, top + th + 2 * pad);
         snap(platterRect);
@@ -3155,15 +3164,19 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
 
     /** Shelf layer: the glass bar and its shadow (it only changes with the background). */
     private void drawPlatter(Canvas c) {
-        if (shelf.isEmpty() && dockSlots == 0) return;
+        boolean empty = shelf.isEmpty() && dockSlots == 0;
+        if (empty && dockEmpty == null) return;
         float radius = TV_DOCK_RADIUS * k;   // concentric with the tiles (24 + 40)
         tmp.set(platterRect);
         tmp.offset(0, 16 * k);
         shadow.setColor(tone(0x33000000, 0x66000000));
         shadows.draw(c, tmp, radius, SHADOW_BLUR * k, shadow);
         // Liquid Glass (docs/notes/DESIGN-TVOS.md §2): thin, so the photo's colors bleed through; white by day, smoked at night.
-        scene.liquid(c, platterRect, radius, tone(0xFFFFFFFF, SMOKE), tone(0.17f, 0.13f), tone(0.02f, 0.035f),
+        scene.liquid(c, platterRect, radius, tone(0xFFFFFFFF, SMOKE), empty ? tone(0.6f, 0.3f) : tone(0.17f, 0.13f), tone(0.02f, 0.035f),
                 44 * k, 34 * k, tone(0.85f, 0.95f), 1);
+        if (!empty) return;
+        dockEmptyText.setColor(tone(INK, 0xFFFFFFFF));
+        Rtl.text(c, dockEmpty, platterRect.centerX(), platterRect.centerY() + Ui.halfCap(dockEmptyText), dockEmptyText);
     }
 
     /** The quotes row's text and sizes, for one set of coins, prices and text size. */

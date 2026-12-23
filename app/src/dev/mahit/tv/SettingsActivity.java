@@ -961,6 +961,7 @@ public class SettingsActivity extends Activity {
             framePosted = true;
             Choreographer.getInstance().postFrameCallback(this);
             spoken.readAgain();
+            if (avatar != null) loadAvatar();   // someone else may be here since
             loadOwnWall();
             Photos.importInbox(getContext(), this::invalidate);   // photos a computer just sent
         }
@@ -3101,7 +3102,7 @@ public class SettingsActivity extends Activity {
                 }
                 case R_PROFILE: {
                     ProfileManager.Profile me = ProfileManager.current(c);
-                    return me.manager() ? Ui.tr("Manager") : me.guest() ? Ui.tr("Guest") : Ui.tr("Family");
+                    return me.manager() ? Ui.tr("Manager") : me.guest() ? Ui.tr("Guest") : me.kids() ? Ui.tr("role|Child") : Ui.tr("Family");
                 }
                 case R_CHANGE_PIN: return ProfileManager.needsPin(c, ProfileManager.current(c)) ? "" : Ui.tr("No Passcode");
                 case R_LOCKED_APPS: {

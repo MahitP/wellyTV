@@ -90,6 +90,7 @@ final class AppLock {
             if (on ? !allowed.remove(pkg) : !allowed.add(pkg)) return;
             prefs(c).edit().putStringSet("kidsApps", allowed).apply();
             writeFile(c, allowed);
+            Prefs.version++;   // the Dock and All Apps show only these: the home screen reads them again
             return;
         }
         Set<String> apps = lockedApps(c);
