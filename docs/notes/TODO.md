@@ -23,7 +23,7 @@ All of these need the TV on and reachable (home Wi-Fi, or Tailscale once 10.2b i
   - [x] Found and fixed 2026-12-16, measured on the TV: every setting or Dock change made from a computer left a whole old home screen in memory (12 of them and 396 MB after 8 changes). Now 2 at most, 186 MB.
   - [x] Found and fixed 2026-12-16, seen on the TV: on the floor plan's label the light's name touched the line under it at Large text.
   - [x] Claude, with the owner's OK: a light switched on and off from the floor plan, and its state shown right. (2026-12-22: off and on; the plan, the label and the plug agree)
-  - [ ] Owner: the channel buttons still change the brightness (presses sent from a computer can't test that).
+  - [x] Owner: the channel buttons still change the brightness (presses sent from a computer can't test that). (the owner, 2026-12-22: works)
   - [ ] Owner: one of the four smart plugs answered neither the TV nor the Mac on 2026-12-16; see that it's plugged in and on the Wi-Fi, then switch it from the TV. Still so on 2026-12-22 (the TV says "No answer").
   - [ ] If it still feels slow after this: put the build from before 2026-12-16 back (saved on the Mac, same signature) and measure both.
 - [x] **1. Install the latest personal build** (PRs 197 and 198 aren't on the TCL yet), then look at Search there: the small capsule on All Apps' last row, ↓ lights it, OK and ↓ held stretch it without a blink, the blur with the keyboard up, 60 fps, Arabic or Hebrew once (Google TV only).
@@ -50,7 +50,7 @@ All of these need the TV on and reachable (home Wi-Fi, or Tailscale once 10.2b i
   - [x] (2026-12-16: done in `run.py`) The eval itself: set each setting to something else first, start something playing, and leave room for the 30 calls a minute (429 "Slow down"), then run it again.
   - [x] Checked 2026-12-16: on "Who's Watching?" a paired computer can still change settings, as whoever signed in last. Worse, after Claude's own "lock the TV", such a change opened that person's home screen without a passcode: fixed (locking signs out), seen on the TV.
   - [x] Owner's choice, 2026-12-16: while "Who's Watching?" shows, a paired computer can't change settings or the Dock, undo, or open Settings (`McpTools.someones`); reading, volume and playback still work. Seen on the TV: all five refused, and allowed again once Guest signed in. After the eval's "Lock the TV", pick a profile, then `run.py --restore`.
-- [ ] **5. The rest of 10.3**: CLAUDE-MCP-PLAN.md §9 on the TV. Done 2026-12-15 except what needs the owner (results in the plan's §9): 10 minutes of Netflix playing, Forget, the card in Claude Desktop, daylight and Reduce Motion. Fixed on the way: Undo on Claude's toast, "screensaver" finding the right row, the paused message's time, and `tv_open` of Welly starting the microphone. 2026-12-22: 10 minutes of a film (YouTube) and Reduce Motion done; daylight, Forget and the card are left.
+- [ ] **5. The rest of 10.3**: CLAUDE-MCP-PLAN.md §9 on the TV. Done 2026-12-15 except what needs the owner (results in the plan's §9): 10 minutes of Netflix playing, Forget, the card in Claude Desktop, daylight and Reduce Motion. Fixed on the way: Undo on Claude's toast, "screensaver" finding the right row, the paused message's time, and `tv_open` of Welly starting the microphone. 2026-12-22: 10 minutes of a film (YouTube) and Reduce Motion done; daylight, Forget and the card are left. Netflix playing: the owner says it works.
 - [ ] **6. 10.4**, the Phase 7 waves A–J. The owner is needed for Kids Daily Limit, TalkBack, unplugging the Wi-Fi and Reduce Motion. Seen 2026-12-15 as Guest: Settings' pages and About This TV, the Quick Panel where Control Center is (white focus), Pill toasts. The rest still to do.
   - Seen 2026-12-22 as the manager: All Apps, the hold menu, Search's capsule, Control Center, the Claude capsule in the dot, About This TV, Seasonal Picks (Christmas off and on again), Profiles & Passcodes, Widgets, Screensaver, the 3D house. Fixed that day: IP Address showed Tailscale's address. Small, left: at Large text Control Center cuts some names ("Do Not Di…").
 - [ ] **7. 10.5 and 10.6**: Claude on the TV by hand, the Live TV guide check, Welly's light cards by day. Done 2026-12-15: Claude in the dynamic dot (OK pauses, OK resumes), the "Claude changed …" notice, and the guide check (no programs: the guide item is closed). Left: Welly's light cards by day, Activity in another language.
@@ -103,7 +103,7 @@ All of these need the TV on and reachable (home Wi-Fi, or Tailscale once 10.2b i
     - [x] Settings › Welly › What Welly Noticed lists both; OK on one forgets it.
     - [ ] "My team is the Lakers" (or their own team): on a day they play, the game time shows under Welly's hello. Not tried: needs their team. The line itself works (it showed the rain).
     - Fixed 2026-12-15, on `next-up`, installed 23:42; the first two still to check on the owner's profile:
-      - [ ] "ugh, not another superhero movie" again: no superhero film on the cards (the first one was Deadpool & Wolverine: a dislike that isn't a TMDB genre changed nothing). Asking for a superhero film still finds them.
+      - [x] (2026-12-22, after a fix: none on the cards) "ugh, not another superhero movie" again: no superhero film on the cards (the first one was Deadpool & Wolverine: a dislike that isn't a TMDB genre changed nothing). Asking for a superhero film still finds them.
         The test's superhero line was taken back in What Welly Noticed, so say "I don't like superhero movies" first; take it back after if it isn't true.
       - [ ] What Welly Noticed shows its lines whole, with a capital ("Has an exam on Friday").
       - [x] "Ask Welly…": the field slides up above the keyboard and the words can be read while typing; Back closes the keyboard, Back again brings it down (seen as Guest).
@@ -266,15 +266,15 @@ Written 2026-12-14, before the installs of 2026-12-14 to 16: PRs 137–156 are o
 ### 11c. Found by the triple check of 2026-12-16 (in no list until then)
 Taken from every merged PR's "not seen on the TV", the plans and the notes. No note says these were looked at later; tick one if you know it works. They come after "Finish first".
 - [ ] **Built, never noted as seen on the TCL**, with the TV free:
-  - Music: Music Glow while a music app plays; Lyrics, as an app and as the screensaver; Sounds; Up Next in Control Center's playing card (Spotify, with the Now Playing widget on).
+  - Music: Music Glow while a music app plays and Lyrics, as an app and as the screensaver (the owner, 2026-12-22: works). Left: Sounds; Up Next in Control Center's playing card (Spotify, with the Now Playing widget on).
   - Pop-ups over other apps: a reminder, the bedtime warm tint. The reminder was seen over YouTube 2026-12-22 (and now goes when it's cancelled); the tint can only start at 8 PM or later.
-  - Passcodes and people: App Lock on one app, Screen Time, Recent Apps with a real profile's apps (it was empty for Guest).
-  - The phone: Phone Remote's keys, mirror, Lights and Ask Welly; a key sent from the phone.
+  - Passcodes and people: App Lock on one app (the owner, 2026-12-22: works). Left: Screen Time, Recent Apps with a real profile's apps (it was empty for Guest).
+  - The phone: Phone Remote's keys, mirror, Lights and Ask Welly; a key sent from the phone. (the owner, 2026-12-22: works)
   - The TV tab: Holiday Look, Hide Rows When Idle, dark by your own hours, Bing Photo of the Day, Photo Frame (send a photo first), wrap-around on the Dock.
   - Cards and widgets: month, sunrise and Shabbat, the remote's battery (does TCL's remote report one?), headlines, scores, your own cards, the Calendar with a real link, Commute with a TomTom key and two addresses.
   - Peek-A-Boo Welly from the Mic on the TV and Home tabs. The remote's app buttons and its TV button. AirPods in the dynamic dot.
-- [ ] **↓ held on All Apps' last row** opens Search, by hand with the real remote (owner).
-- [ ] **A kids profile**: there is none yet, and several checks in "Finish first" need one. The owner makes one (Settings › Profiles), then: allowed apps only, the passcode to leave, titles up to its age, Daily Limit.
+- [x] **↓ held on All Apps' last row** opens Search, by hand with the real remote (owner). (the owner, 2026-12-22: works)
+- [x] (the owner, 2026-12-22: works) **A kids profile**: there is none yet, and several checks in "Finish first" need one. The owner makes one (Settings › Profiles), then: allowed apps only, the passcode to leave, titles up to its age, Daily Limit.
 - [ ] **Casting from a phone** to the TCL in Welly mode: the setup app is off then, which stops casting on a Chromecast.
 - [ ] **Needs other things, when they're there**: a doorbell, AC and Matter through Home Assistant; "move this to the other TV" between two TVs; DuoRemote on a real iPhone, its Turn On waking the TCL included; a real Netflix and YouTube history export; a Trakt account; a Fire TV Stick.
 - [ ] **A real LG and Samsung TV** with today's web app: the Home tab, Add Accessory, Search, the lock screen's scene, Welly.
