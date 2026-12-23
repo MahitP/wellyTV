@@ -72,6 +72,13 @@ public final class KidsTest {
         for (String r : new String[] {"TV-Y", "TV-Y7", "TV-G", "TV-PG"}) check(Kids.fits("tv", r, false), "a show rated " + r);
         for (String r : new String[] {"TV-14", "TV-MA", "", null, "PG"}) check(!Kids.fits("tv", r, false), "not a show rated " + r);
         check(Kids.fits("movie", "G", true) && !Kids.fits("movie", "PG", true) && Kids.fits("tv", "TV-Y", true) && !Kids.fits("tv", "TV-PG", true), "little ones");
+        // A child's search asks only for what they may open; without this, "something funny" was twenty films on other apps.
+        String film = Kids.search("movie", false, "8|337", false), show = Kids.search("tv", false, "8", false);
+        check(film.contains("with_watch_providers=8%7C337"), "only on their apps");
+        check(film.contains("certification_country=US&certification.lte=PG") && Kids.search("movie", true, "8", false).contains("certification.lte=G"), "only their ratings");
+        check(show.contains("with_genres=10762%7C10751") && !show.contains("certification"), "shows have no rating to ask for: kids' and family ones");
+        check(!Kids.search("tv", false, "8", true).contains("with_genres"), "unless they asked for a kind");
+        check(!Kids.search("movie", false, "", false).contains("providers"), "no service known: no service asked for");
         System.out.println("KidsTest: " + checks + " checks passed");
     }
 }

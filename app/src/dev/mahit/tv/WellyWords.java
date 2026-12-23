@@ -195,6 +195,8 @@ final class WellyWords {
         on("(?:search |find |show me |look up )(.+) on youtube|(?:search )?youtube (?:for )?(.+)|play (.+) on youtube", m -> new Call("youtube", "query", first(m, 1, 2, 3)));
         on("(?:find|show|give|get|pick|suggest|recommend|i want|put on|play)(?: me)?(?: us)? (?:a |an |some )?(?:good |great |nice )?(?:([a-z-]+(?: fiction)?) )?" + KIND
                 + "(?: (?:to|i can|we can) watch)?(?: (?:under|less than|shorter than|in under) " + NUMBER + " ?" + UNIT + ")?", WellyWords::find);
+        on("(?:(?:find|show|give|get|pick|suggest|recommend|i want|put on|play)(?: me)?(?: us)? )?(?:something|anything) (?:really |very |a bit )?([a-z-]+(?: fiction)?)(?: to watch)?",
+                m -> genre(m.group(1)).isEmpty() ? null : new Call("search_titles", "kind", "movie", "genre", genre(m.group(1))));   // "Something Borrowed" is a film
         on("what (?:should|can) (?:i|we) watch|(?:find |pick )?(?:me |us )?something to watch|i'?m bored|surprise me", m -> new Call("search_titles", "kind", "movie"));
         // Sounds
         on("(?:play |put on )?(?:the |some )?(?:sounds? of )?(rain|ocean|sea|waves?|fire|fireplace|brown noise)(?: (?:sounds?|noise))?", m -> new Call("tv_sounds", "sound", sound(m.group(1))));

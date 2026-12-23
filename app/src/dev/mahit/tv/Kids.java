@@ -36,6 +36,15 @@ final class Kids {
         return r.equals("TV-Y") || r.equals("TV-G") || !little && (r.equals("TV-Y7") || r.equals("TV-Y7-FV") || r.equals("TV-PG"));
     }
 
+    /**
+     * What a child's search adds to TMDB's discover: only their apps' services (joined by "|"), and their ratings; shows have
+     * none to ask for, so kids' and family ones, unless they asked for a genre. Pure, for the test.
+     */
+    static String search(String kind, boolean little, String providers, boolean genre) {
+        return (providers.isEmpty() ? "" : "&with_watch_providers=" + providers.replace("|", "%7C"))
+                + ("movie".equals(kind) ? "&certification_country=US&certification.lte=" + (little ? "G" : "PG") : genre ? "" : "&with_genres=10762%7C10751");
+    }
+
     /** Whether a profile (`kids`, `little`) sees this title on the home screen and the screensaver. Pure, for the test. */
     static boolean sees(Recs.Pick p, boolean kids, boolean little) {
         return !kids || fits(p.kind, p.cert, little);

@@ -103,7 +103,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
     private static final float TV_GRID_LIFT = 722;
     // The two panels under the top-right cluster (tvOS's): floating glass on the right, 504 wide inside. Control Center
     // (the bubble) holds the controls; the profile panel (the pill) the profiles, the weather, Inputs and the rest
-    // (layoutDrawer). Capsule cards are 244 × 64, 16 apart across.
+    // (layoutDrawer). Capsule cards are 300 wide, 16 apart across.
     private static final float CC_LEFT = 1188, CC_RIGHT = 1860, CC_TOP = 128, CC_BOTTOM = 1020, CC_RADIUS = Ui.PANEL_R, CC_PAD = 28;
     private static final float CC_CARD_W = 300, CC_CARD_H = 64, CC_GAP = 16, CC_ROW_GAP = 12, CC_CARD_RADIUS = 32;
     private static final float CC_WEATHER_H = 150, CC_SECTION = 14;

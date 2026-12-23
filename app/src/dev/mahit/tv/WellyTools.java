@@ -504,6 +504,8 @@ final class WellyTools {
         }
     }
 
+    private static final int HORROR = 27;
+
     /** Where a title can be rented or bought when no app on this TV streams it, by TMDB id. */
     private final Map<Integer, String> elsewhere = new ConcurrentHashMap<>();
 
@@ -515,6 +517,10 @@ final class WellyTools {
         WellyLearn.Never never = named ? new WellyLearn.Never() : learn.never(memory);
         if (!named) for (String no : k.without.split("\\s*,\\s*")) learn.also(never, no);
         int asked = Taste.genre(k.genre);
+        if (!named && AppLock.kids(context)) {   // PG has "Jaws" in it: horror is never suggested to a child, asked for or not
+            never.genres.add(HORROR);
+            if (asked == HORROR) asked = 0;
+        }
         // shortcut: English genre words only (Taste.genre); add the TV's language if tastes lag behind in another one.
         if (!named && memory != null && asked == Taste.genre(words)) memory.ask(asked, System.currentTimeMillis());
         boolean showing = k.when.equals("soon") || k.when.equals("cinemas");   // not on any app yet: no app to find
@@ -637,7 +643,11 @@ final class WellyTools {
             StringBuilder not = new StringBuilder();
             for (int n : never.genres) if (n != asked) not.append(not.length() == 0 ? "&without_genres=" : ",").append(n);
             path.append(not);
-            if (AppLock.kids(context)) path.append("&certification_country=US&certification.lte=").append(Kids.little(context) ? "G" : "PG");
+        }
+        if (AppLock.kids(context)) {
+            java.util.Set<String> services = new java.util.TreeSet<>();
+            for (String pkg : streaming()) if (AppLock.shown(context, pkg)) services.addAll(Recs.get(context).services(pkg));
+            path.append(Kids.search(kind, Kids.little(context), forYou.providers(services), path.indexOf("&with_genres=") >= 0));
         }
         return path.toString();
     }

@@ -67,8 +67,8 @@ assert.ok(!/300 \* full/.test(source), 'the Dock no longer drops 300 px in full 
 assert.ok(!/\.full #tabs/.test(css), 'the tab bar stays in full screen');
 assert.ok(!/\.drawer-open #pill/.test(css) && !/\.drawer-open #tabs/.test(css), 'the status pill and the tab bar stay with Control Center open');
 assert.ok(/#drawer \{[^}]*top: 124px/.test(css), 'Control Center starts under the status pill');
-// Control Center floats on the right, 560 wide from x 1300; the Dock's tiles are 244 x 146, 57 apart.
-assert.ok(/#drawer \{[^}]*left: 1300px[^}]*width: 560px/.test(css), 'Control Center is a 560 px panel at x 1300');
+// Control Center floats on the right, 672 wide from x 1188; the Dock's tiles are 244 x 146, 57 apart.
+assert.ok(/#drawer \{[^}]*left: 1188px[^}]*width: 672px/.test(css), 'Control Center is a 672 px panel at x 1188');
 assert.ok(/TILE_W = 244, TILE_H = 146, TILE_GAP = 57/.test(source), 'the Dock lays out 244 x 146 tiles, 57 apart');
 assert.ok(/\.tile, \.cell \.face \{[^}]*width: 244px;[^}]*height: 146px;/.test(css), 'a Dock tile is 244 x 146');
 // Control Center (the bubble): its pills in a fixed order, two a row; the profile panel (the pill) has the one Inputs
