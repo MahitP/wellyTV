@@ -289,6 +289,7 @@ Taken from every merged PR's "not seen on the TV", the plans and the notes. No n
 
 ### 11d. Ideas from what people hate about TV systems (TV-COMPLAINTS.md, 2026-12-16; after "Finish first")
 - [ ] **The owner picks** from eight, best first: Where's the Game, Simple Mode for a parent, a Privacy & Health report, Pick for Me, Tonight, Are You Using It?, a limit per app for kids, start on an HDMI input. None is built.
+  - [ ] **Where's the Game**, in Welly's answers first (owner's pick 2026-12-22): docs/superpowers/specs/2026-12-22-wheres-the-game-design.md, waiting for approval.
 
 ### 11e. Continue on any TV (owner's wish 2026-12-16, spec approved 2026-12-17: docs/superpowers/specs/2026-12-17-continue-on-any-tv-design.md)
 Apple-style Handoff between every TV with Welly in the home: open Home on another TV and "Continue *Title* · from Living Room" is there, focused; one OK plays it and the other TV pauses with "Moved to … · Move back". Any number of TVs, paired once, home Wi-Fi only, encrypted. The owner asked for it before "Finish first" is done. Every TV needs Welly (LG and Samsung its web app, plus one Google TV, Android TV or Fire TV in the home).
