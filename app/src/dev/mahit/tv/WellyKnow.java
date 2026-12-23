@@ -172,7 +172,15 @@ final class WellyKnow {
         JSONArray people = new JSONArray();
         for (ProfileManager.Profile p : ProfileManager.all(context)) people.put(p.name + (p.id.equals(who.id) ? " (watching now)" : ""));
         o.put("profiles", people).put("my_photos", Photos.count(context));
-        return new WellyTools.Result(o.toString());
+        WellyTools.Result r = new WellyTools.Result(o.toString());
+        List<String> on = new ArrayList<>();
+        for (int i = 0; lights != null && i < lights.length(); i++) {
+            JSONObject l = lights.getJSONObject(i);
+            if (l.optBoolean("on") && l.optBoolean("reachable")) on.add(l.optString("name"));
+        }
+        r.say = lights == null || lights.length() == 0 ? Ui.tr("There are no lights yet. Add one on the Home tab.")
+                : Ui.plural("plural|one:{n} light on|other:{n} lights on", on.size()) + (on.isEmpty() ? "" : " · " + android.text.TextUtils.join(", ", on));
+        return r;
     }
 
     private WellyTools.Result apps() throws JSONException {

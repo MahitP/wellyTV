@@ -94,6 +94,9 @@ final class WellyWords {
         on("darker|dimmer|brightness down|dim (?:it|the (?:screen|tv|picture))|make (?:it|the (?:screen|tv)) (?:darker|dimmer)|turn down the brightness|it'?s too bright", m -> new Call("brightness", "action", "down"));
         on("(?:set |turn )?(?:the )?brightness (?:to |at )?(\\d{1,3}) ?(?:%|percent)?", m -> new Call("brightness", "action", "set", "level", m.group(1)));
         // Lights
+        // A question about the lights never switches them.
+        on("(?:which|what) (?:light|lamp|bulb)s? (?:are|is) (?:still )?on|(?:are|is) .{0,34}?\\b(?:light|lamp|bulb)s? (?:still )?(?:on|off)(?: in .+)?|did (?:i|we|anyone|someone) leave .{0,34}?\\b(?:light|lamp|bulb)s? on",
+                m -> new Call("know", "topic", "house"));
         on("(?:turn|switch|put) (on|off) (?:all )?" + ROOM + " ?(?:light|lamp|bulb)s?(?: " + ROOM + ")?", m -> lights(m.group(1), m.group(2), m.group(3), m.group()));
         on("(?:turn|switch|put) (?:the |my |all the )?" + ROOM + " ?(?:light|lamp|bulb)s? (on|off)(?: " + ROOM + ")?", m -> lights(m.group(2), m.group(1), m.group(3), m.group()));
         on("(?:all |the )?" + ROOM + " ?(?:light|lamp|bulb)s? (on|off|out)", m -> lights(m.group(2), m.group(1), null, m.group()));

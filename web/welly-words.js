@@ -123,6 +123,7 @@ var WellyWords = (function () {
   }
 
   function one(w) {
+    if (/^(?:are|is|was|were|which|what|did)\b.*\b(?:light|lamp|bulb)s?\b/.test(w)) return null;   // a question never switches a light
     for (var i = 0; i < RULES.length; i++) {
       var m = RULES[i][0].exec(w);
       var c = m && RULES[i][1](m);
