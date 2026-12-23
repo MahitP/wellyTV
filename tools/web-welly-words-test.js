@@ -56,6 +56,7 @@ var kept = [];
 W.tell(kept, 'taste', 'football', 1, 1); W.tell(kept, 'taste', 'It Follows', 1, 2); W.tell(kept, 'other', 'has an italian grandmother', 0, 3);
 ok(W.forget(kept, 'I like football').length === 1 && kept.length === 2, 'forget that I like football: ' + JSON.stringify(kept));
 ok(W.forget(kept, 'it').length === 1 && kept.length === 1, 'whole words only: ' + JSON.stringify(kept));
+ok(W.forget([{kind: 'name', text: 'Captain', like: 0}], 'my name').length === 1, 'forget my name');
 ok(W.forget(kept, 'that I').length === 0, 'small words alone forget nothing');
 ok(new W.Veil('Priya', ['Priya', 'Max']).hide('a film for priya, open max') === 'a film for {name}, open max', 'lower-case names');
 ok(W.chat(W.parse('I love Dune')) && !W.chat(W.parse('forget that')), 'what a brain may react to');

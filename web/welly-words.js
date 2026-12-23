@@ -218,7 +218,7 @@ var WellyWords = (function () {
     if (!w) return list.length ? list.splice(list.length - 1, 1) : [];
     for (i = 0; i < all.length; i++) if (all[i] && SMALL.indexOf(' ' + all[i] + ' ') < 0) want.push(all[i]);
     for (i = list.length - 1; want.length && i >= 0; i--) {
-      var has = wordsOf(line(list[i]));
+      var has = wordsOf(line(list[i]) + (/^(name|team)$/.test(list[i].kind) ? ' ' + list[i].kind : ''));   // "forget my name", whatever it is
       for (j = 0; j < want.length && has.indexOf(want[j]) >= 0; j++);
       if (j === want.length) gone.push(list.splice(i, 1)[0]);
     }

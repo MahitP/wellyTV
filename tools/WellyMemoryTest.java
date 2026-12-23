@@ -78,6 +78,12 @@ public final class WellyMemoryTest {
         m.forget("heat");
         check(m.forget("that I like football").size() == 1 && m.told().size() == 3, "forget that I like football");
         check(m.forgetLast() != null && m.name().isEmpty(), "forget that: the newest");
+        WellyMemory facts = new WellyMemory(new File(dir, "facts.json"), false);
+        facts.tell("birthday", "December 23", 0, now);
+        facts.tell("name", "Captain", 0, now);
+        facts.tell("team", "the Lakers", 1, now);
+        check(facts.forget("my birthday").size() == 1 && facts.forget("my name").size() == 1 && facts.forget("my team").size() == 1 && facts.told().isEmpty(),
+                "forget my birthday, name and team: by what they are, not only their words");
 
         // 200 at most, and never dropped without a word
         WellyMemory full = new WellyMemory(null, true);

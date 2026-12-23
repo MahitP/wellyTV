@@ -391,7 +391,7 @@ final class WellyMemory {
         if (words.isEmpty()) return gone;
         for (Iterator<Told> i = told.iterator(); i.hasNext(); ) {
             Told t = i.next();
-            if (!words(t.line()).containsAll(words)) continue;
+            if (!words(t.line() + (BY_KIND.contains(t.kind) ? " " + t.kind : "")).containsAll(words)) continue;
             gone.add(t.line());
             i.remove();
             notThat(key(t.kind, t.text));
@@ -407,6 +407,9 @@ final class WellyMemory {
             notThat(key(t.kind, t.text));
         }
     }
+
+    /** Asked for by what they are: "forget my birthday", whatever day it is. */
+    private static final List<String> BY_KIND = Arrays.asList("name", "team", "room", "birthday", "bedtime");
 
     private static final List<String> SMALL = Arrays.asList("i", "i'm", "that", "the", "a", "an", "my", "is", "am", "to", "of", "about", "me", "like",
             "likes", "love", "don't", "doesn't", "hate", "really", "said", "told", "you", "films", "movies", "shows");
