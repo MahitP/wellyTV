@@ -18,10 +18,13 @@ final class Shaders {
         "uniform half3 c0;\n" +              // palette: background, middle and highlight
         "uniform half3 c1;\n" +
         "uniform half3 c2;\n" +
+        // Whole numbers below 2^24 only: the usual fract(p * 123.34) hash rounds differently from cell to cell on a
+        // Mali-G52 (TCL), which cut the sky with straight seams. Frost has the same one.
+        "float mod289(float v) { return v - 289.0 * floor((v + 0.5) / 289.0); }\n" +
         "float hash(float2 p) {\n" +
-        "  p = fract(p * float2(123.34, 456.21));\n" +
-        "  p += dot(p, p + 45.32);\n" +
-        "  return fract(p.x * p.y);\n" +
+        "  float h = mod289(p.x);\n" +
+        "  h = mod289(mod289((34.0 * h + 1.0) * h) + mod289(p.y));\n" +
+        "  return mod289((34.0 * h + 1.0) * h) / 289.0;\n" +
         "}\n" +
         "float noise(float2 p) {\n" +
         "  float2 i = floor(p);\n" +

@@ -92,7 +92,7 @@ if [ "$what" = all ] || [ "$what" = android ]; then
     done
   fi
   android_jar="$(ls -d "$sdk"/platforms/android-*/android.jar 2>/dev/null | sort -V | tail -1)"
-  javac -cp "out/classes:$android_jar" -d "$watch_classes" tools/RecsWatchTest.java tools/DebloatTest.java tools/WellyBotTest.java tools/KeepDebuggingTest.java tools/PhoneRemoteTest.java tools/SoundscapeTest.java tools/HolidayTest.java tools/ScreenTimeTest.java tools/AmbientTest.java tools/SpringTest.java tools/GlanceTest.java tools/RemindersTest.java tools/SceneSpecTest.java tools/ClockInkTest.java tools/KidsTest.java tools/HomeAssistantTest.java tools/MoveTvTest.java tools/PerformanceTest.java tools/HistoryTest.java tools/KasaTest.java tools/WallpaperVeilTest.java tools/InsightTest.java tools/PrinterTest.java tools/WellmereTest.java
+  javac -cp "out/classes:$android_jar" -d "$watch_classes" tools/RecsWatchTest.java tools/DebloatTest.java tools/WellyBotTest.java tools/KeepDebuggingTest.java tools/PhoneRemoteTest.java tools/SoundscapeTest.java tools/HolidayTest.java tools/ScreenTimeTest.java tools/AmbientTest.java tools/SpringTest.java tools/GlanceTest.java tools/RemindersTest.java tools/SceneSpecTest.java tools/ClockInkTest.java tools/KidsTest.java tools/HomeAssistantTest.java tools/MoveTvTest.java tools/PerformanceTest.java tools/HistoryTest.java tools/KasaTest.java tools/WallpaperVeilTest.java tools/InsightTest.java tools/PrinterTest.java tools/WellmereTest.java tools/FrostTest.java
   java -cp "$watch_classes:out/classes:$android_jar" dev.mahit.tv.RecsWatchTest
   java -cp "$watch_classes:out/classes:$android_jar" dev.mahit.tv.PrinterTest   # a printer's ink, read over IPP
   java -cp "$watch_classes:out/classes:$android_jar" dev.mahit.tv.WellmereTest   # whose recent sites the Top Shelf shows
@@ -142,6 +142,7 @@ if [ "$what" = all ] || [ "$what" = android ]; then
   javac -cp "$watch_classes/json:out/classes:$android_jar" -d "$watch_classes" tools/KeyKindTest.java
   java -cp "$watch_classes:$watch_classes/json:out/classes:$android_jar" dev.mahit.tv.KeyKindTest   # keys and links sent from a phone
   java -cp "$watch_classes:$watch_classes/json:out/classes:$android_jar" dev.mahit.tv.HistoryTest   # imported watch history
+  java -cp "$watch_classes:$watch_classes/json:out/classes:$android_jar" dev.mahit.tv.FrostTest   # the aurora's noise
   java -cp "$watch_classes:$watch_classes/json:out/classes:$android_jar" dev.mahit.tv.InsightTest   # InSight: the music credits
   javac -cp "$watch_classes/json:out/classes:$android_jar" -d "$watch_classes" tools/McpTest.java tools/WellyBrainTest.java tools/WellyMemoryTest.java tools/TasteTest.java tools/SeasonsTest.java tools/ForYouTest.java tools/WellyPicksTest.java tools/WellyWordsTest.java tools/WellyLineTest.java
   java -cp "$watch_classes:$watch_classes/json:out/classes:$android_jar" dev.mahit.tv.WellyLineTest   # the one line Welly says first

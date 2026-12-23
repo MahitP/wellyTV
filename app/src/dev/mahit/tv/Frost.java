@@ -57,11 +57,15 @@ final class Frost {
         return out;
     }
 
-    private static float hash(float x, float y) {
-        x = fract(x * 123.34f);
-        y = fract(y * 456.21f);
-        float d = x * (x + 45.32f) + y * (y + 45.32f);
-        return fract((x + d) * (y + d));
+    /** Whole numbers below 2^24 only, so nothing is rounded: the same value here and on every GPU (Shaders.COMMON's). */
+    static float hash(float x, float y) {
+        float h = mod289(x);
+        h = mod289(mod289((34 * h + 1) * h) + mod289(y));
+        return mod289((34 * h + 1) * h) / 289;
+    }
+
+    private static float mod289(float v) {
+        return v - 289 * (float) Math.floor((v + 0.5f) / 289);
     }
 
     private static float noise(float x, float y) {

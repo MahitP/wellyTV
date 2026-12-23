@@ -179,7 +179,7 @@ final class WellyKnow {
             if (l.optBoolean("on") && l.optBoolean("reachable")) on.add(l.optString("name"));
         }
         r.say = lights == null || lights.length() == 0 ? Ui.tr("There are no lights yet. Add one on the Home tab.")
-                : Ui.plural("plural|one:{n} light on|other:{n} lights on", on.size()) + (on.isEmpty() ? "" : " · " + android.text.TextUtils.join(", ", on));
+                : on.isEmpty() ? Ui.tr("Lights off.") : Ui.plural("plural|one:{n} light on|other:{n} lights on", on.size()) + " · " + android.text.TextUtils.join(", ", on);
         return r;
     }
 
