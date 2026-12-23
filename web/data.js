@@ -56,6 +56,21 @@ var Place = (function () {
   };
 })();
 
+/** The channel a game is on ("CBS"), or '' (over, none announced, outside the US). GameOn.java's rules, for the name only. */
+function gameChannel(c, state) {
+  var spanish = /^(Telemundo|Tele|Universo|ESPN Deportes|Fox Deportes)$/, other = '';
+  var said = {'USA Net': 'USA Network', Tele: 'Telemundo', BTN: 'Big Ten Network', CBSSN: 'CBS Sports Network', SECN: 'SEC Network', ACCN: 'ACC Network'};
+  var all = (c && (c.geoBroadcasts || c.broadcasts)) || [];
+  if (state === 'post' || !Place.fahrenheit) return '';   // Place.fahrenheit: a TV in the US
+  for (var i = 0; i < all.length; i++) {
+    var b = all[i] || {}, name = b.media && b.media.shortName;
+    if (!name || (b.type && /^radio$/i.test(b.type.shortName)) || (b.market && b.market.type !== 'National')) continue;
+    if (!spanish.test(name)) return said[name] || name;
+    other = other || said[name] || name;
+  }
+  return other;
+}
+
 /** `ms` within a day, whichever side of zero. */
 function floorDay(ms) { return ((ms % 86400000) + 86400000) % 86400000; }
 
@@ -353,6 +368,7 @@ var Data = (function () {
         }
         g.state = type.state === 'in' ? 1 : type.state === 'post' ? 2 : 0;
         g.detail = type.shortDetail || '';
+        g.channel = gameChannel(c, type.state);
         g.start = Date.parse(e.date) || 0;
         if (g.home && g.away) out.push(g);
       }

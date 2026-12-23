@@ -460,6 +460,7 @@
       c.pickData = p;
     } else if (c.type === 'score') {
       el('div', 'league', box, c.league);
+      if (c.channel) el('div', 'channel', box, c.channel);
       team(box, c.away, c.awayScore, c.awayScore > c.homeScore);
       team(box, c.home, c.homeScore, c.homeScore > c.awayScore);
       el('div', 'status', box, c.status);
@@ -1117,7 +1118,8 @@
         if (!c || !c.competitors || c.competitors.length < 2) continue;
         var h = c.competitors[0].homeAway === 'home' ? c.competitors[0] : c.competitors[1], a = h === c.competitors[0] ? c.competitors[1] : c.competitors[0];
         var g = {type: 'score', league: league.toUpperCase(), home: h.team.abbreviation, away: a.team.abbreviation,
-          homeScore: parseInt(h.score, 10) || 0, awayScore: parseInt(a.score, 10) || 0, status: (c.status || json.events[i].status).type.shortDetail};
+          homeScore: parseInt(h.score, 10) || 0, awayScore: parseInt(a.score, 10) || 0, status: (c.status || json.events[i].status).type.shortDetail,
+          channel: gameChannel(c, (c.status || json.events[i].status).type.state)};
         games.push(g);
         if (list.length < 4) list.push(g);
       }

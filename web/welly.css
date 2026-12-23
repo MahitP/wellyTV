@@ -49,8 +49,9 @@
 #welly .watch .m { bottom: 22px; }
 #welly .card.score { width: 300px; }
 #welly .score .league, #welly .weather .place { position: absolute; left: 26px; top: 22px; font-size: 23px; font-weight: 600; letter-spacing: 0.04em; color: rgba(255, 255, 255, 0.6); }
+#welly .score .channel { position: absolute; right: 26px; top: 22px; max-width: 150px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 23px; color: rgba(255, 255, 255, 0.6); }
 #welly .score .team { position: relative; height: 48px; margin: 0 26px; font-size: 26px; font-weight: 600; line-height: 48px; color: rgba(255, 255, 255, 0.62); }
-#welly .score .team:nth-child(2) { margin-top: 64px; }
+#welly .score .league + .team, #welly .score .channel + .team { margin-top: 64px; }
 #welly .score .team.ahead { color: #FFF; }
 #welly .score .score { position: absolute; right: 0; top: 0; font-size: 32px; -webkit-font-feature-settings: 'tnum'; font-feature-settings: 'tnum'; }
 #welly .score .status, #welly .home .state { position: absolute; left: 26px; bottom: 22px; font-size: 23px; color: rgba(255, 255, 255, 0.6); }
