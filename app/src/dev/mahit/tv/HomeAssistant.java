@@ -276,13 +276,14 @@ final class HomeAssistant {
         }
         final Context app = c.getApplicationContext();
         final String before = ctl.state;
+        final String service = service(ctl);   // before the tile flips: the AC's goes by its state
         if (toggles(ctl.domain)) ctl.state = flipped(ctl);
         IO.execute(() -> {
             boolean ok;
             String token = "";
             try {
                 token = token(app);
-                request(token, "POST", "/api/services/" + service(ctl), "{\"entity_id\":" + JSONObject.quote(ctl.entity) + "}");
+                request(token, "POST", "/api/services/" + service, "{\"entity_id\":" + JSONObject.quote(ctl.entity) + "}");
                 ok = true;
             } catch (IOException e) {
                 AppLog.w("home assistant: " + ctl.entity + ": " + e.getMessage());

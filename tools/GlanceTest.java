@@ -87,6 +87,31 @@ public final class GlanceTest {
                             + " Team standup@" + standup + " "),
                     "calendar: one-off, all-day, yearly, weekly BYDAY, EXDATE and RECURRENCE-ID; ended, cancelled and past left out: " + got);
         }
+        {
+            java.util.TimeZone utc = java.util.TimeZone.getTimeZone("UTC");
+            java.util.Calendar at = java.util.Calendar.getInstance(utc);
+            at.clear();
+            at.set(2026, java.util.Calendar.DECEMBER, 8, 6, 0);
+            long now = at.getTimeInMillis();
+            String[][] rules = {
+                    {"20261013T150000Z", "FREQ=MONTHLY;BYDAY=2TU", "8"}, {"20261008T150000Z", "FREQ=MONTHLY;BYDAY=2TH", "10"},
+                    {"20261030T150000Z", "FREQ=MONTHLY;BYDAY=-1FR", ""}, {"20261010T150000Z", "FREQ=MONTHLY;BYDAY=TU;BYSETPOS=2", "8"},
+                    {"20261002T150000Z", "FREQ=MONTHLY;INTERVAL=2;BYDAY=2FR", "11"}, {"20251209T150000Z", "FREQ=YEARLY;BYMONTH=12;BYDAY=2TU", "8"},
+                    {"20261201T150000Z", "FREQ=DAILY;BYDAY=MO,TU,WE,TH,FR", "8 9 10 11 14"}, {"20261207T150000Z", "FREQ=DAILY;BYDAY=MO,WE;COUNT=2", "9"},
+                    {"20261202T150000Z", "FREQ=WEEKLY;BYDAY=MO,WE,FR;COUNT=4", "9"}, {"20261204T150000Z", "FREQ=WEEKLY;BYDAY=FR,MO;COUNT=3", "11"},
+                    {"20261008T150000Z", "FREQ=MONTHLY", "8"}};
+            at.set(2026, java.util.Calendar.DECEMBER, 15, 0, 0);
+            for (String[] r : rules) {
+                StringBuilder days = new StringBuilder();
+                for (Glance.Event e : Glance.icsEvents("BEGIN:VCALENDAR\nBEGIN:VEVENT\nDTSTART:" + r[0] + "\nRRULE:" + r[1] + "\nSUMMARY:x\nEND:VEVENT\nEND:VCALENDAR\n",
+                        now, at.getTimeInMillis(), utc, 20)) {
+                    java.util.Calendar c = java.util.Calendar.getInstance(utc);
+                    c.setTimeInMillis(e.start);
+                    days.append(days.length() == 0 ? "" : " ").append(c.get(java.util.Calendar.DAY_OF_MONTH));
+                }
+                check(days.toString().equals(r[2]), "calendar " + r[1] + ": December " + r[2] + ", not " + days);
+            }
+        }
         check(Glance.rssTitles("<rss><channel><title>Feed</title><item><title><![CDATA[One &amp; two]]></title></item>"
                 + "<item>\n<title>Tom &amp; Jerry&#39;s  day</title></item><item><title>Three</title></item></channel></rss>", 2)
                 .equals(java.util.Arrays.asList("One &amp; two", "Tom & Jerry's day")), "headlines: CDATA kept, entities decoded, at most 2");

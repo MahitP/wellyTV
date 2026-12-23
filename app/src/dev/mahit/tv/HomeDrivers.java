@@ -149,15 +149,24 @@ final class HomeDrivers {
         switch (a.brand) {
             case KASA: return kasaState(kasaInfo(KasaClient.send(a.host, SYSINFO)), a);
             case LIFX: return lifxState(lifxAsk(a, 101, new byte[0], 107));
-            case WIZ: return wizState(wizAsk(a.host, "{\"method\":\"getPilot\",\"params\":{}}"));
-            case WLED: return wledState(json(ok(Lan.http(a.host, Lan.HTTP, null, "GET", "/json/state", null, Lan.SMALL), PASSWORD).body));
-            case SHELLY: return shellyState(json(shelly(a, shellyRead(a.ref))), a.ref);
+            case WIZ: {
+                JSONObject r = wizAsk(a.host, WIZ_PILOT);
+                itself(a, r.optString("mac"));
+                return wizState(r);
+            }
+            case WLED:
+                itself(a);
+                return wledState(json(ok(Lan.http(a.host, Lan.HTTP, null, "GET", "/json/state", null, Lan.SMALL), PASSWORD).body));
+            case SHELLY:
+                itself(a);
+                return shellyState(json(shelly(a, shellyRead(a.ref))), a.ref);
             default: throw new IOException("no driver for " + a.brand);
         }
     }
 
     /** On or off; `level` 1–100 sets the brightness too (-1 leaves it). */
     static void write(HomeStore.Accessory a, HomeStore.Hub hub, boolean on, int level) throws IOException {
+        itself(a);
         switch (a.brand) {
             case KASA: kasaWrite(a, on, level); return;
             case LIFX: lifxWrite(a, on, level); return;
@@ -172,6 +181,44 @@ final class HomeDrivers {
             case HA: haWrite(hub, a.ref, on, level); return;
             default: throw new IOException("no driver for " + a.brand);
         }
+    }
+
+    /** When each accessory was last known to be the one at its address, by address and MAC. */
+    private static final Map<String, Long> ITSELF = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /**
+     * The router can give a light's address to another one of the same maker, which would answer and switch in its place.
+     * Before one is read or switched, it says who it is (asked again after a minute); the wrong one counts as no answer,
+     * and HomeBridge searches for the right one.
+     */
+    private static void itself(HomeStore.Accessory a) throws IOException {
+        Long at = ITSELF.get(a.host + a.uid);
+        if (a.uid.isEmpty() || at != null && System.nanoTime() - at < 60_000_000_000L) return;
+        switch (a.brand) {
+            case KASA:
+                try {
+                    JSONObject i = kasaInfo(KasaClient.send(a.host, SYSINFO));
+                    itself(a, i.optString("mac", i.optString("mic_mac", "")));
+                } catch (ConnectException e) {
+                    throw kasaClosed(e);
+                }
+                return;
+            case WIZ: itself(a, wizAsk(a.host, WIZ_PILOT).optString("mac")); return;
+            case WLED: itself(a, json(ok(Lan.http(a.host, Lan.HTTP, null, "GET", "/json/info", null, Lan.SMALL), PASSWORD).body).optString("mac")); return;
+            case SHELLY: itself(a, json(shelly(a, "/shelly")).optString("mac")); return;
+            default:   // LIFX is called by its own number, and hubs by their certificate or key
+        }
+    }
+
+    private static void itself(HomeStore.Accessory a, String mac) throws IOException {
+        String uid = KasaClient.mac(mac), mine = KasaClient.mac(a.uid);
+        if (!uid.isEmpty() && !mine.isEmpty() && !uid.equals(mine)) throw new IOException("another device at this address");
+        ITSELF.put(a.host + a.uid, System.nanoTime());
+    }
+
+    /** There, but its port is closed: the newer firmware. */
+    private static IOException kasaClosed(ConnectException e) {
+        return KasaClient.refused(e) ? new Refused(NEW_TPLINK) : e;
     }
 
     /** Every accessory of a hub, with its state: by ref. */
@@ -335,8 +382,7 @@ final class HomeDrivers {
     }
 
     static State kasaState(JSONObject i, HomeStore.Accessory a) throws IOException {
-        String uid = KasaClient.mac(i.optString("mac", i.optString("mic_mac", "")));
-        if (!uid.isEmpty() && !a.uid.isEmpty() && !uid.equals(a.uid)) throw new IOException("another device at this address");
+        itself(a, i.optString("mac", i.optString("mic_mac", "")));
         if (a.ref.startsWith("child:")) {
             JSONArray c = i.optJSONArray("children");
             for (int n = 0; c != null && n < c.length(); n++) {
@@ -371,8 +417,7 @@ final class HomeDrivers {
         try {
             reply = KasaClient.send(a.host, request);
         } catch (ConnectException e) {
-            if (!KasaClient.refused(e)) throw e;
-            throw new Refused(NEW_TPLINK);   // there, but its port is closed: the newer firmware
+            throw kasaClosed(e);
         }
         if (reply.matches("(?s).*\"err_code\"\\s*:\\s*-?[1-9].*")) throw new IOException("Kasa refused");
     }
@@ -469,6 +514,7 @@ final class HomeDrivers {
     // MARK: - WiZ (UDP 38899, JSON)
 
     private static final int WIZ_PORT = 38899;
+    private static final String WIZ_PILOT = "{\"method\":\"getPilot\",\"params\":{}}";
     private static final String WIZ_SYSTEM = "{\"method\":\"getSystemConfig\",\"params\":{}}";
 
     static String wizSet(boolean on, int level) {
