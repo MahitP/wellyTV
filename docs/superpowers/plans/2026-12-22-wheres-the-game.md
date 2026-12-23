@@ -1,6 +1,6 @@
 # Where's the Game Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [x]`) syntax for tracking.
 
 **Goal:** Every score that's playing or to come names its channel, and OK on Welly's score card opens that channel's app.
 
@@ -50,23 +50,23 @@ outside the US), with `String channel`, `String app` (null: none), `String pkg` 
 
 **Interfaces:** Consumes `GameOn.of`. Produces `static Predicate<String> HomeApps.gameApps(Context)`: null outside the US, else "can this package be opened".
 
-- [ ] **Step 1:** the card's last line, "On {channel}", then "  ·  " and the app when its name differs; the two teams move up to make room.
-- [ ] **Step 2:** `scores` and `team` put `channel` and `app` in each game's JSON; `WellySay` ends the next game with the channel.
-- [ ] **Step 3:** OK: no app, nothing; app missing, "That app isn't on this TV."; else `HomeApps.open` (it asks for a locked app's passcode).
-- [ ] **Step 4:** "On {channel}" in all 29 catalogues; `python3 tools/translate.py --check`. Commit.
+- [x] **Step 1:** the card's last line, "On {channel}", then "  ·  " and the app when its name differs; the two teams move up to make room.
+- [x] **Step 2:** `scores` and `team` put `channel` and `app` in each game's JSON; `WellySay` ends the next game with the channel.
+- [x] **Step 3:** OK: no app, nothing; app missing, "That app isn't on this TV."; else `HomeApps.open` (it asks for a locked app's passcode).
+- [x] **Step 4:** "On {channel}" in all 29 catalogues; `python3 tools/translate.py --check`. Commit.
 
 ### Task 3: The TV tab's Scores card
 
 **Files:** Modify `HomeData.java` (`Game.channel`, `parseGames(String, Predicate<String>)`), `GlanceView.java`, `tools/WeatherParseTest.java`.
 
-- [ ] **Step 1: The failing test:** a coming game on CBS has channel "CBS", a finished one has none, and `parseGames(body, null)` has none.
-- [ ] **Step 2:** the channel after the time (or the live clock), "8:15 PM  ·  CBS". Run the test. Commit.
+- [x] **Step 1: The failing test:** a coming game on CBS has channel "CBS", a finished one has none, and `parseGames(body, null)` has none.
+- [x] **Step 2:** the channel after the time (or the live clock), "8:15 PM  ·  CBS". Run the test. Commit.
 
 ### Task 4: LG and Samsung
 
 **Files:** Modify `web/data.js` (`gameChannel(competition, state)`), `web/glance.js`, `web/welly.js`, `web/welly.css`. Create `tools/web-gameon-test.js`; run it in `tools/check.sh` (web).
 
-- [ ] **Step 1: The failing test:** the same channel rules as Task 1, names only, "" outside the US. **Step 2:** write it. **Step 3:** run, look at it in the browser, commit.
+- [x] **Step 1: The failing test:** the same channel rules as Task 1, names only, "" outside the US. **Step 2:** write it. **Step 3:** run, look at it in the browser, commit.
 
 ### Task 5: Notes and all checks
 

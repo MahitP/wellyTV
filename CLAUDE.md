@@ -545,7 +545,9 @@ entries; its system pieces are in `PROTECTED`. USB debugging opens ADB on 5555 t
   (recommendations) and `when` (soon, cinemas), and says where an off-app title rents (`rent_or_buy`). `title_info`: a film
   series in order (collections), a show's next episode, the trailer in SmartTube or YouTube. `rate` ("not for me" swaps the
   first card and keeps the dislike; "I loved that" is the last watched) is personal, on the TV. `scores` with `team`/`mine`:
-  ESPN's team schedule. `know` `watched`: the diary by month. `wikipedia` (owner's OK, 2026-12-15): the TV's language's
+  ESPN's team schedule. Every game playing or to come says its channel and app (`GameOn`, pure: US only, a Spanish channel only
+  when alone, radio and local ones left out; which app shows which channel changes every summer): OK on the card opens the app
+  (`openGame`), the TV tab's card and the web (`gameChannel` in web/data.js) name the channel. `know` `watched`: the diary by month. `wikipedia` (owner's OK, 2026-12-15): the TV's language's
   edition, else English, the best match's description and lead (never a disambiguation page); only the search words go.
   Step 4 (routines, and Welly speaks first, built 2026-12-15): `routine` keeps up to 10 per profile in `WellyMemory`
   ("when I say movie night, lights off and open Netflix"), only steps `WellyWords` understands alone (`steps`); saying the
