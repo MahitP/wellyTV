@@ -74,6 +74,7 @@ public final class RemindersTest {
         check(back.get(1).text.equals("check the oven"), "tabs and newlines become spaces: " + back.get(1).text);
         check(Reminders.Plan.next(back).due == 100, "the earliest is next");
         check(Reminders.Plan.next(new ArrayList<>()) == null, "none: null");
+        check(Reminders.Plan.has(back, new Reminders.Item(back.get(0).due, back.get(0).text)) && !Reminders.Plan.has(back, new Reminders.Item(1, "gone")), "still on the list");
         check(Reminders.Plan.cancel(back, "OVEN") == 1 && back.size() == 2, "cancel by a word, any case");
         check(Reminders.Plan.cancel(back, "nothing like it") == 0, "no match: none go");
         check(Reminders.Plan.cancel(back, "all") == 2 && back.isEmpty(), "all");

@@ -371,6 +371,7 @@ final class HomeDrivers {
         try {
             reply = KasaClient.send(a.host, request);
         } catch (ConnectException e) {
+            if (!KasaClient.refused(e)) throw e;
             throw new Refused(NEW_TPLINK);   // there, but its port is closed: the newer firmware
         }
         if (reply.matches("(?s).*\"err_code\"\\s*:\\s*-?[1-9].*")) throw new IOException("Kasa refused");

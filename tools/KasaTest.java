@@ -31,6 +31,11 @@ public final class KasaTest {
         check(KasaClient.learned("192.168.1.60|001122334455|192.168.1.42", "192.168.1.200") == null, "config changed: forgotten");
         check(KasaClient.learned("192.168.1.60||192.168.1.42", "192.168.1.60") == null, "no MAC");
         check(KasaClient.learned("junk", "192.168.1.60") == null && KasaClient.learned(null, "x") == null, "nothing kept");
+        // why it didn't answer: only a closed port means newer firmware
+        String failed = "failed to connect to /192.168.1.22 (port 9999) after 1500ms: isConnected failed: ";
+        check(KasaClient.refused(new java.net.ConnectException(failed + "ECONNREFUSED (Connection refused)")), "there, port closed");
+        check(!KasaClient.refused(new java.net.ConnectException(failed + "EHOSTUNREACH (No route to host)")), "unplugged");
+        check(!KasaClient.refused(new java.net.SocketTimeoutException()), "no answer in time");
         System.out.println("KasaTest: " + checks + " checks passed");
     }
 }

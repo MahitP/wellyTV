@@ -104,6 +104,13 @@ public final class WellyMemoryTest {
         check(g.noticed(9).size() == 1 && g.noticed(9).get(0).contains("heard on"), "something coming up, with its day");
         g.addTurn("user", "hi");
         check(g.noticed(9).isEmpty() && g.talkedAt() > 0, "gone two weeks later");
+        WellyMemory chat = new WellyMemory(new File(dir, "chat.json"), true);
+        chat.addTurn("user", "my exam is on Friday", now - 7 * day);
+        chat.addTurn("assistant", "Good luck!", now - 7 * day);
+        check(chat.turns().size() == 2, "one chat");
+        chat.addTurn("user", "hi", now);
+        chat.addTurn("assistant", "Hey!", now + 1000);
+        check(chat.turns().size() == 2 && chat.turns().get(0)[1].equals("hi"), "last week's Friday isn't this one");
         for (int i = 0; i < WellyMemory.NOTICED + 5; i++) g.notice("other", "guess " + i, 0, now);
         check(g.noticed(999).size() == WellyMemory.NOTICED && g.noticed(999).get(0).equals("guess 5"), "the oldest guess makes room");
         g.ask(35, now);

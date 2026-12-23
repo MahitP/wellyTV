@@ -249,10 +249,15 @@ final class KasaClient implements SmartHome.Bridge {
         d.problem = problem;
     }
 
+    /** There, with its port closed. An unplugged one is a ConnectException too on Android ("EHOSTUNREACH (No route to host)"). */
+    static boolean refused(Exception e) {
+        return e instanceof ConnectException && String.valueOf(e.getMessage()).contains("refused");
+    }
+
     private static void failed(SmartHome.Device d, Exception e) {
         // An address outside the TV's network: one from an older Wi-Fi. Refused on 9999 while the device is there: its
         // firmware moved to KLAP (port 80).
-        reached(d, !onThisNetwork(d.host) ? NOT_HERE : e instanceof ConnectException ? NEEDS_KLAP : NO_ANSWER);
+        reached(d, !onThisNetwork(d.host) ? NOT_HERE : refused(e) ? NEEDS_KLAP : NO_ANSWER);
         if (!(e instanceof SocketTimeoutException)) AppLog.w("Kasa " + d.fixture + ": " + e);
     }
 

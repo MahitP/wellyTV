@@ -61,6 +61,13 @@ public class WellyBrainTest {
             String n = own.getJSONObject(i).getJSONObject("function").getString("name");
             ok(names.add(n), n + " twice");
         }
+        // "Not another superhero movie" is a filter, not a subject to look for, and not the Top Shelf's picks.
+        WellyTools.Ask no = WellyTools.Ask.of(new JSONObject().put("kind", "movie").put("without", " superhero "));
+        ok(no.without.equals("superhero") && no.theme.isEmpty() && !no.open(), "what they don't want");
+        ok(WellyTools.Ask.of(new JSONObject().put("kind", "movie")).open(), "just something to watch");
+        WellyBrain.silence("big", 1000);
+        ok(WellyBrain.silent("big", 2000) && !WellyBrain.silent("small", 2000), "a brain that didn't answer rests, the others don't");
+        ok(!WellyBrain.silent("big", 1000 + 10 * 60_000L), "and is tried again after 10 minutes");
         System.out.println("WellyBrainTest: " + checks + " checks passed");
     }
 }

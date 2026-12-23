@@ -261,6 +261,13 @@ final class WellyLearn {
         return n;
     }
 
+    /** "Not another superhero one": left out of this search only. A genre, or else TMDB's keyword for it. */
+    void also(Never n, String what) {
+        String subject = Taste.subject("genre", what);
+        if (Taste.genre(what) > 0) n.genres.add(Taste.genre(what));
+        else if (!subject.isEmpty()) n.keywords.addAll(keywords(subject));
+    }
+
     private final Map<String, Set<Integer>> about = new HashMap<>();
 
     /** TMDB's keywords for a subject, one or many of it ("zombies" → zombie); none when it has no such word. */

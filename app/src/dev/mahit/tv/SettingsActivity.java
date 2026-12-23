@@ -2176,16 +2176,10 @@ public class SettingsActivity extends Activity {
             return Ui.plural("plural|one:{n} day ago|other:{n} days ago", minutes / 1440);
         }
 
-        /** The TV's IPv4 address on its network, or "Not connected". */
+        /** The TV's address on the home network (never a VPN's), or "Not connected". */
         private static String ipAddress(Context c) {
-            android.net.ConnectivityManager cm = c.getSystemService(android.net.ConnectivityManager.class);
-            android.net.LinkProperties lp = cm == null ? null : cm.getLinkProperties(cm.getActiveNetwork());
-            if (lp != null) {
-                for (android.net.LinkAddress la : lp.getLinkAddresses()) {
-                    if (la.getAddress() instanceof java.net.Inet4Address) return la.getAddress().getHostAddress();
-                }
-            }
-            return Ui.tr("Not connected");
+            InetAddress lan = KeyPage.lanAddress(c);
+            return lan == null ? Ui.tr("Not connected") : lan.getHostAddress();
         }
 
         private static String versionName(Context c) {
