@@ -39,6 +39,16 @@ public final class KidsTest {
         String[] limited = {"!kids 90", "com.google.android.youtube.tvkids"};
         check(AppLock.limitIn(limited) == 90, "Daily Limit: read from the first line");
         check(AppLock.limitIn(kids) == 0 && AppLock.limitIn(plain) == 0, "Daily Limit: none without a number");
+        String[] theirs = {"!kids 90 mia", "com.google.android.youtube.tvkids"};
+        check(AppLock.limitIn(theirs) == 90 && AppLock.limitOf(theirs).equals("mia") && AppLock.limitOf(limited).isEmpty(), "Daily Limit: whose it is");
+        String used = AppLock.addUse("", "2026-12-23", "mia", 60_000);
+        used = AppLock.addUse(used, "2026-12-23", "leo", 5_000);
+        used = AppLock.addUse(used, "2026-12-23", "mia", 60_000);
+        check(AppLock.usedIn(used, "2026-12-23", "mia") == 120_000 && AppLock.usedIn(used, "2026-12-23", "leo") == 5_000, "Daily Limit: each child's own time: " + used);
+        check(AppLock.usedIn(used, "2026-12-24", "mia") == 0 && AppLock.usedIn(AppLock.addUse(used, "2026-12-24", "mia", 1), "2026-12-24", "mia") == 1, "a new day starts from nothing");
+        check(AppLock.usedIn("rubbish\nmia x", "2026-12-23", "mia") == 0, "a broken file is no time");
+        check(AppLock.asksFor("dev.mahit.tv#all") == null && AppLock.asksFor("dev.mahit.tv#panel").equals("com.android.tv.settings")
+                && AppLock.asksFor("com.netflix.ninja").equals("com.netflix.ninja"), "the remote's buttons: All Apps is open, the Quick Panel is the TV's settings");
         check(AppLock.limitIn(new String[]{"!kids x"}) == 0, "Daily Limit: a bad number is none");
         check(!AppLock.lockedIn(limited, "com.google.android.youtube.tvkids", "dev.mahit.tv")
                 && AppLock.lockedIn(limited, "com.netflix.ninja", "dev.mahit.tv"), "Daily Limit: still Kids mode");

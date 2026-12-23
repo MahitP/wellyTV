@@ -52,7 +52,7 @@ final class ScreenTime {
         day.set(Calendar.MILLISECOND, 0);
         long now = System.currentTimeMillis();
         Tally t = new Tally(day.getTimeInMillis());
-        UsageEvents events = usm.queryEvents(day.getTimeInMillis(), now);
+        UsageEvents events = usm.queryEvents(day.getTimeInMillis() - 86_400_000L, now);   // from yesterday: an app open since before midnight
         UsageEvents.Event e = new UsageEvents.Event();
         while (events != null && events.getNextEvent(e)) t.event(e.getPackageName(), e.getEventType(), e.getTimeStamp());
         PackageManager pm = c.getPackageManager();
@@ -89,8 +89,9 @@ final class ScreenTime {
 
     /**
      * Foreground time per package from resume/pause events (1 = MOVE_TO_FOREGROUND / ACTIVITY_RESUMED,
-     * 2 = MOVE_TO_BACKGROUND / ACTIVITY_PAUSED). An app already in front at midnight counts from its first pause back
-     * to the start of the day; one still in front counts up to now. Pure Java, so tools/ScreenTimeTest runs it.
+     * 2 = MOVE_TO_BACKGROUND / ACTIVITY_PAUSED). Events from before `start` only say what was in front then: that counts
+     * from `start`. One still in front counts up to now. A shutdown (26) ends what was in front; a start without one (27,
+     * a power cut) drops it, since nobody knows when it ended. Pure Java, so tools/ScreenTimeTest runs it.
      */
     static final class Tally {
         private final long start;
@@ -102,13 +103,15 @@ final class ScreenTime {
         }
 
         void event(String pkg, int type, long at) {
+            if (type == 26) for (String open : new ArrayList<>(since.keySet())) event(open, 2, at);
+            if (type == 27) since.clear();
             if (pkg == null) return;
             if (type == 1) {
                 if (!since.containsKey(pkg)) since.put(pkg, at);
             } else if (type == 2) {
                 Long from = since.remove(pkg);
                 if (from == null && !seen.contains(pkg)) from = start;   // in front since before midnight
-                if (from != null) add(pkg, at - from);
+                if (from != null) add(pkg, at - Math.max(start, from));
             } else {
                 return;
             }
@@ -119,7 +122,7 @@ final class ScreenTime {
             Map<String, Long> out = new HashMap<>(total);
             for (Map.Entry<String, Long> s : since.entrySet()) {
                 Long t = out.get(s.getKey());
-                out.put(s.getKey(), (t == null ? 0 : t) + Math.max(0, now - s.getValue()));
+                out.put(s.getKey(), (t == null ? 0 : t) + Math.max(0, now - Math.max(start, s.getValue())));
             }
             return out;
         }

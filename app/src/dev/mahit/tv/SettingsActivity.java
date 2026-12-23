@@ -4311,6 +4311,7 @@ public class SettingsActivity extends Activity {
                     return;
                 case THEN_REMOVE:
                     ProfileManager.setPin(c, pinFor, "");
+                    AppLock.profileChanged(c);
                     say(Ui.trf("{name} has no passcode now.", "name", pinFor.name));
                     leavePin();
                     return;

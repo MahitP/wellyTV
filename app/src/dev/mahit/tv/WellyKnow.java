@@ -136,9 +136,7 @@ final class WellyKnow {
         }
         int limit = AppLock.kids(context) ? AppLock.dailyLimit(context) : 0;
         if (limit > 0 && ScreenTime.allowed(context)) {
-            long used = 0;
-            for (ScreenTime.Entry e : ScreenTime.today(context)) used += e.ms;
-            o.put("minutes_of_tv_left_today", Math.max(0, limit - used / 60_000));
+            o.put("minutes_of_tv_left_today", Math.max(0, limit - AppLock.use(context, who.id, 0) / 60_000));
         }
         WellyTools.Result r = new WellyTools.Result(o.toString());
         r.say = Ui.time(at) + " · " + java.text.DateFormat.getDateInstance(java.text.DateFormat.FULL, Ui.locale()).format(new Date(at));

@@ -21,7 +21,8 @@ final class KeysOverlay {
     private final WindowManager wm;
     private View dimmer, tint;
     private VolumeHud hud;
-    private boolean homeInFront = true, tintOn, bedtimeWatched;
+    private boolean tintOn, bedtimeWatched;
+    private volatile boolean homeInFront = true;
     /** Bedtime's tint: warm amber, light enough to read through. */
     private static final int TINT = 0xFFFF8A1F;
     private static final float TINT_ALPHA = 0.2f;
@@ -150,20 +151,34 @@ final class KeysOverlay {
         }
     }
 
-    private long timesUpAt;
+    private volatile long timesUpAt;
+    private volatile String limitWho = "";
+    private volatile long limitTotal = -1;   // the TV's Screen Time at the last look, -1 before the first
 
     /**
-     * Kids mode's Daily Limit (AppLock.limitOnFile): once today's time in apps reaches it, the home screen comes back
-     * over the app with "Time's up" (HomeActivity.EXTRA_TIMES_UP), again each minute an app is open. Off the main thread.
+     * Kids mode's Daily Limit (AppLock.limitIn): once the child's own time in apps today reaches it, the home screen comes
+     * back over the app with "Time's up" (HomeActivity.EXTRA_TIMES_UP), again each minute an app is open. Their time is what
+     * the TV's Screen Time grew by, minute by minute, while they were in. Off the main thread.
      */
     private void checkLimit() {
-        int limit = AppLock.limitOnFile(service);
-        if (limit <= 0 || homeInFront || System.currentTimeMillis() - timesUpAt < 55_000) return;
+        String[] lock = AppLock.onFile(service);
+        int limit = AppLock.limitIn(lock);
+        String who = AppLock.limitOf(lock);
+        if (limit <= 0 || !who.equals(limitWho)) {
+            limitWho = limit <= 0 ? "" : who;
+            limitTotal = -1;
+        }
+        if (limit <= 0) return;
         new Thread(() -> {
             if (!ScreenTime.allowed(service)) return;
-            long used = 0;
-            for (ScreenTime.Entry e : ScreenTime.today(service)) used += e.ms;
-            if (used < limit * 60_000L) return;
+            long total = 0, used;
+            for (ScreenTime.Entry e : ScreenTime.today(service)) total += e.ms;
+            synchronized (this) {
+                if (!who.equals(limitWho)) return;
+                used = AppLock.use(service, who, limitTotal < 0 ? 0 : total - limitTotal);
+                limitTotal = total;
+            }
+            if (used < limit * 60_000L || homeInFront || System.currentTimeMillis() - timesUpAt < 55_000) return;
             main.post(() -> {
                 if (homeInFront) return;
                 timesUpAt = System.currentTimeMillis();
