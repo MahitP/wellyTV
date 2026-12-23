@@ -87,10 +87,19 @@ public final class WeatherParseTest {
                 + "{\"date\":\"2026-12-09T00:00Z\",\"status\":{\"type\":{\"state\":\"post\",\"shortDetail\":\"Final\"}},\"competitions\":[{\"competitors\":["
                 + "{\"homeAway\":\"home\",\"score\":\"97\",\"team\":{\"abbreviation\":\"ATL\"}},{\"homeAway\":\"away\",\"score\":\"111\",\"team\":{\"abbreviation\":\"BOS\"}}]}]},"
                 + "{\"date\":\"2026-12-09T02:30Z\",\"status\":{\"type\":{\"state\":\"in\",\"shortDetail\":\"2:50 - 1st\"}},\"competitions\":[{\"competitors\":["
-                + "{\"homeAway\":\"home\",\"score\":\"13\",\"team\":{\"abbreviation\":\"MEM\"}},{\"homeAway\":\"away\",\"score\":\"23\",\"team\":{\"abbreviation\":\"SA\"}}]}]}]}");
+                + "{\"homeAway\":\"home\",\"score\":\"13\",\"team\":{\"abbreviation\":\"MEM\"}},{\"homeAway\":\"away\",\"score\":\"23\",\"team\":{\"abbreviation\":\"SA\"}}]}]}]}", null);
         ok(games.size() == 2 && "BOS".equals(games.get(0).away) && "97".equals(games.get(0).homeScore) && games.get(0).state == 2
                 && games.get(0).start == 1796774400000L, "a finished game, parsed");
         ok("SA".equals(HomeData.ordered(games).get(0).away), "the game playing comes first");
+        ok(games.get(1).channel.isEmpty(), "no channel outside the US");
+        // Where it's on, for a game playing or to come; a finished one says nothing.
+        String sides = "\"competitors\":[{\"homeAway\":\"home\",\"team\":{\"abbreviation\":\"BUF\"}},{\"homeAway\":\"away\",\"team\":{\"abbreviation\":\"KC\"}}]",
+                cbs = "\"geoBroadcasts\":[{\"market\":{\"type\":\"National\"},\"media\":{\"shortName\":\"CBS\"}}]", all = "";
+        for (String state : new String[] {"pre", "in", "post"}) {
+            all += (all.isEmpty() ? "" : ",") + "{\"date\":\"2026-12-27T18:00Z\",\"status\":{\"type\":{\"state\":\"" + state + "\"}},\"competitions\":[{" + sides + "," + cbs + "}]}";
+        }
+        games = HomeData.parseGames("{\"events\":[" + all + "]}", p -> false);
+        ok(games.size() == 3 && games.get(0).channel.equals("CBS") && games.get(1).channel.equals("CBS") && games.get(2).channel.isEmpty(), "the channel");
 
         System.out.println("WeatherParseTest: " + checks + " checks passed");
     }

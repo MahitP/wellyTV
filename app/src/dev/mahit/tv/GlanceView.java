@@ -524,7 +524,7 @@ final class GlanceView extends View {
                 if (shown++ == 4) break;
                 String score = g.state == 0 ? g.away + "  @  " + g.home : g.away + "  " + g.awayScore + " – " + g.homeScore + "  " + g.home;
                 row(c, score, 28, semibold(), 0xFFFFFFFF, shown == 1 ? 6 : 12);
-                row(c, g.state == 0 && g.start > 0 ? Ui.time(g.start) : g.detail, 22, regular(), g.state == 1 ? 0xFFFF453A : 0xB3FFFFFF, 2);
+                row(c, (g.state == 0 && g.start > 0 ? Ui.time(g.start) : g.detail) + (g.channel.isEmpty() ? "" : "  ·  " + g.channel), 22, regular(), g.state == 1 ? 0xFFFF453A : 0xB3FFFFFF, 2);
             }
         }
 
