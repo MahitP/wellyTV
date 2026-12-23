@@ -42,6 +42,9 @@ public final class WellyMemoryTest {
                 "call me on 555 123 4567", "I live at 12 Oak Street"}) {
             check(WellyMemory.secret(s) && m.tell("other", s, 0, now).equals(WellyMemory.SECRET), "refused: " + s);
         }
+        for (String s : new String[] {"the garage code is 4821", "alarm code 9911", "the safe's combination is 12 30 7"}) check(WellyMemory.secret(s), "a secret: " + s);
+        for (String s : new String[] {"my wifi password is hunter2", "the garage code is 4821", "a.b@mail.com is my mail"}) check(WellyMemory.tells(s), "gives one away: " + s);
+        for (String s : new String[] {"how do I change my Netflix password", "what is my password", "what's the garage code", "open Netflix"}) check(!WellyMemory.tells(s), "gives nothing away: " + s);
         check(!WellyMemory.secret("I like Tom Hanks films from 1994"), "a year isn't a number to hide");
         check(m.told().isEmpty(), "nothing secret was kept");
 
@@ -62,6 +65,17 @@ public final class WellyMemoryTest {
         m.tell("talk", "Brief", 0, now);
         check(m.talk().equals("brief") && m.told().size() == 3, "a voice from the list is the setting, not a line");
         m.tell("other", "I like football", 1, now);
+        int had = m.told().size();
+        Runnable back = m.before("title", "Heat");   // "I loved that", then Undo
+        m.tell("title", "Heat", 1, now);
+        back.run();
+        check(m.told().size() == had, "undone: nothing about it stays");
+        m.tell("title", "Heat", -1, now);
+        back = m.before("title", "heat");
+        m.tell("title", "Heat", 1, now);
+        back.run();
+        check(m.told().size() == had + 1 && m.told().get(had).like == -1, "undone: what they said before is back");
+        m.forget("heat");
         check(m.forget("that I like football").size() == 1 && m.told().size() == 3, "forget that I like football");
         check(m.forgetLast() != null && m.name().isEmpty(), "forget that: the newest");
 

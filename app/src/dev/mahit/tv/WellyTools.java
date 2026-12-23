@@ -1611,6 +1611,7 @@ final class WellyTools {
         if (p == null && !like && !last.isEmpty()) p = last.get(0);
         if (p == null && like) p = watchedLast("");
         if (p == null) return error("which title? say its name");
+        Runnable back = memory.before("title", p.title);
         Result kept = learn.remember(memory, "title", p.title, like ? 1 : -1);
         if (kept.failed) return kept;
         final String name = p.title;
@@ -1626,13 +1627,7 @@ final class WellyTools {
         }
         r.say = like ? Ui.trf("Got it, you loved {title}.", "title", name) : Ui.trf("Got it, {title} isn’t for you.", "title", name);
         r.acted = true;
-        r.back = () -> {
-            try {
-                learn.forget(memory, name);
-            } catch (Exception e) {
-                AppLog.w("Welly rate undo: " + e.getMessage());
-            }
-        };
+        r.back = back::run;
         return r;
     }
 
@@ -1719,6 +1714,8 @@ final class WellyTools {
         if (event == null) return JSONObject.NULL;
         JSONObject c = event.optJSONArray("competitions") == null ? null : event.optJSONArray("competitions").optJSONObject(0);
         JSONObject out = new JSONObject().put("date", event.optString("date")).put("name", event.optString("name"));
+        long at = WellyLine.time(event.optString("date"));
+        if (at > 0) out.put("when", new SimpleDateFormat("EEEE, MMMM d, h:mm a", Locale.US).format(new Date(at)));   // ESPN's is UTC: a night game reads as tomorrow
         JSONArray sides = c == null ? null : c.optJSONArray("competitors");
         for (int i = 0; sides != null && i < sides.length(); i++) {
             JSONObject t = sides.getJSONObject(i);

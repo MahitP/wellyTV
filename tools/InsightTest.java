@@ -80,6 +80,11 @@ public class InsightTest {
         JSONObject game = (JSONObject) WellyTools.game(event, "13");
         ok(game.optBoolean("won") && game.optBoolean("home") && game.optString("their_score").equals("111") && game.optString("other_score").equals("103")
                 && game.optString("against").equals("New Orleans Pelicans"), "the game, from their side: " + game);
+        java.util.TimeZone was = java.util.TimeZone.getDefault();
+        java.util.TimeZone.setDefault(java.util.TimeZone.getTimeZone("America/New_York"));
+        String local = ((JSONObject) WellyTools.game(event, "13")).optString("when");
+        java.util.TimeZone.setDefault(was);
+        ok(local.equals("Monday, December 14, 10:00 PM"), "in the TV's own time, not ESPN's: " + local);
         ok(WellyTools.game(null, "13") == JSONObject.NULL, "no game");
         // Where it's on: for the model, and at the end of what Welly says without one.
         JSONObject cbs = new JSONObject("{\"geoBroadcasts\":[{\"media\":{\"shortName\":\"CBS\"}}]}"), cw = new JSONObject("{\"geoBroadcasts\":[{\"media\":{\"shortName\":\"CW\"}}]}");

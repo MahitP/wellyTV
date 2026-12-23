@@ -1,8 +1,10 @@
 package dev.mahit.tv;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -30,15 +32,25 @@ final class WellyVeil {
     /** Another name hidden as {name} (the profile's own, when they asked to be called something else); {name} still shows as `me`. */
     WellyVeil also(String name) {
         if (name == null || name.trim().length() < 2 || real.containsValue(name.trim())) return this;
-        names.add(0, Pattern.compile("(?<![\\p{L}\\p{N}{])" + Pattern.quote(name.trim()) + "(?![\\p{L}\\p{N}}])"));
+        names.add(0, find(name.trim()));
         marks.add(0, "{name}");
         return this;
+    }
+
+    /** Names that are also words, months or an app: hidden only as written, with the capital ("open max", "it will rain"). */
+    private static final List<String> WORDS = Arrays.asList(("max will mark may april june august hope grace joy rose art bill jack frank dean sky summer autumn dawn faith "
+            + "chase hunter grant drew rob sue guy ray angel star rich miles mom dad mum guest kids me tv welly").split(" "));
+
+    /** In any case otherwise: speech, and words kept for matching, come in lower case. */
+    private static Pattern find(String name) {
+        return Pattern.compile("(?<![\\p{L}\\p{N}{])" + Pattern.quote(name) + "(?![\\p{L}\\p{N}}])",
+                WORDS.contains(name.toLowerCase(Locale.ROOT)) ? 0 : Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
     }
 
     private void add(String mark, String name) {
         if (name == null || name.trim().length() < 2) return;
         real.put(mark, name.trim());
-        names.add(Pattern.compile("(?<![\\p{L}\\p{N}{])" + Pattern.quote(name.trim()) + "(?![\\p{L}\\p{N}}])"));
+        names.add(find(name.trim()));
         marks.add(mark);
     }
 

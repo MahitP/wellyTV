@@ -839,9 +839,10 @@ final class WellyView extends View implements Choreographer.FrameCallback {
 
     /**
      * The profile using the TV (checked on resume and focus: one lookup, no work when it's the same). Someone else, or
-     * the TV locked and back as another: their own memory and a fresh greeting, never the last person's conversation.
+     * the TV locked and back as another: their own memory and a fresh greeting, never the last person's conversation. HomeView calls it when
+     * the profile changes too, so no computer asks with the last one's taste.
      */
-    private void person() {
+    void person() {
         ProfileManager.Profile p = ProfileManager.current(activity);
         if (p == profile && memory != null) {
             String name = memory.name().isEmpty() ? p.name : memory.name();

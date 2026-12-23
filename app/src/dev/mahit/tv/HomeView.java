@@ -5947,6 +5947,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
     private void applyProfile() {
         if (activity instanceof HomeActivity) ((HomeActivity) activity).profileApplied();
         touchedAt = 0;
+        welly.person();
         reload();
         invalidateProfileBackground();
         setLightButtons(HomeApps.topButtons());

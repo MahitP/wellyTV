@@ -230,6 +230,22 @@ final class WellyMemory {
         return "";
     }
 
+    /** What was said about the same thing before it's said anew; running it puts that back (Undo). */
+    synchronized Runnable before(String kind, String text) {
+        List<Told> were = new ArrayList<>();
+        for (Told t : told) if (same(t, kind, text)) were.add(t);
+        boolean no = wrong.contains(key(kind, text));
+        return () -> {
+            synchronized (this) {
+                drop(kind, text);
+                told.addAll(were);
+                Collections.sort(told, (a, b) -> Integer.compare(a.id, b.id));   // the newest is still the last
+                if (no) wrong.add(key(kind, text));
+                save();
+            }
+        };
+    }
+
     private Told add(String kind, String text, int like, long now) {
         Told n = new Told();
         n.id = nextId++;
@@ -386,13 +402,20 @@ final class WellyMemory {
         return Arrays.asList(s.toLowerCase(Locale.ROOT).replace('’', '\'').split("[^\\p{L}\\p{N}']+"));
     }
 
-    private static final Pattern SECRETS = Pattern.compile("(?i)\\b(?:pass ?(?:word|code|port)|pin (?:code|number|is)|my pin|social security|ssn|cvv|routing number|"
+    private static final Pattern SECRETS = Pattern.compile("(?i)\\b(?:pass ?(?:word|code|port)|pin (?:code|number|is)|my pin|(?:garage|door|gate|alarm|entry|lock|safe|building|security) code|combination (?:is|to|for)|social security|ssn|cvv|routing number|"
             + "(?:bank )?account number|api key|secret key)\\b|[\\w.+-]+@[\\w-]+\\.\\w+|(?:\\d[ -]?){7,}|"
             + "\\b\\d{1,5} (?:\\w+ ){1,3}(?:street|st|avenue|ave|road|rd|lane|ln|drive|dr|court|ct|boulevard|blvd|way|place|pl)\\b");
 
     /** Passwords, codes, card, bank, ID and phone numbers, emails and home addresses are never kept. Pure, for the test. */
     static boolean secret(String text) {
         return text != null && SECRETS.matcher(text).find();
+    }
+
+    private static final Pattern GIVEN = Pattern.compile("(?i)[@\\d]|\\b(?:pass ?(?:word|code)|pin|code|combination|number|key|ssn|cvv)\\b(?: \\w+){0,3}? (?:is|=) \\S+");
+
+    /** The secret itself is in these words ("the garage code is 4821"), not only a question about one: no brain hears it. Pure. */
+    static boolean tells(String text) {
+        return secret(text) && GIVEN.matcher(text).find();
     }
 
     // MARK: - Their Welly

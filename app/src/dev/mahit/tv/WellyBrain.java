@@ -91,7 +91,7 @@ final class WellyBrain {
     /** The same after a brain didn't answer; never the last one, which has nothing behind it. */
     private static final Map<String, Long> SILENT = new HashMap<>();
     private static final Pattern WATCHING = Pattern.compile("^\\s*(hey\\s+)?(welly[,!.\\s]*)?(what\\s+(am|was)\\s+i\\s+watching|"
-            + "continue\\s+watching|pick\\s+up\\s+where\\s+i\\s+left\\s+off|where\\s+(did\\s+)?i\\s+(leave|left)\\s+off)\\b.*",
+            + "continue\\s+watching|pick\\s+up\\s+where\\s+i\\s+left\\s+off|where\\s+(did\\s+)?i\\s+(leave|left)\\s+off)(?:\\s+(?:on\\s+(?:the|this|my)\\s+tv|right\\s+now|now|again|please))*[\\s?.!]*",
             Pattern.CASE_INSENSITIVE);
 
     private final WellyTools tools;
@@ -110,6 +110,10 @@ final class WellyBrain {
             List<String> names = new ArrayList<>();
             for (TvHome.Member x : TvHome.at(files).members()) names.add(x.name);
             return names;
+        };
+        WellyWords.routines = () -> {
+            WellyMemory m = this.memory;
+            return m == null ? java.util.Collections.<String>emptyList() : m.routines().keySet();
         };
     }
 
@@ -143,8 +147,13 @@ final class WellyBrain {
     /** "What am I watching?", "Continue watching", "Pick up where I left off": straight to the profile's WatchLog. */
     static boolean watching(String words) {
         String w = words.trim().replaceAll("[?.!…]+$", "");
-        return WATCHING.matcher(w).matches() || w.equalsIgnoreCase(Ui.tr("Continue watching"))
+        return asksWatching(words) || w.equalsIgnoreCase(Ui.tr("Continue watching"))
                 || w.equalsIgnoreCase(Ui.tr("Pick up where I left off"));
+    }
+
+    /** The same in English alone. Pure, for the test. */
+    static boolean asksWatching(String words) {
+        return WATCHING.matcher(words).matches();
     }
 
     /**
@@ -269,6 +278,12 @@ final class WellyBrain {
             return keep(m, words, r);
         }
         List<WellyWords.Call> own = WellyWords.parse(words);
+        if (own.isEmpty() && WellyMemory.tells(words)) {   // "my wifi password is …": no AI hears it, and it isn't kept
+            Reply r = new Reply();
+            r.text = Ui.tr("I don’t keep things like that. It’s safer.");
+            r.mood = "Curious";
+            return keep(m, words, r);
+        }
         Reply kept = null;
         if (WellyWords.personal(own)) {   // "I hate horror", "call me Max", "that wasn't me": done on the TV, whatever any AI makes of it
             kept = new Reply();

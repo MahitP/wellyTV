@@ -43,6 +43,9 @@ final class WellyWords {
     /** The names of the home's other TVs (TvHome), read when asked: only they make "carry on from the …" a TV. */
     static volatile java.util.function.Supplier<List<String>> tvs = Collections::emptyList;
 
+    /** The names of this profile's routines, as routineName has them, read when asked. */
+    static volatile java.util.function.Supplier<java.util.Collection<String>> routines = Collections::emptyList;
+
     /** `said` names one of tvs: the whole name or whole words of it, "the" and a closing "TV" left out ("tv" alone names none). */
     static boolean knownTv(String said) {
         String want = tvWords(said);
@@ -118,11 +121,13 @@ final class WellyWords {
         on("(?:turn on |turn off )?do not disturb(?: on| off)?|(?:turn |switch )?do not disturb (?:on|off)", m ->
                 new Call("do_not_disturb", "on", m.group().contains("off") ? "false" : "true"));
         // Reminders
+        on("remind me (.+)", m -> remind(m.group(1)));   // where the time and the words part is known by which part is a time; the next two only say it isn't one
         on("remind me (in .+?|at .+?|tomorrow .+?|tonight .+?) (?:to|about|that) (.+)", m -> new Call("reminder", "action", "set", "when", m.group(1), "text", m.group(2)));
         on("remind me (?:to|about|that) (.+?) ((?:in (?:\\d|an? |half|one|two|three|four|five|ten|fifteen|twenty|thirty)|at (?:\\d|noon|midnight)|tomorrow|tonight).*)", m ->
                 new Call("reminder", "action", "set", "when", m.group(2), "text", m.group(1)));
         on("(?:what are |show |list )?my reminders|what reminders do i have", m -> new Call("reminder", "action", "list"));
         on("(?:cancel|delete|clear|forget) (?:all )?(?:my |the )?reminders?", m -> new Call("reminder", "action", "cancel", "text", "all"));
+        on("(?:cancel|delete|remove|forget) (?:my |the )?reminder (?:about|to|for|that) (?:the |my )?(.+)", m -> new Call("reminder", "action", "cancel", "text", m.group(1)));
         on("(?:cancel|delete) (?:my |the )(.+) reminder", m -> new Call("reminder", "action", "cancel", "text", m.group(1)));
         // What's going on
         on("(?:what'?s|what is|how'?s|how is) the (?:weather|forecast)(?: like)?(?: (?:today|now|right now|outside|tonight))?|(?:the )?(?:weather|forecast)|how (?:hot|cold|warm) is it(?: outside)?", m -> new Call("weather"));
@@ -143,7 +148,11 @@ final class WellyWords {
         // Routines (design §9): kept and run on the TV
         on("when i say (.+)", m -> routine(m.group(1)));
         on("(?:what|which) routines (?:do i have|have i got)|(?:list |show (?:me )?)?my routines", m -> new Call("routine", "action", "list"));
-        on("(?:delete|remove|forget) (?:the |my )?(.+?) routine|(?:delete|remove) (?:the |my )?(?!(?:that|this|it|them|everything|all)$)((?:(?! from | on | in ).)+)", m -> new Call("routine", "action", "delete", "name", routineName(first(m, 1, 2))));
+        on("(?:delete|remove|forget) (?:the |my )?(.+?) routine", m -> new Call("routine", "action", "delete", "name", routineName(m.group(1))));
+        on("(?:delete|remove) (?:the |my )?(.+)", m -> {   // without the word, only one there is: "delete Netflix" isn't about a routine
+            String name = routineName(m.group(1));
+            return routines.get().contains(name) ? new Call("routine", "action", "delete", "name", name) : null;
+        });
         // What Welly remembers (design §6): the TV's own business, answered before any AI
         on("(?:that'?s wrong,? |actually,? |no,? )?i (?:really |do |actually )?(love|like|adore|enjoy|hate|can'?t stand|don'?t like|do not like|dislike|am not into|'?m not into) "
                 + "(?!(?:it|this|that|them|you|him|her)(?: |$)|to )(.+?)(?: now| too| a lot| so much| anymore)?", m -> like(m.group(1), m.group(2)));
@@ -151,8 +160,8 @@ final class WellyWords {
                 new Call("remember", "kind", m.group(1).matches("act.*|dir.*") ? "person" : m.group(1).equals("franchise") ? "franchise" : "title", "about", m.group(2), "like", "true"));
         on("(.+?) (?:is|are) my (?:all.?time )?(?:favou?rites?|fave|comfort show|guilty pleasure)(?: ever| of all time)?|i'?m (?:a )?(?:such a )?(?:big|huge|massive) fan of (.+)|i'?m (?:really |so |totally )?(?:obsessed with|hooked on|into) (.+)"
                 + "|i'?m a (?:big|huge|massive) (.+?) fan", m -> taste(first(m, 1, 2, 3, 4), true, false));
-        on("i'?m (?:so |really |kind of |a bit )?(?:sick|tired|bored) of (.+)|(.+?) (?:bores?|scares?|creeps?) me(?: out| to death)?|i(?:'?ve)? never (?:really )?(?:liked|got(?:ten)? into) (.+)", m -> taste(first(m, 1, 2, 3), false, true));
-        on("(?:please )?call me (.+)|my name is (.+)", m -> new Call("remember", "kind", "name", "about", capitals(first(m, 1, 2))));
+        on("i'?m (?:so |really |kind of |a bit )?(?:sick|tired|bored) of (.+)|(?!.*(?: never|n't| not|no longer) (?:bore|scare|creep))(.+?) (?:bores?|scares?|creeps?) me(?: out| to death)?|i(?:'?ve)? never (?:really )?(?:liked|got(?:ten)? into) (.+)", m -> taste(first(m, 1, 2, 3), false, true));
+        on("(?:please )?call me (?!(?:later|back|when|if|a|an|at|in|on|after|before|by|up|out|again|now|then|soon|maybe|tomorrow|tonight|crazy)(?: |$))(.+)|my name is (.+)", m -> new Call("remember", "kind", "name", "about", capitals(first(m, 1, 2))));
         on("forget (?:everything|all of it|all about me|what you know about me)|(?:wipe|clear|erase) (?:your|my) memory", m -> new Call("show_setting", "key", "welly.forget"));
         on("forget (?:that|it|this)", m -> new Call("forget"));
         on("forget (?:that )?(.+)", m -> new Call("forget", "what", m.group(1)));
@@ -206,8 +215,46 @@ final class WellyWords {
 
     /** What to do for these words; empty when they aren't a plain request. All parts of "x and y" must be ones. */
     static List<Call> parse(String words) {
-        String w = tidy(words);
+        List<Call> all = plain(tidy(words));
+        String said = words == null ? "" : words.replace('’', '\'').replaceAll("\\s+", " "), low = said.toLowerCase(Locale.ROOT);
+        for (Call c : all) {   // "Tom Hanks" as it was said: what's kept is shown, and names in it are found by their capitals
+            String about = c.tool.equals("remember") ? c.args.get("about") : null;
+            int at = about == null || low.length() != said.length() ? -1 : low.indexOf(about);
+            if (at >= 0) c.args.put("about", said.substring(at, at + about.length()));
+        }
+        return all;
+    }
+
+    private static final Pattern TASTE = Pattern.compile("i (?:really |do |actually )?(love|like|adore|enjoy|hate|can'?t stand|don'?t like|do not like|dislike) .+");
+
+    /** "I love comedies but hate horror", "I don't like horror or war movies": one taste each; null when it's one title ("Romeo and Juliet") or no taste. */
+    private static List<Call> tastes(String w) {
+        Matcher first = TASTE.matcher(w);
+        if (!first.matches()) return null;
+        String[] parts = w.split(",? (?:but|and|or) (?:(?:also|really|i) )*|, ");
+        if (parts.length < 2 || parts.length > 6) return null;
+        boolean or = w.contains(" or ") && !w.contains(" and ");
+        String verb = first.group(1);
+        List<Call> all = new ArrayList<>();
+        for (int i = 0; i < parts.length; i++) {
+            String p = i == 0 ? parts[i] : "i " + parts[i];
+            Matcher own = TASTE.matcher(p);
+            boolean said = own.matches();
+            if (said) verb = own.group(1);
+            else p = "i " + verb + " " + parts[i];
+            Call c = one(p);
+            if (c == null || !c.tool.equals("remember")) return null;
+            // Carried over only for what can't be a part of one title: a genre, or "or" ("I hate Saw or Hostel").
+            if (i > 0 && !said && !or && (Taste.only(c.args.get("about")) == 0 || Taste.only(all.get(all.size() - 1).args.get("about")) == 0)) return null;
+            all.add(c);
+        }
+        return all;
+    }
+
+    private static List<Call> plain(String w) {
         if (w.isEmpty() || w.length() > 200) return Collections.emptyList();
+        List<Call> tastes = tastes(w);
+        if (tastes != null) return tastes;
         if (!w.startsWith("remind me") && !w.startsWith("when i say")) {   // "remind me to feed the cat and the dog" is one, and a routine
             String[] parts = w.split("\\s*(?:,? and then |,? then |,? and (?!a half)|, )\\s*");
             if (parts.length > 1 && parts.length <= 6) {
@@ -291,14 +338,20 @@ final class WellyWords {
         return out.toString();
     }
 
+    /** "the first one", "any of those", "the ending": something on screen or in the story, not a taste to keep. */
+    private static final Pattern VAGUE = Pattern.compile("(?:this|that|these|those)(?: .*)?|(?:any|some|all|most|none|both|either|neither|one) of .+|(?:everything|anything|nothing|something)(?: .*)?"
+            + "|the (?:first|second|third|fourth|last|next|other|new|old|same)(?: (?:one|two|three|film|movie|show))?"
+            + "|the (?:one|ones|ending|end|beginning|start|idea|look|sound|voice|music|story|plot|acting|remote|tv)|the way (?:you|it|he|she|they|this|that) .+");
+
     private static Call like(String verb, String what) {
+        if (VAGUE.matcher(what).matches()) return null;
         boolean yes = verb.matches("love|like|adore|enjoy");
         return new Call("remember", "kind", "taste", "about", what, "like", yes ? "true" : "false");   // WellyLearn tells a genre from a title
     }
 
     /** A taste said in passing. `genre`: only one Welly knows, since "I'm sick of waiting" isn't about a film. */
     private static Call taste(String what, boolean yes, boolean genre) {
-        if (what.matches("(?:it|this|that|these|those|them|you|him|her|he|she|they|which|what|who)(?: .*)?") || genre && Taste.genre(what) == 0) return null;
+        if (VAGUE.matcher(what).matches() || what.matches("(?:it|this|that|these|those|them|you|him|her|he|she|they|which|what|who)(?: .*)?") || genre && Taste.only(what) == 0) return null;
         return new Call("remember", "kind", "taste", "about", what, "like", yes ? "true" : "false");
     }
 
@@ -355,8 +408,32 @@ final class WellyWords {
         return min < 1 || min > 240 ? null : new Call("sleep_timer", "minutes", String.valueOf(min));
     }
 
+    /** "call mom on friday at 8 pm", "at quarter to 10 to take the bread out": parted where one side is a time (Reminders.Plan). Null: neither is. */
+    private static Call remind(String said) {
+        long now = System.currentTimeMillis();
+        java.util.TimeZone tz = java.util.TimeZone.getDefault();
+        String[] w = said.split(" ");
+        List<String> words = java.util.Arrays.asList(w);
+        boolean first = w[0].matches("to|about|that");
+        for (int i = 1; i < w.length; i++) {
+            if (!first && w[i].matches("to|about|that") && i + 1 < w.length) {
+                String when = String.join(" ", words.subList(0, i));
+                if (Reminders.Plan.when(when, now, tz) > 0) return new Call("reminder", "action", "set", "when", when, "text", String.join(" ", words.subList(i + 1, w.length)));
+            }
+            if (first && i > 1 && w[i].matches("(?:in|at|on|by|around|this|tomorrow|tonight|today|(?:sun|mon|tues|wednes|thurs|fri|satur)day|\\d.*)")) {
+                String when = String.join(" ", words.subList(i, w.length));
+                if (w[i].matches("\\d.*") && !when.matches("\\d+(?:[:.]\\d\\d)? ?(?:am|pm|a\\.m|p\\.m)\\b.*")) continue;   // "chapter 5"
+                if (Reminders.Plan.when(when, now, tz) > 0) return new Call("reminder", "action", "set", "when", when, "text", String.join(" ", words.subList(1, i)));
+            }
+        }
+        return null;
+    }
+
+    private static final Pattern EVERY = Pattern.compile("every(?: single)?|(?:whole|entire)(?: house| home)?");
+
     private static Call lights(String on, String room, String other, String all) {
         String r = room != null ? room : other;
+        if (r == null && all.matches(".*\\ball\\b.*")) r = "all";
         String fixture = all.contains("lamp") ? "lamp" : all.contains("bulb") ? "bulb" : "";
         return new Call("lights", "room", room(r), "fixture", fixture, "on", "on".equals(on) ? "true" : "false");
     }
@@ -365,7 +442,7 @@ final class WellyWords {
     private static Call named(String on, String name, String kind) {
         String n = name.trim();
         if (n.isEmpty()) return null;
-        return new Call("lights", "room", n, "fixture", kind.equals("light") ? "" : kind, "on", "on".equals(on) ? "true" : "false");
+        return new Call("lights", "room", EVERY.matcher(n).matches() ? "all" : n, "fixture", kind.equals("light") ? "" : kind, "on", "on".equals(on) ? "true" : "false");
     }
 
     private static Call dim(String name, String kind, String level) {
