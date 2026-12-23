@@ -139,6 +139,10 @@
       if (no === 'secret') return tr('I don’t keep things like that. It’s safer.');
       if (no === 'full') return tr('My memory is full. Ask me to forget something first.');
       saveTold(list);
+      if (c.more) {   // "I love comedies but hate horror"
+        for (i = 0; i < c.more.length; i++) WellyWords.tell(list, 'taste', c.more[i].args.about, c.more[i].args.like, Date.now());
+        saveTold(list);
+      }
       return tr('I’ll remember that.');
     }
     if (c.tool === 'forget') {
@@ -585,41 +589,52 @@
     return best;
   }
 
+  // Goes up with each question and each change of profile: an answer that comes later belongs to nobody on screen.
+  var turnNo = 0;
+
+  /** `then`, unless another turn began meanwhile. */
+  function ours(then) {
+    var turn = turnNo;
+    return function (a, b, c) { if (turn === turnNo) then(a, b, c); };
+  }
+
   function ask(text) {
     text = (text || '').replace(/^\s+|\s+$/g, '');
     if (!text || busy) return;
     busy = true;
+    turnNo++;
     if (CONTINUE.test(text)) {   // the profile's own list, straight from the watch log: no brain needed
       els.status = STATUS.titles;
       thinking(text);
-      setTimeout(function () {
+      setTimeout(ours(function () {
         busy = false;
         var cw = continueWatching();
         remember(text, cw.reply);
         say(text, cw.reply, isGuest() ? 'Curious' : cw.cards.length ? 'Smug' : 'Curious', cw.cards);
-      }, Motion.instant ? 0 : 700);
+      }), Motion.instant ? 0 : 700);
       return;
     }
     if (REMIND.test(text)) {
       els.status = STATUS.other;
       thinking(text);
-      setTimeout(function () {
+      setTimeout(ours(function () {
         busy = false;
         var r = tr('Reminders are only on Google TV for now: there I can pop one up over any app.');
         remember(text, r);
         say(text, r, 'Curious', []);
-      }, Motion.instant ? 0 : 700);
+      }), Motion.instant ? 0 : 700);
       return;
     }
     var said = WellyWords.parse(text), kept = WellyWords.personal(said) ? personalReply(said) : null;
+    if (kept === null && !said && WellyWords.tells(text)) kept = tr('I don’t keep things like that. It’s safer.');   // no brain hears it
     // Kept on the TV first. "I love Ghibli" then goes to the brain, which answers as a person would; "forget that" or a password never does.
     if (kept !== null && (preview() || !brains().length || !WellyWords.chat(said) || kept !== tr('I’ll remember that.'))) {
       els.status = STATUS.other;
       thinking(text);
-      setTimeout(function () {
+      setTimeout(ours(function () {
         busy = false;
         say(text, kept, 'Smug', []);
-      }, Motion.instant ? 0 : 500);
+      }), Motion.instant ? 0 : 500);
       return;
     }
     var guess = preview() ? previewAnswer(text) : null;
@@ -628,17 +643,17 @@
     thinking(text);
     if (!preview() && !brains().length) {   // On This TV, or nothing set up: the plain requests
       var cardsNow = [];
-      plain(text, said, cardsNow, function (reply, ok) {
-        setTimeout(function () {
+      plain(text, said, cardsNow, ours(function (reply, ok) {
+        setTimeout(ours(function () {
           busy = false;
           remember(text, reply);
           say(text, reply, ok ? (cardsNow.length ? 'Smug' : 'Curious') : 'Embarrassed', cardsNow);
-        }, Motion.instant ? 0 : 500);
-      });
+        }), Motion.instant ? 0 : 500);
+      }));
       return;
     }
     if (preview()) {
-      setTimeout(function () {
+      setTimeout(ours(function () {
         busy = false;
         var p = guess;
         if (!p) {
@@ -646,7 +661,7 @@
           return;
         }
         say(text, p.reply, p.mood, p.cards.slice());
-      }, 1300);
+      }), 1300);
       return;
     }
     converse(text, function (reply, list, ok) {
@@ -657,12 +672,12 @@
       }
       if (reply === null) {   // no brain answered: what this TV can do alone
         var cardsNow = [];
-        plain(text, said, cardsNow, function (r, done) {
+        plain(text, said, cardsNow, ours(function (r, done) {
           busy = false;
           if (!said && !WellyWords.googleTvOnly(text)) r = tr('I can’t reach my brain right now. Check the TV’s internet and try again.');
           remember(text, r);
           say(text, r, done ? 'Curious' : 'Embarrassed', cardsNow);
-        });
+        }));
         return;
       }
       busy = false;
@@ -1019,7 +1034,7 @@
     history.push({role: 'user', content: text});
     if (history.length > 20) history = history.slice(history.length - 20);
     saveHistory();
-    var everyone = [], all = window.Profiles ? Profiles.all() : [], h;
+    var turn = turnNo, everyone = [], all = window.Profiles ? Profiles.all() : [], h;
     for (h = 0; h < all.length; h++) everyone.push(all[h].name);
     // The household's names and network addresses go out as marks ({name}, {p2}, {ip1}) and come back as themselves.
     var veil = new WellyWords.Veil(profile().name, everyone, WellyWords.name(told()));
@@ -1031,6 +1046,7 @@
       var b = chain[i];
       post(b, {model: b.model, messages: messages, tools: learning() ? TOOLS.concat([NOTICE]) : TOOLS}, function (status, json) {
         if (status === 429) skipUntil[b.id] = Date.now() + STICKY;
+        if (turn !== turnNo) return;   // another profile is in: nothing is kept, opened or said for them
         if (status !== 200 || !json || !json.choices || !json.choices.length) { attempt(i + 1); return; }
         var m = json.choices[0].message || {};
         var said = (m.content || '').replace(/<think>[\s\S]*?<\/think>/g, '').replace(/^\s+|\s+$/g, '');
@@ -1040,6 +1056,7 @@
           rounds++;
           messages.push(m);
           runTools(m.tool_calls, list, veil, function (results) {
+            if (turn !== turnNo) return;
             for (var k = 0; k < results.length; k++) messages.push(results[k]);
             attempt(i);
           });
@@ -1289,6 +1306,7 @@
     reset: function () { history = []; mood = P.mood || 'Curious'; renderWho(); greet(); row = 'pills'; index = 0; paint(); },
     /** Another profile is in (after the lock or a switch): its own greeting and memory. */
     profileChanged: function () {
+      turnNo++;
       busy = false;
       thinkingNow = false;
       think.set(0);

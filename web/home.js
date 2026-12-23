@@ -5995,7 +5995,13 @@
       else if (zone === Z.RECENTS) st.recent = index;
       updateFocus();
     };
-    node.onclick = function () { mouseAt = Date.now() + 1; node.onmouseover(); activate(); };
+    node.onclick = function () {
+      mouseAt = Date.now() + 1;
+      if (mm || naming) return;   // an app in hand: its keys finish the move
+      if (st.zone === Z.DRAWER && zone !== Z.DRAWER) { closeDrawer(); return; }   // outside Control Center: it closes, as everywhere
+      node.onmouseover();
+      activate();
+    };
   }
 
   // MARK: - Toast
@@ -6267,7 +6273,7 @@
     if (k === 73 && !typing && !e.repeat && !inField(e.target) && !Setup.showing()) { e.preventDefault(); replayIntro(); return; }
     // The intro and the lock take every other key while they show.
     if (Intro.showing()) { Intro.key(k); e.preventDefault(); return; }
-    if (Setup.showing()) { if (Setup.key(k, TV.keys)) e.preventDefault(); return; }   // false: typed into its City field
+    if (Setup.showing()) { if (e.repeat && k === TV.keys.ok || Setup.key(k, TV.keys)) e.preventDefault(); return; }   // false: typed into its City field
     if (Lock.showing()) { idleAt = now; if (Lock.key(e)) e.preventDefault(); return; }
     // Away longer than the grace: the lock first (the screensaver goes with it).
     if (Profiles.needsLock()) { e.preventDefault(); showLock({from: 'idle'}); return; }

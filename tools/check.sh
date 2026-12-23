@@ -186,6 +186,9 @@ if [ "$what" = all ] || [ "$what" = web ]; then
   node tools/home-background-dom-test.js
   node tools/web-keys-test.js   # H (Dock / Recent Apps), S (screensaver), + and − (volume HUD), one Inputs tile
   node tools/web-sound-test.js  # the interface sounds: tick, knock, select, sheets, the hold's tension, the setting
+  node tools/web-lock-test.js     # a right passcode lets in who typed it, whatever is pressed next
+  node tools/web-data-test.js     # odd answers from TMDB, Open-Meteo and ESPN
+  node tools/web-welly-test.js    # an answer after a profile switch; clicks outside Control Center
   node tools/web-gameon-test.js   # where a game is on, as GameOnTest
   node tools/web-layout-test.js   # moving apps: the board and folder names, as AppLayoutTest
   node tools/web-move-test.js     # moving apps in the browser: hold, Back, a new folder, kept after a reload

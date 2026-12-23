@@ -260,7 +260,7 @@ var Glance = (function () {
 
   /** A world clock's time, or null where the TV has no Intl time zones (Tizen 2.x). */
   function zoneTime(now, zone) {
-    try { return new Intl.DateTimeFormat(undefined, {hour: 'numeric', minute: '2-digit', timeZone: zone}).format(now); } catch (e) { return null; }
+    try { return new Intl.DateTimeFormat(I18N.locale(), {hour: 'numeric', minute: '2-digit', timeZone: zone}).format(now); } catch (e) { return null; }
   }
 
   /** The lit part of a moon of radius r around (r, r): cycle fraction f, 0 new, 0.5 full. */
