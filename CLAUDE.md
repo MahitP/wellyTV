@@ -252,7 +252,10 @@ into every certificate it makes. The date isn't the problem: `tizen package` sig
 2026-12-22), a Tizen 4 display installs one (Samsung/Tizen.Issues #126), and Samsung says the old root keeps working
 until 2032 (#174). The root is: since 0.1.5 the generator signs under "Tizen Developers Root Class", which a 2017
 Tizen 3.0 TV refuses with `install failed[118]` (upstream #597), while 0.1.4's "Tizen Developers Root" installs.
-Releases 2.0 to 2.0.2 hang from the new one; `--sign` warns about it (docs/notes/TODO.md section 11).
+Releases 2.0 to 2.0.2 hang from the new one; `--sign` warns about it. Since 2026-12-22 `welly` signs under the old
+one with the same key and author certificate: both authorities share one key, so only the authority's certificate in the
+`.p12` changed (`~/.welly/tizen-developers-ca-old-root.cer`, from 0.1.4; the profile's `ca=` is ignored for the author).
+The file from before is `~/.welly/tizen-author-new-root.p12`. Not tried on a Samsung TV yet (docs/notes/TODO.md section 11).
 `python3 webos/build.py --generic` makes the LG `.ipk` that goes along.
 The release's `Welly.apk` updates itself (`Updates`: a weekly job, and Settings > Updates): it reads
 `releases/latest`, so keep the asset named `Welly.apk`, sign it with the project's key, and raise `versionName`
