@@ -296,6 +296,16 @@ final class WellyBrain {
                 return keep(m, words, kept);
             }
         }
+        if (WellyWords.instant(own)) {   // "volume 20": no brain to wait for; one it can't do ("open the pod bay doors") goes on to the brain
+            Reply r = new Reply();
+            plain(own, r, p, t);
+            if (!goes(t)) return new Reply();
+            if (!r.error || pending != null) {
+                r.text = said(r);
+                r.mood = mood(r);
+                return keep(m, words, r);
+            }
+        }
         String where = where(tools.context, p);
         List<Brain> chain = chain(where);
         List<String> others = new ArrayList<>();

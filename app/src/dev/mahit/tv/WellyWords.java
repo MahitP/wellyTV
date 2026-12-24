@@ -319,6 +319,20 @@ final class WellyWords {
         return true;
     }
 
+    private static final java.util.Set<String> CONTROLS = new java.util.HashSet<>(java.util.Arrays.asList("music", "volume", "brightness", "lights", "scene",
+            "sleep_timer", "screen_off", "do_not_disturb", "undo", "input", "tv_lock", "open_screen", "settings", "tv_sounds", "launch_app"));
+
+    /** Nothing but plain controls ("volume 20", "open Netflix"): done on the TV at once, with no brain to wait for. */
+    static boolean instant(List<Call> calls) {
+        if (calls.isEmpty()) return false;
+        for (Call c : calls) {
+            if (c.tool.equals("know") && "now".equals(c.args.get("topic"))) continue;
+            // An app's name is a word or two: "start something funny on Netflix" isn't one.
+            if (!CONTROLS.contains(c.tool) || c.tool.equals("launch_app") && c.args.get("name").split(" ").length > 2) return false;
+        }
+        return true;
+    }
+
     /** "movie night, lights off and open netflix": the shortest name (4 words at most) after which every step is understood. */
     private static Call routine(String said) {
         String w = said.replaceAll("^[\"'“]|[\"'”]", "");

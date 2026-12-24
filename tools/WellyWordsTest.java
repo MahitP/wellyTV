@@ -181,6 +181,17 @@ public final class WellyWordsTest {
             checks++;
             if (!WellySay.cause(w[0]).equals(w[1])) throw new AssertionError(w[0] + " → " + WellySay.cause(w[0]) + ", not " + w[1]);
         }
+        // Plain controls are done on the TV at once; what's worth a thought, or could mean something else, goes to the brain.
+        for (String s : new String[] {"volume 20", "pause", "open Netflix", "open prime video", "brighter", "turn off the lights and set volume to 10", "what time is it",
+                "sleep timer 30 minutes", "turn off the tv", "open settings", "undo that"}) {
+            checks++;
+            if (!WellyWords.instant(WellyWords.parse(s))) throw new AssertionError("at once: " + s);
+        }
+        for (String s : new String[] {"find a comedy", "start something funny on Netflix", "who is Tom Hanks", "tell me a joke", "play Shrek", "I love horror",
+                "volume 20 and find a comedy", "how did the Lakers do", "what should I watch", ""}) {
+            checks++;
+            if (WellyWords.instant(WellyWords.parse(s))) throw new AssertionError("for the brain: " + s);
+        }
         System.out.println("WellyWordsTest: " + checks + " checks passed");
     }
 }

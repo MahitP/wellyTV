@@ -94,4 +94,5 @@ ok(v.show('Hi {name}, {p2} too, {p9} gone. {ip1}') === 'Hi Robin, Alex too, gone
 
 ok(W.where('', 'manager', false, true) === 'online' && W.where('', 'guest', true, true) === 'mac' && W.where('online', 'guest', false, true) === 'tv', 'Guest never online');
 ok(W.where('tv', 'manager', true, true) === 'tv' && W.where('mac', 'standard', false, true) === 'tv' && W.where('', 'standard', false, false) === 'tv', 'where');
+ok(W.instant(W.parse('open Netflix')) && W.instant(W.parse('lights off')) && !W.instant(W.parse('weather')) && !W.instant(W.parse('open something funny on Netflix')) && !W.instant(null), 'plain controls at once');
 console.log('web-welly-words-test: ' + checks + ' checks passed');

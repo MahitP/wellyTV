@@ -133,13 +133,13 @@ final class WellyPicks {
      * shortcut: titles under 4 letters ("Up", "It") are left alone, as they are ordinary words too.
      */
     static List<Integer> shown(String text, List<String> titles, int cards) {
-        String said = text.toLowerCase(Locale.ROOT).replace('’', '\'');
+        String said = text.toLowerCase(Locale.ROOT).replace('’', '\'').replace("&", "and");
         List<Integer> longest = new ArrayList<>(), out = new ArrayList<>();
         for (int i = 0; i < titles.size(); i++) if (titles.get(i).trim().length() > 3) longest.add(i);
         Collections.sort(longest, (a, b) -> titles.get(b).length() - titles.get(a).length());
         final int[] at = new int[titles.size()];
         for (int i : longest) {
-            String t = titles.get(i).trim().toLowerCase(Locale.ROOT).replace('’', '\'');
+            String t = titles.get(i).trim().toLowerCase(Locale.ROOT).replace('’', '\'').replace("&", "and");
             java.util.regex.Matcher m = java.util.regex.Pattern.compile("(?<![\\p{L}\\p{N}])" + java.util.regex.Pattern.quote(t) + "(?![\\p{L}\\p{N}])").matcher(said);
             if (!m.find()) continue;
             at[i] = m.start();

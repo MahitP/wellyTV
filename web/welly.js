@@ -664,6 +664,19 @@
       }), 1300);
       return;
     }
+    if (WellyWords.instant(said)) {   // "open Netflix": no brain to wait for; one it can't do goes on to the brain
+      var here = [], did = false;
+      plain(text, said, here, function (reply, ok) {
+        did = ok && reply !== tr('That app isn’t on this TV.');
+        if (!did) return;
+        setTimeout(ours(function () {
+          busy = false;
+          remember(text, reply);
+          say(text, reply, here.length ? 'On it' : 'Curious', here);
+        }), Motion.instant ? 0 : 500);
+      });
+      if (did) return;
+    }
     converse(text, function (reply, list, ok) {
       if (reply === null && kept !== null) {
         busy = false;

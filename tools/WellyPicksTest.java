@@ -79,6 +79,7 @@ public final class WellyPicksTest {
         check(WellyPicks.shown("Frozen II is the better one.", found, 1).equals(Arrays.asList(5)), "the longer title isn't the shorter one too");
         check(WellyPicks.shown("Frozenness, reproxies.", found, 1).equals(Arrays.asList(0)), "whole words only");
         check(WellyPicks.shown("Don’t Look Up is on Netflix", Arrays.asList("A", "Don't Look Up"), 1).equals(Arrays.asList(1)), "either apostrophe");
+        check(WellyPicks.shown("Deadpool and Wolverine is on.", Arrays.asList("A", "Deadpool & Wolverine"), 1).equals(Arrays.asList(1)), "and for &");
         check(WellyPicks.shown("Hello", new ArrayList<String>(), 3).isEmpty(), "no titles");
         System.out.println("WellyPicksTest: " + checks + " checks passed");
     }

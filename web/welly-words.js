@@ -140,6 +140,11 @@ var WellyWords = (function () {
     return !!c && (c.tool === 'remember' || c.tool === 'forget' || c.tool === 'learning' || c.tool === 'know');
   }
 
+  /** A plain control ("open Netflix"): done at once, with no brain to wait for (WellyWords.instant on Android). */
+  function instant(c) {
+    return !!c && (c.tool === 'lights' || c.tool === 'launch_app' && String(c.args.name || '').split(' ').length <= 2);
+  }
+
   function googleTvOnly(text) { return GOOGLE_TV.test(tidy(text)); }
 
   // MARK: - Never kept: passwords, codes, card, bank, ID and phone numbers, emails and home addresses (WellyMemory.SECRETS)
@@ -295,6 +300,6 @@ var WellyWords = (function () {
     return adults && online && chosen !== 'mac' ? 'online' : mac ? 'mac' : 'tv';
   }
 
-  return {tidy: tidy, parse: parse, personal: personal, chat: chat, notice: notice, mark: mark, googleTvOnly: googleTvOnly, secret: secret, tells: tells, tell: tell, forget: forget,
+  return {tidy: tidy, parse: parse, personal: personal, instant: instant, chat: chat, notice: notice, mark: mark, googleTvOnly: googleTvOnly, secret: secret, tells: tells, tell: tell, forget: forget,
     line: line, name: name, Veil: Veil, where: where, TOLD: TOLD};
 })();
