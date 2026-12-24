@@ -313,6 +313,13 @@ final class AppLock {
         return pkg.equals(Prefs.ALL_APPS) ? null : pkg.startsWith(HomeMode.PKG + "#") ? TV_SETTINGS : pkg;
     }
 
+    /** Whether the window that came up (`was`: whether the one before did) keeps Time's Up away: Settings, which took the manager's passcode, or the screensaver. */
+    static boolean limitWaits(boolean was, String pkg, String cls) {
+        if (cls == null || !HomeMode.PKG.equals(pkg)) return false;
+        if (cls.startsWith(HomeMode.PKG + ".")) return cls.endsWith(".SettingsActivity") || cls.contains(".Screensaver");
+        return was || cls.equals("android.service.dreams.DreamActivity");
+    }
+
     static int limitIn(String[] lines) {
         String first = lines.length > 0 ? lines[0].trim() : "";
         if (!first.startsWith(KIDS_LINE + " ")) return 0;

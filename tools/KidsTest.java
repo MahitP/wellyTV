@@ -79,6 +79,13 @@ public final class KidsTest {
         check(show.contains("with_genres=10762%7C10751") && !show.contains("certification"), "shows have no rating to ask for: kids' and family ones");
         check(!Kids.search("tv", false, "8", true).contains("with_genres"), "unless they asked for a kind");
         check(!Kids.search("movie", false, "", false).contains("providers"), "no service known: no service asked for");
+        // Daily Limit: once the time is up it closes what they watch, never Settings (a grown-up is giving more) or the screensaver.
+        String us = "dev.mahit.tv", set = "dev.mahit.tv.SettingsActivity";
+        check(AppLock.limitWaits(false, us, set) && AppLock.limitWaits(false, us, "dev.mahit.tv.Screensaver") && AppLock.limitWaits(false, us, "android.service.dreams.DreamActivity"), "Settings and the screensaver stay");
+        check(AppLock.limitWaits(true, us, "android.app.AlertDialog"), "a pop-up in Settings is still Settings");
+        check(!AppLock.limitWaits(false, us, "android.widget.FrameLayout"), "our volume bar over an app isn't Settings");
+        check(!AppLock.limitWaits(true, "com.netflix.ninja", "com.netflix.ninja.MainActivity") && !AppLock.limitWaits(true, us, "dev.mahit.tv.QuickPanelActivity"), "an app ends it");
+        check(!AppLock.limitWaits(true, "com.android.tv.settings", set) && !AppLock.limitWaits(true, null, null), "only ours");
         System.out.println("KidsTest: " + checks + " checks passed");
     }
 }

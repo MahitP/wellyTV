@@ -308,7 +308,9 @@ final class RemoteKeys {
     /** A window came to the front (RemoteKeyService): whether it's the home screen's. */
     static void windowChanged(CharSequence pkg, CharSequence cls) {
         homeInFront = pkg != null && cls != null && HomeMode.PKG.contentEquals(pkg) && HOME_CLASS.contentEquals(cls);
-        if (overlay != null) overlay.home(homeInFront);
+        if (overlay == null) return;
+        overlay.limitWaits(String.valueOf(pkg), String.valueOf(cls));
+        overlay.home(homeInFront);
     }
 
     /** The volume and the brightness over other apps (RemoteKeyService's windows), while the service runs. */
