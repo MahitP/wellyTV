@@ -2529,7 +2529,7 @@
   // panel grows to fit it. Everything focusable is one entry of ccItems (its row, node, spring, what OK does): ← → walk
   // the row (on the volume they change it), ↑ ↓ go to the nearest entry of the next row. The tiles inside are flat (the
   // panel is the glass: never glass on glass).
-  var CC = {left: 1300, top: 124, pad: 28, body: 504, gap: 16, col: 260, tileW: 244, tileH: 72, tileGap: 12,
+  var CC = {left: 1188, top: 124, pad: 28, body: 616, gap: 16, col: 316, tileW: 300, tileH: 72, tileGap: 12,
     whoH: 104, platterH: 152, volumeH: 72, mediaH: 96, cellH: 92, cellGap: 12, inputH: 60, inputGap: 6, headH: 52};
   /** Which panel is drawn: 'controls' (the bubble) or 'profile' (the pill); how tall it is closed and with Inputs open. */
   var ccMode = 'controls', ccHeights = {closed: 0, open: 0};
@@ -3007,7 +3007,7 @@
     el('div', 'range', card, trf('H:{max}  L:{min}', {max: Data.degrees(w.max), min: Data.degrees(w.min)}));
     // The next 4 hours (or days, with Settings → Forecast), in their own columns: nothing runs into the temperature.
     var days = Prefs.forecast() === 'days' && w.days && w.days.length > 0, list = days ? w.days : w.hours, n = 4;
-    var hours = el('div', 'hours', card), hw = 252 / n;
+    var hours = el('div', 'hours', card), hw = 334 / n;
     for (var i = 0; list && i < list.length && i < n; i++) {
       var h = el('div', 'hour', hours), x = list[i];
       h.style.left = (hw * i) + 'px';

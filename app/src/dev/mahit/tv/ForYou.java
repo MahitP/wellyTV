@@ -34,7 +34,7 @@ final class ForYou {
     private final Map<String, Titles> ready = new HashMap<>();   // by package, "" for any app; with `owner` and `busy`, under this lock
     private final Set<String> busy = new HashSet<>();
     private String owner = "";
-    private final Map<String, String> providers = new HashMap<>();   // only on `io`: TMDB's numbers for a service don't change
+    private final Map<String, String> providers = new java.util.concurrent.ConcurrentHashMap<>();   // TMDB's numbers for a service don't change; Welly's search asks too
 
     /** What was found for one app: a list for each choice, and the titles whose turn it is. */
     private static final class Titles {
@@ -214,7 +214,11 @@ final class ForYou {
     }
 
     private String providers(String pkg) throws Exception {
-        Set<String> keys = Recs.get(context).services(pkg);
+        return providers(Recs.get(context).services(pkg));
+    }
+
+    /** TMDB's numbers for these services, asked for once. */
+    String providers(Set<String> keys) throws Exception {
         String key = keys.toString(), ids = keys.isEmpty() ? "" : providers.get(key);
         if (ids == null) providers.put(key, ids = Recs.get(context).providers(keys));
         return ids;

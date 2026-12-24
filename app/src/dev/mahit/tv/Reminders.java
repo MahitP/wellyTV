@@ -427,6 +427,7 @@ public final class Reminders {
         void show(String what) {
             text = what;
             Prefs.reload();   // :keys keeps the values it first read; the Theme may have changed since
+            Rtl.mirror(this);   // and the language
             night = HomeData.darkNow(getContext());   // over apps too, the home screen's day or night
             fit = TextUtils.ellipsize(what, new android.text.TextPaint(title), (W - 200) * k, TextUtils.TruncateAt.END).toString();
             hints = Ui.tr("OK: Done") + "     " + Ui.trf("Back: Again in {time}", "time", SleepTimer.duration((int) (SNOOZE_MS / 60_000)));

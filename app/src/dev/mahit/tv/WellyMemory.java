@@ -133,10 +133,15 @@ final class WellyMemory {
     }
 
     private synchronized void empty() {
+        forget();
+        seen.clear();
+    }
+
+    /** Everything but what was watched (SeenList). */
+    private void forget() {
         turns.clear();
         told.clear();
         diary.clear();
-        seen.clear();
         talk = "auto";
         room = notMe = "";
         asked.clear();
@@ -173,6 +178,25 @@ final class WellyMemory {
         seen.save();
         importedAt = 0;
         save();
+    }
+
+    /** A backup's memory instead of this one; false, with nothing changed, when it can't be read. A child's never learns or gets a room. */
+    synchronized boolean restore(byte[] memory, byte[] list, boolean kids) {
+        JSONObject o;
+        try {
+            o = new JSONObject(new String(memory, StandardCharsets.UTF_8));
+        } catch (org.json.JSONException e) {
+            return false;
+        }
+        if (!seen.replace(list)) return false;
+        forget();
+        read(o);
+        broughtAt = 0;   // the imported history itself stayed on the old TV: its titles are in the list, and mustn't pass for cleared
+        if (kids) {
+            learn = starts;
+            room = "";
+        }
+        return save();
     }
 
     // MARK: - The conversation
@@ -391,7 +415,7 @@ final class WellyMemory {
         if (words.isEmpty()) return gone;
         for (Iterator<Told> i = told.iterator(); i.hasNext(); ) {
             Told t = i.next();
-            if (!words(t.line()).containsAll(words)) continue;
+            if (!words(t.line() + (BY_KIND.contains(t.kind) ? " " + t.kind : "")).containsAll(words)) continue;
             gone.add(t.line());
             i.remove();
             notThat(key(t.kind, t.text));
@@ -407,6 +431,9 @@ final class WellyMemory {
             notThat(key(t.kind, t.text));
         }
     }
+
+    /** Asked for by what they are: "forget my birthday", whatever day it is. */
+    private static final List<String> BY_KIND = Arrays.asList("name", "team", "room", "birthday", "bedtime");
 
     private static final List<String> SMALL = Arrays.asList("i", "i'm", "that", "the", "a", "an", "my", "is", "am", "to", "of", "about", "me", "like",
             "likes", "love", "don't", "doesn't", "hate", "really", "said", "told", "you", "films", "movies", "shows");
@@ -873,16 +900,18 @@ final class WellyMemory {
         return o.put("turns", t).put("told", a).put("diary", d);
     }
 
-    private void save() {
-        if (file == null) return;
+    private boolean save() {
+        if (file == null) return false;
         try {
             File part = new File(file.getPath() + ".part");
             try (OutputStream out = new FileOutputStream(part)) {
                 out.write(json().toString().getBytes(StandardCharsets.UTF_8));
             }
-            if (!part.renameTo(file)) AppLog.w("Welly memory: couldn't save");
+            if (part.renameTo(file)) return true;
+            AppLog.w("Welly memory: couldn't save");
         } catch (Exception e) {
             AppLog.w("Welly memory: couldn't save (" + e.getClass().getSimpleName() + ")");
         }
+        return false;
     }
 }

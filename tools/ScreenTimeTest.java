@@ -17,6 +17,10 @@ public final class ScreenTimeTest {
     }
 
     public static void main(String[] args) {
+        for (String p : new String[] {"com.android.systemui", "android", "com.google.android.permissioncontroller", "com.google.android.packageinstaller", "dev.mahit.tv"}) {
+            if (ScreenTime.counts(p, "dev.mahit.tv")) throw new AssertionError(p + " isn't watching");
+        }
+        if (!ScreenTime.counts("com.netflix.ninja", "dev.mahit.tv") || !ScreenTime.counts("com.tcl.tv", "dev.mahit.tv")) throw new AssertionError("apps count");
         ScreenTime.Tally t = new ScreenTime.Tally(1000);
         t.event("yt", 1, 2000);
         t.event("yt", 2, 5000);
@@ -68,6 +72,11 @@ public final class ScreenTimeTest {
         lost.event("yt", 1, 2000);
         lost.event("android", 27, 9000);   // the power went: only the start is recorded
         check(of(lost.totals(10000), "yt") == 0, "a power cut: what can't be known isn't counted");
+
+        long day = 86_400_000L, now = 400 * day;
+        check(ScreenTime.idle(now - 45 * day, now) && ScreenTime.idle(now - 300 * day, now), "not opened in 45 days");
+        check(!ScreenTime.idle(now - 44 * day, now) && !ScreenTime.idle(now, now), "opened lately");
+        check(!ScreenTime.idle(0, now), "never opened, or no record: nothing to say");
 
         System.out.println("ScreenTimeTest: " + checks + " checks passed");
     }

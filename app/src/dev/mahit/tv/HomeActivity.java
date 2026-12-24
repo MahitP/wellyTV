@@ -116,8 +116,8 @@ public class HomeActivity extends Activity {
         getWindow().setBackgroundDrawable(null);
         // Only what this start was asked for: made again (a setting changed, Android closed it), the old request is over.
         if (savedInstanceState == null) asked(getIntent());
-        // At power-on "Live TV" (#346): the first time the home screen comes up after a full start, in Welly mode.
-        if (HomeMode.noteHomeShown(this) && SystemClock.elapsedRealtime() < 240_000 && "live".equals(Prefs.powerOn())) {
+        // At power-on "Live TV" (#346) or an input: the first time the home screen comes up after a full start, in Welly mode.
+        if (HomeMode.noteHomeShown(this) && SystemClock.elapsedRealtime() < 240_000 && Prefs.powerOn().matches("live|hdmi.")) {
             org.json.JSONObject s = HomeMode.state(this);
             if (HomeMode.FREE.equals(s.optString("mode")) && !s.optBoolean("homeReverted")) home.postDelayed(powerOnLive, 10_000);
         }
@@ -125,10 +125,15 @@ public class HomeActivity extends Activity {
 
     private boolean resumed, keyPressed;
 
-    /** At power-on's Live TV, unless something else came to the front or someone already used the remote. */
+    /** At power-on's Live TV or input, unless something else came to the front or someone already used the remote. */
     private final Runnable powerOnLive = () -> {
         if (!resumed || keyPressed) return;
-        AppLog.w("at power-on: Live TV");
+        String what = Prefs.powerOn();
+        AppLog.w("at power-on: " + what);
+        for (HomeApps.Item port : what.equals("live") ? new java.util.ArrayList<HomeApps.Item>() : HomeApps.ports(this)) {
+            if (port.key.equals(what)) HomeApps.open(this, port, null);
+        }
+        if (!what.equals("live")) return;
         HomeApps.open(this, HomeApps.action(HomeApps.LIVE_TV, HomeApps.TOP_LIVE, Ui.tr("Live TV"), "live_tv"), null);
     };
 

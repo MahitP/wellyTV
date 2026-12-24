@@ -44,6 +44,22 @@ final class SeenList {
         if (file != null && !fresh) load();
     }
 
+    /** A backup's list instead of this one; false, with nothing changed, when it can't be written. */
+    boolean replace(byte[] list) {
+        if (file == null) return false;
+        File part = new File(file.getPath() + ".part");
+        try {
+            java.nio.file.Files.write(part.toPath(), list);
+        } catch (IOException e) {
+            AppLog.w("Seen list: couldn't put it back");
+            return false;
+        }
+        if (!part.renameTo(file)) return false;
+        clear();
+        load();
+        return true;
+    }
+
     /** No file yet: what was known before this list is copied in once. */
     boolean isNew() {
         return fresh;

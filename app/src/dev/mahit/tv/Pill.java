@@ -15,8 +15,8 @@ import android.widget.FrameLayout;
 
 /**
  * The one notice: the home screen's smoke pill with a bell, on every screen instead of the grey system Toast. On the
- * home screen it joins HomeView's queue; anywhere else it's drawn over the window, under the top edge, for six
- * seconds, a newer one replacing it.
+ * home screen it joins HomeView's queue; anywhere else it's drawn over the window, in the top right corner as tvOS's
+ * (clear of the page's title), for six seconds, a newer one replacing it.
  */
 final class Pill extends View {
     private static final int SMOKE = 0xFF111113;
@@ -32,7 +32,7 @@ final class Pill extends View {
         Pill pill = null;
         for (int i = 0; i < content.getChildCount(); i++) if (content.getChildAt(i) instanceof Pill) pill = (Pill) content.getChildAt(i);
         if (pill == null) {
-            pill = new Pill(a);
+            pill = Rtl.mirror(new Pill(a));
             content.addView(pill, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         }
         pill.say(text);
@@ -72,13 +72,13 @@ final class Pill extends View {
         float k = k();
         if (layout == null) {
             TextPaint p = new TextPaint(Ui.text(Ui.medium, 26 * k, 0xF2FFFFFF));
-            int width = (int) Math.min(720 * k, Math.ceil(Layout.getDesiredWidth(text, p)));
+            int width = (int) Math.min(520 * k, Math.ceil(Layout.getDesiredWidth(text, p)));
             layout = StaticLayout.Builder.obtain(text, 0, text.length(), p, Math.max(1, width))
                     .setMaxLines(2).setEllipsize(TextUtils.TruncateAt.END).build();
         }
         float padX = 28 * k, padY = 18 * k, icon = 26 * k, iconW = Symbols.width(getContext(), "bell", icon);
-        float tw = layout.getWidth() + iconW + 16 * k, th = layout.getHeight(), top = 124 * k;
-        box.set((getWidth() - tw) / 2f - padX, top, (getWidth() + tw) / 2f + padX, top + th + 2 * padY);
+        float tw = layout.getWidth() + iconW + 16 * k, th = layout.getHeight(), top = 48 * k, right = getWidth() - 88 * k;
+        box.set(right - tw - 2 * padX, top, right, top + th + 2 * padY);
         float r = Math.min(box.height() / 2, 32 * k);
         fill.setColor(Ui.alpha(SMOKE, 0.82f));
         c.drawRoundRect(box, r, r, fill);
@@ -88,7 +88,7 @@ final class Pill extends View {
         Symbols.draw(getContext(), c, "bell", box.left + padX + iconW / 2, box.centerY(), icon, 0xEBFFFFFF);
         c.save();
         c.translate(box.left + padX + iconW + 16 * k, box.top + padY);
-        layout.draw(c);
+        Rtl.layout(c, layout);
         c.restore();
     }
 }

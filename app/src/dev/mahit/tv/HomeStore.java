@@ -144,7 +144,21 @@ final class HomeStore {
                 .put("accessories", as).toString();
     }
 
+    private boolean holding;
+
+    /** Many changes, written once at the end: a write waits for the disk. */
+    synchronized void together(Runnable changes) {
+        holding = true;
+        try {
+            changes.run();
+        } finally {
+            holding = false;
+            save();
+        }
+    }
+
     private void save() {
+        if (holding) return;
         File fresh = new File(file.getPath() + ".new");
         try {
             byte[] bytes = write().getBytes(StandardCharsets.UTF_8);

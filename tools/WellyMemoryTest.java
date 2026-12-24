@@ -78,6 +78,12 @@ public final class WellyMemoryTest {
         m.forget("heat");
         check(m.forget("that I like football").size() == 1 && m.told().size() == 3, "forget that I like football");
         check(m.forgetLast() != null && m.name().isEmpty(), "forget that: the newest");
+        WellyMemory facts = new WellyMemory(new File(dir, "facts.json"), false);
+        facts.tell("birthday", "December 23", 0, now);
+        facts.tell("name", "Captain", 0, now);
+        facts.tell("team", "the Lakers", 1, now);
+        check(facts.forget("my birthday").size() == 1 && facts.forget("my name").size() == 1 && facts.forget("my team").size() == 1 && facts.told().isEmpty(),
+                "forget my birthday, name and team: by what they are, not only their words");
 
         // 200 at most, and never dropped without a word
         WellyMemory full = new WellyMemory(null, true);
@@ -204,6 +210,30 @@ public final class WellyMemoryTest {
         check(r.routines().size() == 9, "clearing what it remembers keeps routines");
         check(!new WellyMemory(null, true).keepRoutine("x", "lights off"), "Guest keeps none");
         rf.delete();
+        File bd = java.nio.file.Files.createTempDirectory("welly-restore").toFile();
+        WellyMemory oldTv = new WellyMemory(new File(bd, "old.json"), true);
+        oldTv.tell("like", "trains", 1, 1);
+        oldTv.bring(java.util.Collections.singletonList(title("Klaus")), 77);
+        byte[] om = java.nio.file.Files.readAllBytes(new File(bd, "old.json").toPath()), os = java.nio.file.Files.readAllBytes(new File(bd, "old.seen").toPath());
+        WellyMemory reset = new WellyMemory(new File(bd, "new.json"), true);
+        check(reset.restore(om, os, false) && reset.watched("movie", 0, "Klaus"), "restored, imported titles too");
+        check(reset.broughtAt() == 0, "a new TV has no imported history: what the backup held of one isn't taken for cleared");
+        WellyMemory noRoom = new WellyMemory(new File(bd, "full.json"), true);
+        noRoom.tell("like", "boats", 1, 1);
+        noRoom.bring(java.util.Collections.singletonList(title("Up")), 5);
+        check(new File(bd, "full.seen.part").mkdir(), "no room to write");
+        check(!noRoom.restore(om, os, false), "a restore that can't write says so");
+        check(noRoom.watched("movie", 0, "Up") && !noRoom.watched("movie", 0, "Klaus")
+                && new SeenList(new File(bd, "full.seen")).size() == 1, "and what was there stays");
         System.out.println("WellyMemoryTest: " + checks + " checks passed");
+    }
+
+    private static SeenList.Title title(String name) {
+        SeenList.Title t = new SeenList.Title();
+        t.kind = "movie";
+        t.title = name;
+        t.first = t.last = 1;
+        t.part = 1;
+        return t;
     }
 }

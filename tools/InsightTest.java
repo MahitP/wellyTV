@@ -133,6 +133,10 @@ public class InsightTest {
         ok(WellyTools.wikiLanguage("zh-TW").equals("zh") && WellyTools.wikiLanguage("pt").equals("pt") && WellyTools.wikiLanguage("").equals("en"), "wiki editions");
         ok(WellyTools.firstSentences("Tom Hanks is an actor. He was born in 1956. He won two Oscars.", 2).equals("Tom Hanks is an actor. He was born in 1956."), "two sentences");
         ok(WellyTools.firstSentences("No full stop here", 2).equals("No full stop here"), "no sentence end");
+        // A search that failed because of the internet says so; anything else just didn't work.
+        ok(WellyTools.unreachable("Unable to resolve host \"api.tmdb.org\": No address associated with hostname") && WellyTools.unreachable("timeout")
+                && WellyTools.unreachable("failed to connect to api.tmdb.org/1.2.3.4 (port 443) after 6000ms") && WellyTools.unreachable("api.tmdb.org answered HTTP 503"), "no internet");
+        ok(!WellyTools.unreachable("no TMDB key on this TV, so no title search") && !WellyTools.unreachable("api.tmdb.org answered HTTP 401") && !WellyTools.unreachable(""), "not the internet");
         System.out.println("InsightTest: passed");
     }
 }

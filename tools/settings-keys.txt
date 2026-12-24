@@ -109,6 +109,8 @@ welly.routines
 welly.voice
 welly.my_room
 welly.forget
+welly.backup
+welly.restore
 system.home_screen
 system.top_buttons
 system.run_setup

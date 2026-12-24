@@ -28,7 +28,7 @@ public final class WellyWordsTest {
             {"lights off", "lights on=false"}, {"turn on the lights", "lights on=true"}, {"turn off the living room lights", "lights room=living on=false"},
             {"turn the lights off in my room", "lights room=mine on=false"}, {"turn on my room lamp", "lights room=mine fixture=lamp on=true"},
             {"switch off all the lights", "lights room=all on=false"}, {"turn off every light", "lights room=all on=false"}, {"turn off the lights in the whole house", "lights room=all on=false"},
-            {"parents room light off", "lights room=parents on=false"}, {"lights out", "lights on=false"},
+            {"parents room light off", "lights room=parents on=false"}, {"lights out", "lights on=false"}, {"which lights are on?", "know topic=house"}, {"are any lights on", "know topic=house"}, {"are the lights on?", "know topic=house"}, {"is the kitchen light still on?", "know topic=house"}, {"are the lights off in the garage", "know topic=house"}, {"did I leave the lights on?", "know topic=house"},
             {"turn off the kitchen lights", "lights room=kitchen on=false"}, {"kids' room lights on", "lights room=kids' room on=true"},
             {"turn the dining room lights off", "lights room=dining room on=false"}, {"turn on the reading lamp", "lights room=reading fixture=lamp on=true"},
             {"turn off the lights in the garage", "lights room=garage on=false"}, {"turn off the bedroom lights", "lights room=bedroom on=false"},
@@ -51,12 +51,14 @@ public final class WellyWordsTest {
             {"remind me to call mom on friday at 8 pm", "reminder action=set when=on friday at 8 pm text=call mom"},
             {"remind me at quarter to 10 to take the bread out", "reminder action=set when=at quarter to 10 text=take the bread out"},
             {"remind me on friday at 8 to buy milk", "reminder action=set when=on friday at 8 text=buy milk"},
+            {"remind me to stretch", "reminder action=set text=stretch"}, {"remind me later to stretch", "reminder action=set when=later text=stretch"},   // no time: the tool asks for one
             {"remind me to be at the gym in twenty minutes", "reminder action=set when=in twenty minutes text=be at the gym"},
             // asking
             {"What’s the weather?", "weather"}, {"weather", "weather"}, {"what's the weather like in Paris?", "weather place=paris"},
             {"will it rain today?", "know topic=weather"}, {"do I need an umbrella", "know topic=weather"}, {"what time is it?", "know topic=now"},
             {"what day is it", "know topic=now"}, {"what's playing?", "whats_playing"}, {"how long is left?", "know topic=playing"},
             {"when does this end", "know topic=playing"}, {"what's on tonight?", "whats_on"}, {"NBA scores", "scores league=nba"},
+            {"what NBA games are on tonight?", "scores league=nba"}, {"are there any football games today", "scores league=nfl"}, {"is there a hockey game on tonight?", "scores league=nhl"}, {"nba games tonight", "scores league=nba"},
             {"what are the football scores", "scores league=nfl"}, {"who is that?", "insight"}, {"who's in Dune", "insight title=dune"},
             {"catch me up", "catch_up"}, {"catch me up on Severance", "catch_up title=severance"}, {"what can you do?", "know topic=help"},
             {"what do you remember about me?", "know topic=about_me"}, {"what did you change?", "know topic=did"}, {"undo that", "undo"}, {"put it back", "undo"},
@@ -101,7 +103,11 @@ public final class WellyWordsTest {
             {"find a funny film", "search_titles kind=movie genre=comedy"}, {"find me a comedy under two hours", "search_titles kind=movie genre=comedy max_runtime=120"},
             {"find a scary movie under 100 minutes", "search_titles kind=movie genre=horror max_runtime=100"}, {"show me a documentary", "search_titles kind=movie genre=documentary"},
             {"find a family show", "search_titles kind=tv genre=family"}, {"find a science fiction movie", "search_titles kind=movie genre=sci-fi"},
+            {"find something funny", "search_titles kind=movie genre=comedy"}, {"something scary to watch", "search_titles kind=movie genre=horror"},
+            {"I want something really silly", "search_titles kind=movie genre=comedy"}, {"find something borrowed", "search_titles query=something borrowed"},
             {"something to watch", "search_titles kind=movie"}, {"what should I watch?", "search_titles kind=movie"}, {"find something", "search_titles kind=movie"},
+            {"pick for me", "search_titles kind=movie cards=1"}, {"just pick one", "search_titles kind=movie cards=1"}, {"you choose", "search_titles kind=movie cards=1"},
+            {"surprise me", "search_titles kind=movie cards=1"}, {"pick a movie for everyone", "family_pick profiles=everyone"},
             {"find Mission Impossible movies", "search_titles query=mission impossible movies"}, {"search for Tom Hanks", "search_titles query=tom hanks"},
             {"play Moana", "play query=moana"}, {"watch Lilo and Stitch", "play query=lilo and stitch"}, {"find Beauty and the Beast", "search_titles query=beauty and the beast"},
             {"my list", "my_list action=list"}, {"something for the family", "family_pick profiles=everyone"},
@@ -162,6 +168,19 @@ public final class WellyWordsTest {
         checks++;
         if (WellyWords.no("not now for that show", "Nein") || WellyWords.knownTv("tv")
                 || !WellyWords.knownTv("The Bedroom") || !WellyWords.knownTv("living room")) throw new AssertionError("knownTv: whole words of a TV's name");
+        // Why it didn't work, when Welly knows: never only "That didn't work."
+        String[][] whys = {{"a Kids profile is on and this isn't for it: say kindly", "kids"},
+            {"no TMDB key on this TV, so no title search", "key"},
+            {"nothing is playing", "silent"}, {"Now Playing is off in Settings, so I can't see what's playing", "now playing"},
+            {"couldn't tell when \"later\" is: a time like in 20 minutes", "time"},
+            {"this TV's volume is fixed (a soundbar or receiver controls it)", "volume"},
+            {"Do Not Disturb needs WellyTV mode", "mode"}, {"couldn't close Netflix (it needs WellyTV mode)", "mode"},
+            {"Wikipedia has nothing on zzz", "nothing"}, {"no reminder matches \"x\"", "nothing"}, {"TMDB doesn't know \"x\"", "nothing"},
+            {"Unable to resolve host \"api.tmdb.org\"", "offline"}, {"java.lang.IllegalStateException", ""}};
+        for (String[] w : whys) {
+            checks++;
+            if (!WellySay.cause(w[0]).equals(w[1])) throw new AssertionError(w[0] + " → " + WellySay.cause(w[0]) + ", not " + w[1]);
+        }
         System.out.println("WellyWordsTest: " + checks + " checks passed");
     }
 }

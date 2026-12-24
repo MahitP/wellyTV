@@ -103,7 +103,7 @@ final class Recs {
     interface WatchResolver { void onWatch(long generation, Pick pick); }
 
     // TMDB's own mirror of api.themoviedb.org, on the images' domain: some ISPs block the other name (Jio, #327)
-    private static final String API = "https://api.tmdb.org/3";
+    static final String API = "https://api.tmdb.org/3";
     /** Trakt's most titles in the list; the Top Shelf shows what wanted() picks of them. */
     static final int MAX_CARDS = 6;
 
@@ -165,6 +165,13 @@ final class Recs {
         {"amediateka", "amediateka", "ru.amediateka"},
         {"more tv", "wink", "ru.rt.video.app.tv"},   // TMDB: "More TV" (more.tv is part of Rostelecom's Wink now)
     };
+    /** The services people pay for: all but the free ones. */
+    static java.util.List<String> paidApps() {
+        java.util.List<String> free = Arrays.asList("tubi", "ard", "zdf", "arte"), out = new java.util.ArrayList<>();
+        for (String[] s : SERVICES) if (!free.contains(s[1])) out.add(s[2]);
+        return out;
+    }
+
     /** Services matched by their whole name, where a part would catch another: "WOW Presents Plus", "Belas Artes à La Carte". */
     private static final Set<String> WHOLE_NAME = new HashSet<>(Arrays.asList("wow", "arte"));
     /**
@@ -1319,6 +1326,7 @@ final class Recs {
 
     private static String runtime(int minutes) {
         if (minutes <= 0) return null;
+        if (minutes >= 60 && minutes % 60 == 0) return Ui.trf("{h}h", "h", minutes / 60);
         return minutes >= 60 ? Ui.trf("{h}h {m}m", "h", minutes / 60, "m", minutes % 60) : Ui.trf("{m}m", "m", minutes);
     }
 

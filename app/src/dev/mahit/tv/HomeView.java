@@ -103,9 +103,9 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
     private static final float TV_GRID_LIFT = 722;
     // The two panels under the top-right cluster (tvOS's): floating glass on the right, 504 wide inside. Control Center
     // (the bubble) holds the controls; the profile panel (the pill) the profiles, the weather, Inputs and the rest
-    // (layoutDrawer). Capsule cards are 244 × 64, 16 apart across.
-    private static final float CC_LEFT = 1300, CC_RIGHT = 1860, CC_TOP = 128, CC_BOTTOM = 1020, CC_RADIUS = Ui.PANEL_R, CC_PAD = 28;
-    private static final float CC_CARD_W = 244, CC_CARD_H = 64, CC_GAP = 16, CC_ROW_GAP = 12, CC_CARD_RADIUS = 32;
+    // (layoutDrawer). Capsule cards are 300 wide, 16 apart across.
+    private static final float CC_LEFT = 1188, CC_RIGHT = 1860, CC_TOP = 128, CC_BOTTOM = 1020, CC_RADIUS = Ui.PANEL_R, CC_PAD = 28;
+    private static final float CC_CARD_W = 300, CC_CARD_H = 64, CC_GAP = 16, CC_ROW_GAP = 12, CC_CARD_RADIUS = 32;
     private static final float CC_WEATHER_H = 150, CC_SECTION = 14;
     /** Cards never shrink below this (the rest scroll); the volume capsule's height, at the bottom. */
     private static final float CC_CARD_MIN = 56, CC_VOLUME_H = 64;
@@ -326,6 +326,8 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
     private boolean sheetBefore;
     private int zoneBefore, shelfIndexBefore, gridIndexBefore, shelfFirstBefore;
     private int dockSlots;   // the Dock keeps its width while something moves
+    private String dockEmpty;   // a child with no apps yet: where to choose them, in the Dock's glass
+    private Paint dockEmptyText;
     private Spring[] tileSlide = new Spring[0], gridSlideX = new Spring[0], gridSlideY = new Spring[0];
     private final Spring carryX = new Spring(0.36f, 0.8f, 0).px(), carryY = new Spring(0.36f, 0.8f, 0).px();
     private final Spring carryS = new Spring(0.36f, 0.86f, 1), carryA = new Spring(0.24f, 1, 1);
@@ -1233,7 +1235,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         // cheaper for the GPU to composite on every frame of the drawer animation.
         measure(platter, width, Math.round(440 * kk));
         measure(tiles, width, Math.round(440 * kk));   // y 640–1080: the chevron, the Dock, the grown tile's shadow
-        measure(drawerLayer, Math.round(640 * kk), height);
+        measure(drawerLayer, Math.round((1920 - CC_LEFT + 20) * kk), height);
         measure(sheetLayer, width, height);
         // Move mode's cursor and carried tile, and an app's launch screen: full screen. Never measured or laid out
         // before, they were 0 × 0 on Android and drew nothing (the line, the outline, the small app, the zoom).
@@ -1366,6 +1368,8 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         drawerLabel.setTextAlign(Paint.Align.CENTER);
         cardTitle = Ui.text(Ui.semibold, 25 * k, 0xB3FFFFFF);
         cardText = Ui.text(Ui.medium, 29 * k, 0xF2FFFFFF);
+        dockEmptyText = Ui.text(Ui.medium, 29 * k, 0xFFFFFFFF);
+        dockEmptyText.setTextAlign(Paint.Align.CENTER);
         cardDim = Ui.numbers(Ui.medium, 23 * k, 0xADFFFFFF);
         cardDimRight = Ui.text(Ui.medium, Ui.MIN_TEXT * k, 0x99FFFFFF);
         cardDimRight.setTextAlign(Paint.Align.RIGHT);
@@ -2453,6 +2457,8 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         bgFadeAt = 0;
         nightPair = false;
         neutralGlass();
+        // Theirs at once: the Top Shelf waits for a key now, so nothing else asked for it before the clock's next minute.
+        showProfileBackground(backgroundGeneration);
     }
 
     /**
@@ -3087,6 +3093,10 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         for (int i = 0; same && i < list.size(); i++) same = dockKey(list.get(i)).equals(dockKey(shelf.get(i)));
         String focused = !same && shelfIndex < shelf.size() ? dockKey(shelf.get(shelfIndex)) : null;
         shelf = list;
+        String empty = kids && list.isEmpty() ? Ui.trf("No apps yet. Choose them in Settings › {page} › {row}.",
+                "page", Ui.tr("Profiles & Passcodes"), "row", Ui.tr("Kids Mode")) : null;
+        same &= java.util.Objects.equals(empty, dockEmpty);
+        dockEmpty = empty;
         if (!same || tileFocus.length != list.size()) {
             tileFocus = new Spring[list.size()];
             tileSlide = new Spring[list.size()];
@@ -3124,7 +3134,8 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         // The Dock: up to 6 tiles in tvOS's 5:3, centred (x 85–1835 with 6); with more apps, it scrolls. While an app
         // moves it keeps its width (dockSlots), its tiles centred in it.
         float width = n * tw + Math.max(0, n - 1) * gap, left = (w - width) / 2f;
-        float glass = slots * tw + Math.max(0, slots - 1) * gap, glassLeft = (w - glass) / 2f;
+        float glass = slots > 0 || dockEmpty == null || dockEmptyText == null ? slots * tw + Math.max(0, slots - 1) * gap
+                : dockEmptyText.measureText(dockEmpty), glassLeft = (w - glass) / 2f;
         float top = (TV_DOCK_TOP + TV_TILE_H * (1 - ds)) * k;   // a bigger Dock (Kids mode) grows upwards
         platterRect.set(glassLeft - padX, top, glassLeft + glass + padX, top + th + 2 * pad);
         snap(platterRect);
@@ -3155,15 +3166,19 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
 
     /** Shelf layer: the glass bar and its shadow (it only changes with the background). */
     private void drawPlatter(Canvas c) {
-        if (shelf.isEmpty() && dockSlots == 0) return;
+        boolean empty = shelf.isEmpty() && dockSlots == 0;
+        if (empty && dockEmpty == null) return;
         float radius = TV_DOCK_RADIUS * k;   // concentric with the tiles (24 + 40)
         tmp.set(platterRect);
         tmp.offset(0, 16 * k);
         shadow.setColor(tone(0x33000000, 0x66000000));
         shadows.draw(c, tmp, radius, SHADOW_BLUR * k, shadow);
         // Liquid Glass (docs/notes/DESIGN-TVOS.md §2): thin, so the photo's colors bleed through; white by day, smoked at night.
-        scene.liquid(c, platterRect, radius, tone(0xFFFFFFFF, SMOKE), tone(0.17f, 0.13f), tone(0.02f, 0.035f),
+        scene.liquid(c, platterRect, radius, tone(0xFFFFFFFF, SMOKE), empty ? tone(0.6f, 0.3f) : tone(0.17f, 0.13f), tone(0.02f, 0.035f),
                 44 * k, 34 * k, tone(0.85f, 0.95f), 1);
+        if (!empty) return;
+        dockEmptyText.setColor(tone(INK, 0xFFFFFFFF));
+        Rtl.text(c, dockEmpty, platterRect.centerX(), platterRect.centerY() + Ui.halfCap(dockEmptyText), dockEmptyText);
     }
 
     /** The quotes row's text and sizes, for one set of coins, prices and text size. */
@@ -4085,12 +4100,21 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         quotesCard.setEmpty();
         // The names cut to fit once (never while drawing): a pill's beside its plate, a circle's or round button's under it.
         drawerLabels = new String[n];
+        // Where a pill's name is too long (Large text, some languages), every pill's name gets a little smaller, all alike.
+        ccPillSize = ccLabel == null ? 0 : ccLabel.getTextSize();
+        for (int i = 0; i < n && ccLabel != null; i++) {
+            HomeApps.Item it = drawerItems.get(i);
+            if (ccShape(it.kind) != CC_PILL || it.label == null) continue;
+            float w = ccLabel.measureText(it.label), room = drawerRects[i].width() - (CC_TEXT_X + CC_TEXT_END) * k;
+            if (w > room) ccPillSize = Math.min(ccPillSize, Math.max(CC_NAME_MIN * k, ccLabel.getTextSize() * room / w - 0.1f));
+        }
         for (int i = 0; i < n && ccLabel != null; i++) {
             HomeApps.Item it = drawerItems.get(i);
             String label = it.label == null ? "" : it.label;
             int shape = ccShape(it.kind);
             TextPaint paint = new TextPaint(shape == CC_ROUND ? ccCell : ccLabel);
-            float room = shape == CC_PILL ? drawerRects[i].width() - CC_TEXT_X * k - 18 * k : drawerRects[i].width() - 16 * k;
+            if (shape == CC_PILL) paint.setTextSize(ccPillSize);
+            float room = drawerRects[i].width() - (shape == CC_PILL ? CC_TEXT_X + CC_TEXT_END : 16) * k;
             drawerLabels[i] = TextUtils.ellipsize(label, paint, room, TextUtils.TruncateAt.END).toString();
         }
         layoutDetails();
@@ -4239,6 +4263,8 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
 
     /** A card's round symbol plate (40) and the room for its name and state beside it. */
     private static final float CC_PLATE = 40, CC_SYMBOL = 24, CC_TEXT_X = 66, CC_TEXT_W = CC_CARD_W - 66 - 18;
+    private static final float CC_TEXT_END = 12, CC_NAME_MIN = Ui.MIN_TEXT;   // after a pill's name; the smallest it gets to fit
+    private float ccPillSize;   // the pills' names
 
     /** The cards' states (Wi-Fi: Connected, Audio Output: TV Speakers) cut to fit under their name, once. */
     private void layoutDetails() {
@@ -4992,7 +5018,10 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         ccLabel.setColor(ink);
         boolean detail = i < drawerDetails.length && drawerDetails[i] != null;
         if (i < drawerLabels.length && drawerLabels[i] != null) {
+            float full = ccLabel.getTextSize();
+            ccLabel.setTextSize(ccPillSize);
             Rtl.text(c, drawerLabels[i], tx, detail ? cy - 3 * k : cy + Ui.halfCap(ccLabel), ccLabel);
+            ccLabel.setTextSize(full);
         }
         if (detail) {
             ccDetail.setColor(blend(tone(L_DIM, 0xADFFFFFF), 0x991C1C1E, f));
@@ -5134,10 +5163,10 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         ccTemp.setColor(drawerInk(1));
         Rtl.text(c, nowTemp, x + sw + 10 * k - Ui.leftBearing(ccTemp, nowTemp), r.top + 92 * k, ccTemp);
         cardText.setColor(drawerInk(0.95f));
-        if (platterSky != null) Rtl.text(c, platterSky, x, r.top + 120 * k, cardText);
-        if (platterHighLow != null) Rtl.text(c, platterHighLow, x, r.top + 142 * k, cardDim);   // left-aligned, as the city
+        if (platterSky != null) Rtl.text(c, platterSky, x, r.top + 117 * k, cardText);
+        if (platterHighLow != null) Rtl.text(c, platterHighLow, x, r.top + 144 * k, cardDim);   // left-aligned, as the city
         int n = 4;
-        float x0 = r.left + 240 * k, col = 252 * k / n;
+        float x0 = r.left + 270 * k, col = (r.right - 12 * k - x0) / n;
         int shown = textDays ? Math.min(n, wx.days.size()) : Math.min(n, wx.hours.size());
         for (int i = 0; i < shown; i++) {
             float cx = x0 + col * (i + 0.5f);
@@ -5158,12 +5187,12 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         if (wx != textWeather || settings) {
             textWeather = wx;
             weatherTitle = Prefs.city().isEmpty() ? Ui.tr("Weather") : Prefs.city();
-            platterCity = TextUtils.ellipsize(weatherTitle, new TextPaint(cardDim), 200 * k,
+            platterCity = TextUtils.ellipsize(weatherTitle, new TextPaint(cardDim), 238 * k,
                     TextUtils.TruncateAt.END).toString();
             nowTemp = HomeData.degrees(wx.temp);
             highLow = HomeData.highLow(wx, "   ");
             // The platter's lines, cut to its columns once (never while drawing).
-            float col = 200 * k;
+            float col = 238 * k;
             platterSky = Double.isNaN(wx.temp) ? null : TextUtils.ellipsize(HomeData.condition(wx.code, wx.isDay),
                     new TextPaint(cardText), col, TextUtils.TruncateAt.END).toString();
             platterHighLow = Double.isNaN(wx.temp) ? null : TextUtils.ellipsize(HomeData.highLow(wx, "  "),
@@ -5178,8 +5207,8 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
                 dayMinText[i] = HomeData.degrees(wx.dayMin.get(i));
             }
             for (int i = 0; !textDays && i < wx.hours.size() && i < 6; i++) {
-                // "12PM", as Apple's Weather: with the space, two neighbours' labels ran into each other.
-                hourText[i] = HomeData.hour(wx.hours.get(i)).replaceAll("(\\d)[\\s\u202F\u00A0]+([AaPp]\\.?[Mm]\\.?)$", "$1$2");
+                // "12PM" and "14", as Apple's Weather: with the space or the ":00", two neighbours' labels ran into each other.
+                hourText[i] = HomeData.hour(wx.hours.get(i)).replaceAll("(\\d)[\\s\u202F\u00A0]+([AaPp]\\.?[Mm]\\.?)$", "$1$2").replaceAll("^(\\d{1,2})[:.]00$", "$1");
                 hourTempText[i] = HomeData.degrees(wx.hourTemp.get(i));
             }
         }
@@ -5868,7 +5897,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         // The shelf and All Apps (100 to 500 ms of package queries on a TV) only when they can have changed.
         long up = SystemClock.uptimeMillis();
         final boolean apps = appsStale || Prefs.version != appsVersion || Ui.generation != appsGeneration
-                || up - appsAt > APPS_MAX_AGE_MS;
+                || up - appsAt > APPS_MAX_AGE_MS || AppLock.kids(c);   // a child's Dock starts with what they just watched
         if (apps) {
             appsStale = false;
             appsVersion = Prefs.version;

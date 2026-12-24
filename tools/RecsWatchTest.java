@@ -196,13 +196,16 @@ public final class RecsWatchTest {
         item.title = "Dark";
         item.engaged = 1000;
         java.util.Set<String> hidden = new java.util.HashSet<>(Arrays.asList("com.netflix.ninja|Dark|2000"));
-        check(WatchNext.hidden(hidden, item), "hidden after it was last watched");
+        check(WatchNext.hidden(hidden, item, 5000), "hidden after it was last watched");
         item.engaged = 3000;
-        check(!WatchNext.hidden(hidden, item), "watched again since: back");
+        check(!WatchNext.hidden(hidden, item, 5000), "watched again since: back");
         item.title = "Darker";
         item.engaged = 1000;
-        check(!WatchNext.hidden(hidden, item), "another title isn't hidden");
-        check(!WatchNext.hidden(new java.util.HashSet<>(Arrays.asList("com.netflix.ninja|Darker|x")), item), "a broken entry hides nothing");
+        check(!WatchNext.hidden(hidden, item, 5000), "another title isn't hidden");
+        item.title = "Dark";
+        item.engaged = 0;
+        check(WatchNext.hidden(hidden, item, 5000) && !WatchNext.hidden(hidden, item, 2000 + 31 * 86_400_000L), "a channel never says when it was watched: back after a month");
+        check(!WatchNext.hidden(new java.util.HashSet<>(Arrays.asList("com.netflix.ninja|Darker|x")), item, 5000), "a broken entry hides nothing");
 
         System.out.println("RecsWatchTest: " + checks + " checks passed");
     }

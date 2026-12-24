@@ -157,6 +157,7 @@ final class HandoffSheet {
 
         void show(String text, String code, String action) {
             Prefs.reload();   // :keys keeps the values it first read; the Theme may have changed since
+            Rtl.mirror(this);   // and the language
             night = HomeData.darkNow(getContext());
             arrows = shownArrows = code;
             button = action;

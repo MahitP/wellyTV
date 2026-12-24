@@ -94,6 +94,9 @@ final class WellyWords {
         on("darker|dimmer|brightness down|dim (?:it|the (?:screen|tv|picture))|make (?:it|the (?:screen|tv)) (?:darker|dimmer)|turn down the brightness|it'?s too bright", m -> new Call("brightness", "action", "down"));
         on("(?:set |turn )?(?:the )?brightness (?:to |at )?(\\d{1,3}) ?(?:%|percent)?", m -> new Call("brightness", "action", "set", "level", m.group(1)));
         // Lights
+        // A question about the lights never switches them.
+        on("(?:which|what) (?:light|lamp|bulb)s? (?:are|is) (?:still )?on|(?:are|is) .{0,34}?\\b(?:light|lamp|bulb)s? (?:still )?(?:on|off)(?: in .+)?|did (?:i|we|anyone|someone) leave .{0,34}?\\b(?:light|lamp|bulb)s? on",
+                m -> new Call("know", "topic", "house"));
         on("(?:turn|switch|put) (on|off) (?:all )?" + ROOM + " ?(?:light|lamp|bulb)s?(?: " + ROOM + ")?", m -> lights(m.group(1), m.group(2), m.group(3), m.group()));
         on("(?:turn|switch|put) (?:the |my |all the )?" + ROOM + " ?(?:light|lamp|bulb)s? (on|off)(?: " + ROOM + ")?", m -> lights(m.group(2), m.group(1), m.group(3), m.group()));
         on("(?:all |the )?" + ROOM + " ?(?:light|lamp|bulb)s? (on|off|out)", m -> lights(m.group(2), m.group(1), null, m.group()));
@@ -125,6 +128,8 @@ final class WellyWords {
         on("remind me (in .+?|at .+?|tomorrow .+?|tonight .+?) (?:to|about|that) (.+)", m -> new Call("reminder", "action", "set", "when", m.group(1), "text", m.group(2)));
         on("remind me (?:to|about|that) (.+?) ((?:in (?:\\d|an? |half|one|two|three|four|five|ten|fifteen|twenty|thirty)|at (?:\\d|noon|midnight)|tomorrow|tonight).*)", m ->
                 new Call("reminder", "action", "set", "when", m.group(2), "text", m.group(1)));
+        on("remind me (?:(later|soon|sometime|again) )?(?:to|about|that) (.+)", m ->   // no time in it: the tool says so
+                new Call("reminder", "action", "set", "when", m.group(1) == null ? "" : m.group(1), "text", m.group(2)));
         on("(?:what are |show |list )?my reminders|what reminders do i have", m -> new Call("reminder", "action", "list"));
         on("(?:cancel|delete|clear|forget) (?:all )?(?:my |the )?reminders?", m -> new Call("reminder", "action", "cancel", "text", "all"));
         on("(?:cancel|delete|remove|forget) (?:my |the )?reminder (?:about|to|for|that) (?:the |my )?(.+)", m -> new Call("reminder", "action", "cancel", "text", m.group(1)));
@@ -138,6 +143,7 @@ final class WellyWords {
         on("how (?:long|much)(?: time)?(?: is)? left|when (?:does|will) (?:this|it|the (?:movie|film|show|episode)) (?:end|finish)|what time does (?:this|it) (?:end|finish)", m -> new Call("know", "topic", "playing"));
         on("what'?s on(?: tv)?(?: (?:tonight|today|now))?", m -> new Call("whats_on"));
         on("(?:(?:what'?s|what are|show) (?:the )?|the )?(nfl|nba|mlb|nhl|mls|wnba|football|basketball|baseball|hockey|soccer|premier league)(?: (?:scores?|games?))", m -> new Call("scores", "league", league(m.group(1))));
+        on("(?:(?:what|which|any|are there(?: any)?|is there an?) )?(nfl|nba|mlb|nhl|mls|wnba|football|basketball|baseball|hockey|soccer|premier league) (?:games?|match(?:es)?)(?: (?:is|are))?(?: on| playing)?(?: (?:tv|tonight|today|now))*", m -> new Call("scores", "league", league(m.group(1))));
         on("who(?:'?s| is) (?:that|this|in (?:this|it))|who'?s in (.+)", m -> new Call("insight", "title", m.group(1)));
         on("catch me up(?: on (.+))?", m -> new Call("catch_up", "title", m.group(1)));
         on("what(?:'?s| is) the volume|how loud is it|(?:tv )?status", m -> new Call("tv_status"));
@@ -191,7 +197,12 @@ final class WellyWords {
         on("(?:search |find |show me |look up )(.+) on youtube|(?:search )?youtube (?:for )?(.+)|play (.+) on youtube", m -> new Call("youtube", "query", first(m, 1, 2, 3)));
         on("(?:find|show|give|get|pick|suggest|recommend|i want|put on|play)(?: me)?(?: us)? (?:a |an |some )?(?:good |great |nice )?(?:([a-z-]+(?: fiction)?) )?" + KIND
                 + "(?: (?:to|i can|we can) watch)?(?: (?:under|less than|shorter than|in under) " + NUMBER + " ?" + UNIT + ")?", WellyWords::find);
-        on("what (?:should|can) (?:i|we) watch|(?:find |pick )?(?:me |us )?something to watch|i'?m bored|surprise me", m -> new Call("search_titles", "kind", "movie"));
+        on("(?:(?:find|show|give|get|pick|suggest|recommend|i want|put on|play)(?: me)?(?: us)? )?(?:something|anything) (?:really |very |a bit )?([a-z-]+(?: fiction)?)(?: to watch)?",
+                m -> genre(m.group(1)).isEmpty() ? null : new Call("search_titles", "kind", "movie", "genre", genre(m.group(1))));   // "Something Borrowed" is a film
+        // Pick for Me: one title and its reason; "not for me" swaps it for the next.
+        on("(?:just |you |you just )?(?:pick|choose|decide)(?: one)?(?: for us)?|surprise (?:me|us)",
+                m -> new Call("search_titles", "kind", "movie", "cards", "1"));
+        on("what (?:should|can) (?:i|we) watch|(?:find |pick )?(?:me |us )?something to watch|i'?m bored", m -> new Call("search_titles", "kind", "movie"));
         // Sounds
         on("(?:play |put on )?(?:the |some )?(?:sounds? of )?(rain|ocean|sea|waves?|fire|fireplace|brown noise)(?: (?:sounds?|noise))?", m -> new Call("tv_sounds", "sound", sound(m.group(1))));
         on("(?:stop|turn off) the (?:rain|ocean|waves|fire|fireplace|brown noise|noise|sounds?|background sounds?)", m -> new Call("tv_sounds", "sound", "off"));

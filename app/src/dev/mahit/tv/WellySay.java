@@ -24,7 +24,7 @@ final class WellySay {
             if (named && o.optString("error").startsWith("no ")) return Ui.trf("I can’t find {name} on this TV.", "name", a.optString("name"));
             String why = o.optString("error");
             if (why.startsWith("YouTube isn't")) return Ui.trf("I can’t find {name} on this TV.", "name", "YouTube");
-            return Ui.tr("That didn’t work.");
+            return reason(why);
         }
         switch (tool) {
             case "launch_app":
@@ -57,6 +57,8 @@ final class WellySay {
                 JSONArray all = o.optJSONArray("results");
                 JSONObject first = all == null ? null : all.optJSONObject(0);
                 if (first != null && !a.optString("query").isEmpty() && first.optBoolean("watched_already")) return Ui.trf("You’ve seen {title}.", "title", first.optString("title"));
+                if (first != null && a.optInt("cards") == 1)   // "pick for me"
+                    return first.optString("title") + (first.isNull("app") ? "" : " · " + first.optString("app"));
                 return found(all);
             }
             case "title_info": {
@@ -100,6 +102,35 @@ final class WellySay {
                 if (o.has("removed")) return Ui.trf("Took {title} off My List.", "title", o.optString("removed"));
                 return found(o.optJSONArray("my_list"));
             default: return Ui.tr("Done.");
+        }
+    }
+
+    /** Why a tool didn't do it, from its error in English (what the brain reads). Pure, for the test. */
+    static String cause(String error) {
+        String e = error.toLowerCase(java.util.Locale.ROOT);
+        if (WellyTools.unreachable(error)) return "offline";
+        if (e.startsWith("a kids profile")) return "kids";
+        if (e.startsWith("no tmdb key")) return "key";
+        if (e.startsWith("nothing is playing")) return "silent";
+        if (e.startsWith("now playing is off")) return "now playing";
+        if (e.startsWith("couldn't tell when")) return "time";
+        if (e.contains("volume is fixed")) return "volume";
+        if (e.contains("wellytv mode")) return "mode";
+        return e.matches("(?s).*(has nothing on|doesn't know|no reminder matches|no routine called|no team called|no place called|isn't on my list).*") ? "nothing" : "";
+    }
+
+    private static String reason(String error) {
+        switch (cause(error)) {
+            case "offline": return Ui.tr("I can’t reach my brain right now. Check the TV’s internet and try again.");
+            case "kids": return Ui.tr("That one needs a grown-up.");
+            case "key": return Ui.tr("Search needs a TMDB key: add one in Settings › Location & Media.");
+            case "silent": return Ui.tr("Nothing is playing.");
+            case "now playing": return Ui.trf("Turn on “{name}” in Settings first.", "name", Ui.tr("Now Playing Widget"));
+            case "time": return Ui.tr("I didn’t catch the time. Try “in 20 minutes” or “at 8 pm”.");
+            case "volume": return Ui.tr("Your soundbar or receiver sets the volume here.");
+            case "mode": return Ui.tr("Needs WellyTV mode: Settings › System › Home Screen.");
+            case "nothing": return Ui.tr("I found nothing.");
+            default: return Ui.tr("That didn’t work.");
         }
     }
 

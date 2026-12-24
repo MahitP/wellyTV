@@ -257,7 +257,7 @@ final class HomeApps {
      */
     static List<Item> shelf(Context c, boolean extract) {
         List<Item> items = new ArrayList<>();
-        if (AppLock.kids(c) && AppLock.hasCode(c)) items.addAll(Kids.shows(c));   // Kids mode: the shows first, as posters
+        if (AppLock.kids(c) && AppLock.hasCode(c)) items.addAll(Kids.shows(c, extract));   // Kids mode: the shows first, as posters
         PackageManager pm = c.getPackageManager();
         int max = maxShelf(c);
         for (String pkg : shelfPackages(c)) {
@@ -867,6 +867,11 @@ final class HomeApps {
 
     private static List<Item> inputs(Context c) {
         return inputs(c, false);
+    }
+
+    /** Every HDMI port, its key ("hdmi1") and its name, for At Power-On. */
+    static List<Item> ports(Context c) {
+        return inputs(c, true);
     }
 
     /**

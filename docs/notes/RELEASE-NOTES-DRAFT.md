@@ -1,7 +1,8 @@
 # Next public release: draft (TODO §12)
 
 Not published. The version stays 2.0.2 until the owner says the personal build is finished and says yes to a release.
-Written 2026-12-15 from the 25 commits after v2.0.2; add whatever lands before the release.
+Written 2026-12-15, brought up to date 2026-12-23; add whatever lands before the release. "Continue on any TV" was never tried
+between two real TVs: leave its lines out if that is still so.
 
 ## Release notes (plain words)
 
@@ -27,6 +28,24 @@ Written 2026-12-15 from the 25 commits after v2.0.2; add whatever lands before t
   turns it off.
 - LG and Samsung: the same memory, profiles and "On This TV" brain.
 
+- Picks for the season (horror in October, Christmas films in December) and from what you like, right on the Dock.
+- Nothing you've seen is suggested as new. Bring in your Netflix history from a computer, or hold OK on a title: Seen It,
+  Not for Me.
+- "Where's the game?": every game says its channel and which app shows it, and OK opens that app (US channels).
+- When something doesn't work, Welly says why, in your language.
+- Locked Backup: a copy of what Welly knows about you on your own computer, which only your recovery code opens.
+
+**Continue on any TV**
+- Start a film in the living room, and Home in the bedroom offers to go on from there. Pair the TVs with six arrows in
+  Settings › System › Other TVs.
+
+**Kids**
+- A Kids profile shows only the apps you allow, asks a grown-up's passcode for the rest, and starts its Dock with what they
+  just watched. A daily limit counts only that child's own time.
+
+**Screen Time**
+- Not Opened Lately: the paid apps nobody has opened on this TV in 45 days.
+
 **Search**
 - A small Search capsule under All Apps' last row stretches into a frosted search bar: apps, settings, films and shows,
   or a question for Welly.
@@ -37,6 +56,11 @@ Written 2026-12-15 from the 25 commits after v2.0.2; add whatever lands before t
   finds its first setting.
 
 **Fixes**
+- Smoother: moving between tabs runs at a steady 60 frames a second, and the Aurora has no straight seams on TCL TVs.
+- The wallpaper is there as soon as you sign in, and Control Center is wide enough for its names.
+- Fewer surprises: a crash notice never stays for good, and old requests don't come back after a restart.
+- Older Samsung TVs (2017 to 2022) should install the package again: 2.0 to 2.0.2 were signed in a way some refuse. (Not tried
+  on one yet.)
 - Arabic and Hebrew: the focused tile's shadow no longer shows dark blocks; the Ask Welly search line reads correctly.
 
 ## Before building it

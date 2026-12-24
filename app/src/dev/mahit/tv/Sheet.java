@@ -53,6 +53,14 @@ final class Sheet extends Dialog {
         return s;
     }
 
+    /** Something to agree to before going on: Cancel focused, so a second press of OK can't skip what it says. */
+    static Sheet agree(Activity a, boolean dark, String title, String line, String action, Runnable yes) {
+        Sheet s = new Sheet(a, dark, title, line, action, false, null, 0, t -> yes.run());
+        s.button = 0;
+        s.show();
+        return s;
+    }
+
     /** Something to read (What's New): one OK button. */
     static Sheet tell(Activity a, boolean dark, String title, String line) {
         Sheet s = new Sheet(a, dark, title, line, Ui.tr("OK"), false, null, 0, t -> {});
@@ -78,6 +86,13 @@ final class Sheet extends Dialog {
         Sheet s = new Sheet(a, dark, title, null, action, false, hint, inputType, done);
         s.show();
         return s;
+    }
+
+    /** What it shows or takes stays out of screenshots, Phone Remote's picture and Claude's (they see black). */
+    Sheet secret() {
+        Window w = getWindow();
+        if (w != null) w.addFlags(WindowManager.LayoutParams.FLAG_SECURE);
+        return this;
     }
 
     private Sheet(Activity a, boolean dark, String title, String line, String action, boolean destructive, String hint,
