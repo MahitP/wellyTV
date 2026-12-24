@@ -90,7 +90,7 @@ final class WellyTools {
                     "theme:string:A subject they want, not a genre: heist, time travel, dog, space, cooking",
                     "without:string:What they don't want this time, by commas (\"not another superhero movie\": superhero); never put it in theme or query", "year_from:integer:Earliest year, e.g. 1990",
                     "year_to:integer:Latest year, e.g. 1999", "min_rating:number:Lowest TMDB score out of 10; a good score is 7",
-                    "similar_to:integer:TMDB id of a title: titles like it", "when:string:soon (coming to cinemas) or cinemas (in cinemas now); films only"));
+                    "similar_to:integer:TMDB id of a title: titles like it", "cards:integer:1 when they want you to choose one for them (\"pick for me\"); else leave it out", "when:string:soon (coming to cinemas) or cinemas (in cinemas now); films only"));
             tools.put(tool("title_info", "More about one title: series (the rest of its film series, in order), next_episode (a show's next "
                     + "and last air dates), or trailer (plays its trailer on the TV). Use the title_id from a search, or a title's name.",
                     "!what:string:series, next_episode or trailer", "title_id:integer:TMDB id", "kind:string:movie or tv",
@@ -600,7 +600,7 @@ final class WellyTools {
         for (WellyCards.Card c : r.cards) last.add(c.pick);
         lastAsk = k;
         r.json = new JSONObject().put("results", out).put("note", out.length() == 0 ? "nothing found"
-                : "cards show the first three; say why from each one's why, never more than it says").toString();
+                : (k.cards == 1 ? "the card shows the first one: name only that one" : "cards show the first three") + "; say why from each one's why, never more than it says").toString();
         return r;
     }
 

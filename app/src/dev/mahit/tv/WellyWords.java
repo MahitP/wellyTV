@@ -199,7 +199,10 @@ final class WellyWords {
                 + "(?: (?:to|i can|we can) watch)?(?: (?:under|less than|shorter than|in under) " + NUMBER + " ?" + UNIT + ")?", WellyWords::find);
         on("(?:(?:find|show|give|get|pick|suggest|recommend|i want|put on|play)(?: me)?(?: us)? )?(?:something|anything) (?:really |very |a bit )?([a-z-]+(?: fiction)?)(?: to watch)?",
                 m -> genre(m.group(1)).isEmpty() ? null : new Call("search_titles", "kind", "movie", "genre", genre(m.group(1))));   // "Something Borrowed" is a film
-        on("what (?:should|can) (?:i|we) watch|(?:find |pick )?(?:me |us )?something to watch|i'?m bored|surprise me", m -> new Call("search_titles", "kind", "movie"));
+        // Pick for Me: one title and its reason; "not for me" swaps it for the next.
+        on("(?:just |you |you just )?(?:pick|choose|decide)(?: one)?(?: for us)?|surprise (?:me|us)",
+                m -> new Call("search_titles", "kind", "movie", "cards", "1"));
+        on("what (?:should|can) (?:i|we) watch|(?:find |pick )?(?:me |us )?something to watch|i'?m bored", m -> new Call("search_titles", "kind", "movie"));
         // Sounds
         on("(?:play |put on )?(?:the |some )?(?:sounds? of )?(rain|ocean|sea|waves?|fire|fireplace|brown noise)(?: (?:sounds?|noise))?", m -> new Call("tv_sounds", "sound", sound(m.group(1))));
         on("(?:stop|turn off) the (?:rain|ocean|waves|fire|fireplace|brown noise|noise|sounds?|background sounds?)", m -> new Call("tv_sounds", "sound", "off"));

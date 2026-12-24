@@ -50,7 +50,7 @@ final class Capabilities {
                 String keys = missing(c, NEED_KEY_SERVICE);
                 return keys != null ? keys : missing(c, NEED_LISTENER);
             case NEED_LIVE_TV:
-                return HomeApps.liveTv(c) != null ? null : Ui.tr("This TV has no live TV (antenna or cable) to open.");
+                return HomeApps.liveTv(c) != null || !HomeApps.ports(c).isEmpty() ? null : Ui.tr("This TV has no live TV (antenna or cable) to open.");
             case NEED_SWITCH:   // where the switch must not run; a TV already in Welly mode can still go back
                 return HomeMode.phone(c) ? HomeMode.phoneText() : HomeMode.BRICKS && !adb(c) ? HomeMode.bricksText() : null;
             default:

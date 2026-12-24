@@ -57,6 +57,8 @@ final class WellySay {
                 JSONArray all = o.optJSONArray("results");
                 JSONObject first = all == null ? null : all.optJSONObject(0);
                 if (first != null && !a.optString("query").isEmpty() && first.optBoolean("watched_already")) return Ui.trf("You’ve seen {title}.", "title", first.optString("title"));
+                if (first != null && a.optInt("cards") == 1)   // "pick for me"
+                    return first.optString("title") + (first.isNull("app") ? "" : " · " + first.optString("app"));
                 return found(all);
             }
             case "title_info": {

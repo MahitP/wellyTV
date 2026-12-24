@@ -3192,6 +3192,7 @@ public class SettingsActivity extends Activity {
                 }
                 case R_POWER_ON: {
                     String power = Prefs.powerOn();
+                    for (HomeApps.Item port : power.startsWith("hdmi") ? HomeApps.ports(c) : new ArrayList<HomeApps.Item>()) if (port.key.equals(power)) return port.label;
                     return power.equals("home") ? Ui.tr("power|Home screen") : power.equals("live") ? Ui.tr("Live TV") : Ui.tr("TV’s choice");
                 }
                 case R_TOP_SHELF: return Ui.trf("Every {n} s", "n", TOP_SHELF_SECONDS);
@@ -5839,7 +5840,7 @@ public class SettingsActivity extends Activity {
                     e("system.home_screen", R_HOME, S_SYSTEM, N, "home screen original tv welly mode switch launcher"),
                     e("system.top_buttons", R_TOP_BUTTONS, S_SYSTEM, O, "top buttons control center live tv inputs"),
                     e("system.run_setup", R_SETUP, S_SYSTEM, O, "setup welcome again"),
-                    e("system.power_on", R_POWER_ON, S_SYSTEM, C, "at power on startup live tv when turned on"),
+                    e("system.power_on", R_POWER_ON, S_SYSTEM, C, "at power on startup live tv hdmi input when turned on"),
                     e("remote.channel_brightness", R_CHANNEL_KEYS, P_REMOTE, S, "channel buttons brightness dim"),
                     e("remote.buttons", R_REMOTE, P_REMOTE, O, "remote buttons netflix button youtube button keys"),
                     e("remote.phone_remote", R_PHONE_REMOTE, P_REMOTE, O, "phone remote qr iphone"),
@@ -6494,7 +6495,8 @@ public class SettingsActivity extends Activity {
                     case R_POWER_ON:
                         l.add(new String[] {"tv", Ui.tr("TV’s choice")});
                         l.add(new String[] {"home", Ui.tr("power|Home screen")});
-                        l.add(new String[] {"live", Ui.tr("Live TV")});
+                        if (HomeApps.liveTv(c) != null) l.add(new String[] {"live", Ui.tr("Live TV")});
+                        for (HomeApps.Item port : HomeApps.ports(c)) l.add(new String[] {port.key, port.label});
                         break;
                     case R_PHOTO_SOURCE:
                         l.add(new String[] {"default", Ui.tr("photos|Default")});

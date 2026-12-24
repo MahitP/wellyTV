@@ -869,6 +869,11 @@ final class HomeApps {
         return inputs(c, false);
     }
 
+    /** Every HDMI port, its key ("hdmi1") and its name, for At Power-On. */
+    static List<Item> ports(Context c) {
+        return inputs(c, true);
+    }
+
     /**
      * HDMI inputs: only the ones with a device sending a signal (or all of them, with `all`). A name you gave the input
      * in the TV's settings is used as the label; without one, the name the device reports over HDMI-CEC ("PlayStation 5").

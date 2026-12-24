@@ -555,13 +555,13 @@ final class Prefs {
 
     /**
      * After the TV starts from off, never from standby (Home Settings > At power-on, #396 and #346): "tv" (the TV's
-     * choice), "home" (ours, where a TV app takes the screen at boot) or "live" (Live TV, where the TV starts on ours).
+     * choice), "home" (ours, where a TV app takes the screen at boot), "live" (Live TV, where the TV starts on ours) or an
+     * input ("hdmi1", as HomeApps names them).
      */
-    static final String[] POWER_ON = {"tv", "home", "live"};
 
     static String powerOn() {
         String v = sp().getString("powerOn", "tv");
-        return v.equals("home") || v.equals("live") ? v : "tv";
+        return v.matches("home|live|hdmi\\d") ? v : "tv";
     }
 
     static void setPowerOn(String v) { put("powerOn", v); }
