@@ -2555,12 +2555,15 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         handler.postDelayed(aerialTick, untilMinute());
     }
 
-    /** Live Aerial's video stops with the home screen, and Bing's photo is the day's: drawn again on coming back, or on a new day. */
+    /**
+     * Drawn again on coming back: Live Aerial's video stops with the home screen, and a Clock Scene has the minute it
+     * was left at, or was still loading then. Bing's photo is the day's: also on a new day.
+     */
     private void followWallpaper(boolean back) {
         if (backgroundMode != BACKGROUND_PROFILE) return;
         String choice = Prefs.wallpaper();
         if ("live:bing".equals(choice) ? !BingDaily.today(getContext()).getAbsolutePath().equals(officialStillLoaded)
-                : back && "live:aerial".equals(choice)) updateBackground();
+                : back && ("live:aerial".equals(choice) || "live:clock".equals(choice))) updateBackground();
     }
 
     private int livePart = -1;
