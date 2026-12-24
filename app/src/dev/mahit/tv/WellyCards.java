@@ -284,7 +284,7 @@ final class WellyCards {
             float cx = pad + colW * i + colW / 2;
             float lw = time.measureText(c.hourLabel[i]);
             Rtl.text(cv, c.hourLabel[i], cx - lw / 2, base - 52 * k, time);
-            if (c.hourCode[i] >= 0) Symbols.draw(context, cv, Symbols.weather(c.hourCode[i], i >= c.hourDay.length || c.hourDay[i]), cx, base - 30 * k, 26 * k, WHITE);
+            if (c.hourCode[i] >= 0) Symbols.draw(context, cv, Symbols.weather(c.hourCode[i], i >= c.hourDay.length || c.hourDay[i]), cx, base - 33 * k, 23 * k, WHITE);
             float tw = meta.measureText(c.hourTemp[i]);
             meta.setColor(WHITE);
             Rtl.text(cv, c.hourTemp[i], cx - tw / 2, base, meta);
