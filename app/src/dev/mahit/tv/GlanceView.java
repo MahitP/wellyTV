@@ -554,7 +554,8 @@ final class GlanceView extends View {
                     b.setSpan(new android.text.style.StyleSpan(Typeface.BOLD), at, b.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
                 }
             }
-            row(c, columns(b), 22, regular(), 0xFFFFFFFF, 2);
+            row(c, columns(b), 22, regular(), 0xFFFFFFFF, 2, 6, android.text.TextUtils.getLayoutDirectionFromLocale(Ui.locale()) == android.view.View.LAYOUT_DIRECTION_RTL   // digits alone say no direction: the days' names do
+                    ? android.text.TextDirectionHeuristics.RTL : android.text.TextDirectionHeuristics.FIRSTSTRONG_LTR);
         }
 
         if (Prefs.glanceMoon()) {
@@ -645,11 +646,15 @@ final class GlanceView extends View {
     }
 
     private Row row(Card c, CharSequence text, float size, Typeface face, int color, float gap, int lines) {
+        return row(c, text, size, face, color, gap, lines, android.text.TextDirectionHeuristics.FIRSTSTRONG_LTR);
+    }
+
+    private Row row(Card c, CharSequence text, float size, Typeface face, int color, float gap, int lines, android.text.TextDirectionHeuristic direction) {
         Row r = new Row();
         float w = Math.max(1, c.w - PAD * 2 * scale - c.reserve);
         r.text = StaticLayout.Builder.obtain(text, 0, text.length(), paint(size, face, color), (int) w)
                 .setAlignment(Layout.Alignment.ALIGN_NORMAL).setMaxLines(lines).setEllipsize(android.text.TextUtils.TruncateAt.END)
-                .setIncludePad(false).build();
+                .setIncludePad(false).setTextDirection(direction).build();
         r.top = gap * scale;
         c.rows.add(r);
         return r;
@@ -1083,7 +1088,11 @@ final class GlanceView extends View {
         if (c.icon != null) Rtl.bitmap(canvas, c.icon, right - c.icon.getWidth() + 8 * s, (PAD - 10) * s, bitmaps);
         if (c.kind == K_HOURLY) drawHours(canvas, c);
         else if (c.kind == K_WEEK) drawWeek(canvas, c);
-        else if (c.kind == K_ANALOG) drawClock(canvas, c);
+        else if (c.kind == K_ANALOG) {
+            int turned = Rtl.picture(canvas, c.w / 2);
+            drawClock(canvas, c);
+            canvas.restoreToCount(turned);
+        }
         if (c.progress >= 0) {
             float y2 = c.extraTop + 5 * s, a = left, b = right;
             track.setStrokeWidth(6 * s);
@@ -1095,6 +1104,7 @@ final class GlanceView extends View {
             float cx = right - MOON * s, cy = (PAD + MOON + 22) * s;
             canvas.drawCircle(cx, cy, MOON * s, moonDark);
             canvas.translate(cx, cy);
+            Rtl.picture(canvas, 0);   // which side is lit is the sky's, not the language's
             canvas.drawPath(c.moon, moonLit);
         }
         canvas.restoreToCount(saved);

@@ -3775,7 +3775,7 @@ public class SettingsActivity extends Activity {
                     return false;
                 case R_PUT_BACK:
                     Sheet.ask(activity, dark, Ui.tr("Your Recovery Code"), "XXXX-XXXX-XXXX-XXXX", Ui.tr("Restore"),
-                            android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS | android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS, this::restore);
+                            android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS | android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS, this::restore).secret();
                     return false;
                 case R_HOME:
                     if (busy()) return false;
@@ -3909,7 +3909,7 @@ public class SettingsActivity extends Activity {
                             if (!ok) say(Ui.tr("That didn’t work."));
                             if (screen == SECTION && section == S_WELLY) openSection(section, R_BACKUP);
                         });
-                    }, "backup").start());
+                    }, "backup").start()).secret();
         }
 
         private static String date(long at) {

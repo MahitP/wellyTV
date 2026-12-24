@@ -80,13 +80,16 @@ final class WatchNext {
         return it.pkg + "|" + it.title;
     }
 
-    /** Hidden (Prefs.watchHidden: "pkg|title|when"), unless the app noted it again since: watched again, it's back. */
-    static boolean hidden(Set<String> stored, Item it) {
+    private static final long HIDE_MS = 30 * 86_400_000L;
+
+    /** Hidden (Prefs.watchHidden: "pkg|title|when"), unless the app noted it again since (watched again, it's back) or a month has gone by: a channel never says when. */
+    static boolean hidden(Set<String> stored, Item it, long now) {
         String key = hideKey(it) + "|";
         for (String s : stored) {
             if (!s.startsWith(key)) continue;
             try {
-                if (it.engaged <= Long.parseLong(s.substring(key.length()))) return true;
+                long at = Long.parseLong(s.substring(key.length()));
+                if (it.engaged <= at && now - at < HIDE_MS) return true;
             } catch (NumberFormatException ignored) {
             }
         }
@@ -99,7 +102,7 @@ final class WatchNext {
         for (String s : Prefs.watchHidden()) {
             int bar = s.lastIndexOf('|');
             try {
-                if (bar > 0 && now - Long.parseLong(s.substring(bar + 1)) < 30 * 86_400_000L) kept.add(s);
+                if (bar > 0 && now - Long.parseLong(s.substring(bar + 1)) < HIDE_MS) kept.add(s);
             } catch (NumberFormatException ignored) {
             }
         }
@@ -151,7 +154,7 @@ final class WatchNext {
         Set<String> hidden = Prefs.watchHidden();
         for (java.util.Iterator<Item> i = all.iterator(); i.hasNext(); ) {
             Item it = i.next();
-            if (hidden(hidden, it)) i.remove();
+            if (hidden(hidden, it, System.currentTimeMillis())) i.remove();
         }
         Collections.sort(all, (a, b) -> Long.compare(b.engaged, a.engaged));
         List<Item> out = new ArrayList<>();

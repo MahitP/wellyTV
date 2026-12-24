@@ -102,10 +102,11 @@ final class ImmichPhotos {
         //noinspection ResultOfMethodCallIgnored
         new File(app.getFilesDir(), "immich-sync").delete();
         boolean mine = !"default".equals(Prefs.photoSource());
-        long at = System.currentTimeMillis();
         // On the worker, after a sync under way: what that one brings is the previous source's too
         WORKER.execute(() -> {
-            if (mine) touch(changed(app), at);
+            //noinspection ResultOfMethodCallIgnored
+            new File(app.getFilesDir(), "immich-sync").delete();   // a sync under way wrote it again as it ended
+            if (mine) touch(changed(app), System.currentTimeMillis());
             else Photos.removeImmich(app);
         });
         Prefs.setPhotos(mine);

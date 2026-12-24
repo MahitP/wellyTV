@@ -192,8 +192,9 @@ public class NowPlaying extends NotificationListenerService {
         /** The session the card follows and what it says; true if any of it changed. */
         private boolean updateMedia() {
             int[] states = new int[controllers.size()];
+            PlaybackState[] said = new PlaybackState[states.length];   // asked once: a player that closes meanwhile answers null
             for (int i = 0; i < states.length; i++) {
-                PlaybackState s = controllers.get(i).getPlaybackState();
+                PlaybackState s = said[i] = controllers.get(i).getPlaybackState();
                 states[i] = s == null ? PlaybackState.STATE_NONE : s.getState();
             }
             int at = Transport.pick(states);
@@ -203,7 +204,7 @@ public class NowPlaying extends NotificationListenerService {
             long actions = 0;
             if (mc != null) {
                 nowPlaying = Transport.isPlaying(states[at]);
-                actions = mc.getPlaybackState().getActions();
+                actions = said[at] == null ? 0 : said[at].getActions();
                 String line = describe(mc);
                 MediaMetadata m = mc.getMetadata();
                 CharSequence t = m == null ? null : m.getDescription().getTitle();
@@ -249,8 +250,8 @@ public class NowPlaying extends NotificationListenerService {
         static final int ART = 128;
 
         /**
-         * The player's art for this song, cut to a square once per new picture (players report every second; the same
-         * picture comes back as the same object), else the app's icon, kept per app.
+         * The player's art for this song, cut to a square once per new picture (players report every second, each time with
+         * a new copy of the same picture), else the app's icon, kept per app.
          */
         private Bitmap art(MediaController mc) {
             if (mc == null) return null;
@@ -263,18 +264,18 @@ public class NowPlaying extends NotificationListenerService {
                 if (src == null && m.getDescription() != null) src = m.getDescription().getIconBitmap();
             }
             if (src != null && src.getWidth() > 0 && src.getHeight() > 0) {
-                if (src == artFrom && mediaArt != null) return mediaArt;
-                artFrom = src;
                 try {
+                    if (artFrom != null && mediaArt != null && src.sameAs(artFrom)) return mediaArt;
+                    artFrom = src;
                     int side = Math.min(src.getWidth(), src.getHeight());
                     Bitmap square = Bitmap.createBitmap(src, (src.getWidth() - side) / 2, (src.getHeight() - side) / 2, side, side);
                     Bitmap out = Bitmap.createScaledBitmap(square, Math.min(ART, side), Math.min(ART, side), true);
                     if (square != src && square != out) square.recycle();
                     return out;
                 } catch (RuntimeException e) {   // a recycled or odd bitmap from the player: the icon instead
-                    artFrom = null;
                 }
             }
+            artFrom = null;
             String pkg = mc.getPackageName();
             if (icons.containsKey(pkg)) return icons.get(pkg);
             Bitmap icon = null;

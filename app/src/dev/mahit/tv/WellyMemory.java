@@ -133,10 +133,15 @@ final class WellyMemory {
     }
 
     private synchronized void empty() {
+        forget();
+        seen.clear();
+    }
+
+    /** Everything but what was watched (SeenList). */
+    private void forget() {
         turns.clear();
         told.clear();
         diary.clear();
-        seen.clear();
         talk = "auto";
         room = notMe = "";
         asked.clear();
@@ -183,15 +188,15 @@ final class WellyMemory {
         } catch (org.json.JSONException e) {
             return false;
         }
-        empty();
+        if (!seen.replace(list)) return false;
+        forget();
         read(o);
+        broughtAt = 0;   // the imported history itself stayed on the old TV: its titles are in the list, and mustn't pass for cleared
         if (kids) {
             learn = starts;
             room = "";
         }
-        seen.replace(list);
-        save();
-        return true;
+        return save();
     }
 
     // MARK: - The conversation
@@ -895,16 +900,18 @@ final class WellyMemory {
         return o.put("turns", t).put("told", a).put("diary", d);
     }
 
-    private void save() {
-        if (file == null) return;
+    private boolean save() {
+        if (file == null) return false;
         try {
             File part = new File(file.getPath() + ".part");
             try (OutputStream out = new FileOutputStream(part)) {
                 out.write(json().toString().getBytes(StandardCharsets.UTF_8));
             }
-            if (!part.renameTo(file)) AppLog.w("Welly memory: couldn't save");
+            if (part.renameTo(file)) return true;
+            AppLog.w("Welly memory: couldn't save");
         } catch (Exception e) {
             AppLog.w("Welly memory: couldn't save (" + e.getClass().getSimpleName() + ")");
         }
+        return false;
     }
 }

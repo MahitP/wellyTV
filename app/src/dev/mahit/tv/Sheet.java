@@ -88,6 +88,13 @@ final class Sheet extends Dialog {
         return s;
     }
 
+    /** What it shows or takes stays out of screenshots, Phone Remote's picture and Claude's (they see black). */
+    Sheet secret() {
+        Window w = getWindow();
+        if (w != null) w.addFlags(WindowManager.LayoutParams.FLAG_SECURE);
+        return this;
+    }
+
     private Sheet(Activity a, boolean dark, String title, String line, String action, boolean destructive, String hint,
                   int inputType, Done done) {
         super(a, android.R.style.Theme_Translucent_NoTitleBar_Fullscreen);

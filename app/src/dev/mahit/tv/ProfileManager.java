@@ -149,7 +149,7 @@ final class ProfileManager {
             Vault.turnOff(Vault.dir(app), p.id);
             for (String folder : new String[] {"welly", "history"}) {
                 File[] files = new File(app.getFilesDir(), folder).listFiles();
-                if (files != null) for (File f : files) if (f.getName().matches(java.util.regex.Pattern.quote(p.id) + "[^A-Za-z0-9].*")) //noinspection ResultOfMethodCallIgnored
+                if (files != null) for (File f : files) if (f.getName().matches(java.util.regex.Pattern.quote(p.id) + "[.~].*")) //noinspection ResultOfMethodCallIgnored
                     f.delete();
             }
         }
@@ -386,8 +386,8 @@ final class ProfileManager {
         // The backups' keys too; the computer keeps its copies, to put back after a reset.
         for (String folder : new String[] {"welly", "history", "backup/in", "backup"}) {
             File[] files = new File(app.getFilesDir(), folder).listFiles();
-            if (files != null) for (File f : files) //noinspection ResultOfMethodCallIgnored
-                f.delete();
+            if (files != null) for (File f : files) if (!f.getName().equals("gone")) //noinspection ResultOfMethodCallIgnored
+                f.delete();   // "gone": the copies the computer still has to delete
         }
         app.getSharedPreferences("recs", Context.MODE_PRIVATE).edit().clear().commit();
         settings(app).edit().remove("people").remove("profileId").remove("lastActive").remove("profile").remove("signedIn").commit();
