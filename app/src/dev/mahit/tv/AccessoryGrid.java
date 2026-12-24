@@ -41,7 +41,7 @@ final class AccessoryGrid extends HomeTab implements Choreographer.FrameCallback
         float x, y;           // its place on the page, before scrolling
         boolean on, away;
         Spring lit, focus;
-        int section;
+        int section, pending;   // pending: presses whose answer hasn't come back
     }
 
     private final Activity activity;
@@ -166,12 +166,14 @@ final class AccessoryGrid extends HomeTab implements Choreographer.FrameCallback
             return;
         }
         boolean want = !t.on, was = t.on;
+        t.pending++;
         show(t, want, false);
         speak();
         SmartHome.Device d = t.d;
         bridge.set(d, want, (device, ok) -> {
             Tile now = kept.get(d.fixture);
             if (now == null) return;
+            if (--now.pending > 0) return;   // pressed again since: the last answer counts
             show(now, ok ? d.on : was, !ok);
             if (!ok) Pill.show(getContext(), now.full + ": " + SmartHome.says(d.problem));
         });
@@ -214,7 +216,7 @@ final class AccessoryGrid extends HomeTab implements Choreographer.FrameCallback
         bridge.refresh((d, ok) -> {
             if (--left[0] <= 0) reading = false;
             Tile t = kept.get(d.fixture);
-            if (t != null) show(t, d.on, !ok);
+            if (t != null && t.pending == 0) show(t, d.on, !ok);   // read before a press: its own answer is on the way
         });
     }
 
@@ -243,11 +245,15 @@ final class AccessoryGrid extends HomeTab implements Choreographer.FrameCallback
     private void build() {
         Context c = getContext();
         generation = Ui.generation;
-        Map<String, String> rooms = SmartHome.rooms(c);
+        Map<String, String> rooms = new java.util.LinkedHashMap<>();
         List<SmartHome.Device> all = bridge.devices();
         String was = index < tiles.size() && tiles.get(index) != addTile ? key(tiles.get(index)) : null;
         List<HomeStore.Accessory> printers = new ArrayList<>();
         for (HomeStore.Accessory a : SmartHome.store(c).accessories()) if (a.show.equals(HomeStore.PRINTER)) printers.add(a);
+        java.util.Set<String> used = new java.util.HashSet<>();   // the rooms with something in them, a printer too
+        for (SmartHome.Device d : all) used.add(d.fixture.split("\\.", 2)[0]);
+        for (HomeStore.Accessory a : printers) used.add(a.fixture().split("\\.", 2)[0]);
+        for (HomeStore.Room r : SmartHome.store(c).rooms()) if (used.contains(r.id)) rooms.put(r.id, r.name);
         tiles.clear();
         List<String> heads = new ArrayList<>(), ids = new ArrayList<>(rooms.keySet());
         ids.add(null);   // without a room: last
@@ -376,17 +382,19 @@ final class AccessoryGrid extends HomeTab implements Choreographer.FrameCallback
 
     private void summarize() {
         int lights = 0, plugs = 0, away = 0;
+        boolean off = false;
         for (Tile t : tiles) {
             if (t.d == null) continue;
             if (t.away) away++;
             else if (t.on && t.d.light) lights++;
             else if (t.on) plugs++;
+            else if (t.d.known) off = true;
         }
         StringBuilder b = new StringBuilder();
         if (lights > 0) b.append(Ui.plural("plural|one:{n} light on|other:{n} lights on", lights));
         if (plugs > 0) b.append(b.length() > 0 ? "  ·  " : "").append(Ui.plural("plural|one:{n} plug on|other:{n} plugs on", plugs));
-        if (b.length() == 0) b.append(Ui.tr("Everything is off"));
-        if (away > 0) b.append("  ·  ").append(Ui.trf("{n} not responding", "n", away));
+        if (b.length() == 0 && off) b.append(Ui.tr("Everything is off"));
+        if (away > 0) b.append(b.length() > 0 ? "  ·  " : "").append(Ui.trf("{n} not responding", "n", away));
         summary = b.toString();
     }
 

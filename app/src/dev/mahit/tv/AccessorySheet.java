@@ -89,6 +89,8 @@ final class AccessorySheet extends Dialog {
     private int page;              // counts pages: an answer that comes back to an older one is dropped
     private Runnable back;
     private boolean searching;
+    private boolean onSearch;      // the search's own page shows: what it finds goes on it, never over a page opened since
+    private Sheet asked;           // the question over this card, which leaves with it
 
     /** Add Accessory, from its search. `changed` runs after everything that changes the home. */
     static void add(Activity a, Runnable changed) {
@@ -124,6 +126,7 @@ final class AccessorySheet extends Dialog {
         }
         setOnDismissListener(d -> {
             end();
+            if (asked != null) asked.dismiss();
             page++;
             main.removeCallbacksAndMessages(null);
             worker.shutdownNow();
@@ -156,6 +159,7 @@ final class AccessorySheet extends Dialog {
 
     private void show(String title, String line, int picture, List<Row> rows, Runnable back) {
         page++;
+        onSearch = false;
         this.back = back;
         face.set(title, line, picture, rows, null);
         Spoken.say(face, title + (line.isEmpty() ? "" : ". " + line));
@@ -188,15 +192,16 @@ final class AccessorySheet extends Dialog {
         found.clear();
         searching = true;
         show(Ui.tr("Add Accessory"), Ui.tr("Looking for lights, plugs and hubs on your Wi-Fi…"), SPIN, searchRows(), null);
+        onSearch = true;
         finder = new HomeFinder(activity, SEARCH_MS, new HomeFinder.Listener() {
             @Override public void found(HomeDrivers.Found f) {
                 if (plan && !f.show.equals(HomeStore.PRINTER)) return;   // the floor plan's lights come with the build
                 if (f.hub || !store.has(f.brand, f.uid, f.ref)) AccessorySheet.this.found.add(f);
-                searchShown();
+                if (onSearch) searchShown();
             }
             @Override public void done() {
                 searching = false;
-                searchShown();
+                if (onSearch) searchShown();
             }
         });
     }
@@ -209,6 +214,7 @@ final class AccessorySheet extends Dialog {
         }
         found.removeIf(f -> !f.hub && store.has(f.brand, f.uid, f.ref));
         page++;
+        onSearch = true;
         back = null;
         searchShown();
     }
@@ -235,7 +241,7 @@ final class AccessorySheet extends Dialog {
     }
 
     private void address() {
-        Sheet.ask(activity, dark, Ui.tr("Enter an Address"), "192.168.1.20", Ui.tr("Find"), InputType.TYPE_CLASS_PHONE, typed -> {
+        asked = Sheet.ask(activity, dark, Ui.tr("Enter an Address"), "192.168.1.20", Ui.tr("Find"), InputType.TYPE_CLASS_PHONE, typed -> {
             String host = typed.trim();
             if (!isShowing()) return;
             if (!Lan.home(host)) {
@@ -244,13 +250,13 @@ final class AccessorySheet extends Dialog {
             }
             show(Ui.tr("Add Accessory"), Ui.tr("Checking…"), SPIN, new ArrayList<>(), this::searchPage);
             work(() -> HomeDrivers.probe(host), (list, e) -> {
+                if (list != null && plan) list.removeIf(f -> !f.show.equals(HomeStore.PRINTER));   // the floor plan's lights come with the build
                 if (list == null || list.isEmpty()) {
                     failed(Ui.tr("Nothing WellyTV knows answered there. Check the address and that it’s on."), this::address);
                     return;
                 }
                 for (HomeDrivers.Found f : list) {
                     found.removeIf(o -> o.key().equals(f.key()));
-                    if (plan && !f.show.equals(HomeStore.PRINTER)) continue;
                     if (f.hub || !store.has(f.brand, f.uid, f.ref)) found.add(0, f);
                 }
                 if (list.size() == 1) choose(list.get(0));
@@ -292,16 +298,23 @@ final class AccessorySheet extends Dialog {
     /** Off and on again (or the other way round), so people see which light this is. */
     private void blink(HomeStore.Accessory a) {
         worker.execute(() -> {
+            boolean on = false, changed = false;
             try {
-                boolean on = HomeDrivers.read(a).on;
+                on = HomeDrivers.read(a).on;
                 for (boolean b : new boolean[] {!on, on, !on, on}) {
+                    changed = b != on;
                     HomeDrivers.write(a, null, b, 0);
                     Thread.sleep(600);
                 }
             } catch (IOException | RuntimeException e) {
                 AppLog.w("blink: " + e.getMessage());
             } catch (InterruptedException closed) {
-                Thread.currentThread().interrupt();
+                // the sheet closed: below, the light goes back to how it was
+            }
+            if (changed) try {
+                HomeDrivers.write(a, null, on, 0);
+            } catch (IOException | RuntimeException e) {
+                AppLog.w("blink: " + e.getMessage());
             }
         });
     }
@@ -335,7 +348,7 @@ final class AccessorySheet extends Dialog {
         for (String idea : ideas()) {
             if (!have.contains(idea.toLowerCase(Ui.locale()))) rows.add(new Row(idea, idea, () -> chosen.accept(SmartHome.addRoom(activity, idea))).icon("home", 0xFF8E8E93));
         }
-        rows.add(new Row("other", Ui.tr("Another Room"), () -> Sheet.ask(activity, dark, Ui.tr("Another Room"), Ui.tr("Name"), Ui.tr("Done"), InputType.TYPE_CLASS_TEXT
+        rows.add(new Row("other", Ui.tr("Another Room"), () -> asked = Sheet.ask(activity, dark, Ui.tr("Another Room"), Ui.tr("Name"), Ui.tr("Done"), InputType.TYPE_CLASS_TEXT
                 | InputType.TYPE_TEXT_FLAG_CAP_WORDS, name -> {
             String id = isShowing() ? SmartHome.addRoom(activity, name) : "";
             if (!id.isEmpty()) chosen.accept(id);
@@ -358,7 +371,7 @@ final class AccessorySheet extends Dialog {
     }
 
     private void rename(String id, Runnable then) {
-        Sheet.ask(activity, dark, Ui.tr("Name"), nameOf(id), Ui.tr("Done"), InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_WORDS, name -> {
+        asked = Sheet.ask(activity, dark, Ui.tr("Name"), nameOf(id), Ui.tr("Done"), InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_WORDS, name -> {
             store.rename(id, name);
             changed.run();
             if (isShowing()) then.run();
@@ -441,12 +454,14 @@ final class AccessorySheet extends Dialog {
     private List<Row> listRows(HomeStore.Hub h, List<HomeDrivers.Found> fresh, List<HomeDrivers.Found> chosen) {
         List<Row> rows = new ArrayList<>();
         rows.add(new Row("add", chosen.isEmpty() ? Ui.tr("Add None") : Ui.plural("plural|one:Add {n} Accessory|other:Add {n} Accessories", chosen.size()), () -> {
-            for (HomeDrivers.Found x : chosen) {
-                HomeStore.Accessory a = x.accessory();
-                a.hub = h.id;
-                a = store.add(a);
-                if (!x.room.isEmpty()) store.move(a.id, SmartHome.addRoom(activity, x.room));
-            }
+            store.together(() -> {
+                for (HomeDrivers.Found x : chosen) {
+                    HomeStore.Accessory a = x.accessory();
+                    a.hub = h.id;
+                    a = store.add(a);
+                    if (!x.room.isEmpty()) store.move(a.id, SmartHome.addRoom(activity, x.room));
+                }
+            });
             changed.run();
             done(h.name, chosen.isEmpty() ? Ui.tr("It’s connected.") : Ui.plural("plural|one:{n} accessory added.|other:{n} accessories added.", chosen.size()), null);
         }).icon("plus", GREEN));
@@ -506,7 +521,7 @@ final class AccessorySheet extends Dialog {
             changed.run();
             detailsAt(id, "show");
         }).detail(light ? Ui.tr("Light") : Ui.tr("Plug")).icon(light ? "lightbulb" : "power", light ? AMBER : BLUE));
-        Row remove = new Row("remove", Ui.tr("Remove"), () -> Sheet.confirm(activity, dark, Ui.trf("Remove {name}?", "name", a.name),
+        Row remove = new Row("remove", Ui.tr("Remove"), () -> asked = Sheet.confirm(activity, dark, Ui.trf("Remove {name}?", "name", a.name),
                 Ui.tr("It leaves the Home tab. The device itself doesn’t change."), Ui.tr("Remove"), () -> {
             store.remove(id);
             changed.run();
@@ -835,7 +850,7 @@ final class AccessorySheet extends Dialog {
                 if (code != null) {
                     r.inset(8 * k, 8 * k);
                     picture.setAlpha(Math.round(255 * a));
-                    c.drawBitmap(code, null, r, picture);   // its three corners read either way round
+                    Rtl.bitmap(c, code, null, r, picture);
                 }
             }
         }

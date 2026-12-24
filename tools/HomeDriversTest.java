@@ -142,6 +142,20 @@ public final class HomeDriversTest {
         paired.key = "second";
         check(s.addHub(paired).id.equals(h.id) && s.hubs().size() == 1, "paired again: the same hub, its accessories stay");
         s.moved("hue", "00178", "192.168.1.77");
+        byte[] was = java.nio.file.Files.readAllBytes(file.toPath());
+        boolean[] untouched = {false};
+        s.together(() -> {
+            s.room("Attic", false);
+            s.room("Cellar", false);
+            try {
+                untouched[0] = java.util.Arrays.equals(was, java.nio.file.Files.readAllBytes(file.toPath()));
+            } catch (java.io.IOException e) {
+                throw new RuntimeException(e);
+            }
+        });
+        check(untouched[0] && new HomeStore(file).rooms().size() == s.rooms().size(), "many changes, one write");
+        for (HomeStore.Room r : s.rooms()) if (r.name.equals("Attic") || r.name.equals("Cellar")) s.removeRoom(r.id);
+
         HomeStore back = new HomeStore(file);
         check(back.accessories().size() == 2 && back.rooms().size() == 2 && back.hubs().get(0).key.equals("second")
                 && back.hubs().get(0).host.equals("192.168.1.77"), "read back as written");
