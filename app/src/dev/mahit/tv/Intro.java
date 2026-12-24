@@ -155,7 +155,9 @@ final class Intro extends View implements Choreographer.FrameCallback {
     private final float[] glyphU = new float[GLYPHS * 4], glyphBU = new float[GLYPHS * 4];
     private float wordX, wordY, wordW, wordCap, pivotX, pivotY, glassX, glassY;
     private int softPad, shadePad;
-    private Bitmap horizon, core, bloom, ring, soft, shade;
+    private Bitmap horizon, core, bloom, ring, shade;
+    private Bitmap[] soft;   // one per glyph: a slice of the whole word's blur would end in a straight edge
+    private final float[] softX = new float[GLYPHS];
     private Typeface face;
     /** Android 13+: the glass wordmark and the living Horizon (null below, or if the GPU refuses them). */
     private RuntimeShader glassWord, live;
@@ -463,17 +465,27 @@ final class Intro extends View implements Choreographer.FrameCallback {
     private void buildGlass() {
         final int gen = ++buildGeneration;
         final Paint p = new Paint(word);
-        final float scale = k;
+        final float scale = k, wx = wordX;
+        final float[] edges = edgeX.clone();
         new Thread(() -> {
             GlassText.Built b = GlassText.build(INTRO_WORDMARK, p, scale);
             // Padded first: the blurs reach well past the glass bitmaps' 40 px margin.
             int sp = Math.round(INTRO_DEFOCUS * 2.2f * scale), hp = Math.round((INTRO_SHADOW_BLUR + 16) * scale);
-            Bitmap blurred = blurPadded(b.cover, sp, Math.round(INTRO_DEFOCUS * scale));
+            Bitmap[] blurred = new Bitmap[GLYPHS];
+            float[] at = new float[GLYPHS];
+            float left = wx + b.ink.left - b.pad;
+            for (int i = 0; i < GLYPHS; i++) {
+                int from = i == 0 ? 0 : Math.round(edges[i] - left), to = i == GLYPHS - 1 ? b.cover.getWidth() : Math.round(edges[i + 1] - left);
+                Bitmap one = Bitmap.createBitmap(b.cover, from, 0, Math.max(1, to - from), b.cover.getHeight());
+                blurred[i] = blurPadded(one, sp, Math.round(INTRO_DEFOCUS * scale));
+                at[i] = left + from - sp;
+            }
             Bitmap shadow = blurPadded(b.cover, hp, Math.round(INTRO_SHADOW_BLUR / 2 * scale));
             post(() -> {
                 if (gen != buildGeneration) return;
                 glass = b;
                 soft = blurred;
+                System.arraycopy(at, 0, softX, 0, GLYPHS);
                 shade = shadow;
                 softPad = sp;
                 shadePad = hp;
@@ -678,6 +690,9 @@ final class Intro extends View implements Choreographer.FrameCallback {
 
     /** The glass wordmark: seven glyphs condensing, the caustic sweep, then (after the handover) the exhale. */
     private void drawWord(Canvas c) {
+        // The word is Latin: turned back once, whole, in Arabic and Hebrew (so nothing below is turned by itself).
+        boolean turned = Rtl.turn(c);
+        if (turned) c.scale(-1, 1, pivotX, 0);
         float zoom = 1, alpha = 1, haze = 0;
         if (!reduced && t > INTRO_BREATH_FROM && t < INTRO_BREATH_TO) {
             zoom = 1 + INTRO_BREATH * (float) Math.sin(Math.PI * (t - INTRO_BREATH_FROM) / (INTRO_BREATH_TO - INTRO_BREATH_FROM));
@@ -703,7 +718,7 @@ final class Intro extends View implements Choreographer.FrameCallback {
             any = Math.max(any, Math.max(gSharp[i], gSoft[i]));
         }
         if (any <= 0.004f) return;
-        float sweepX = beamX();
+        float sweepX = turned ? 2 * pivotX - beamX() : beamX();   // the beam is the sky's
         boolean sweeping = sweepingNow();
         // Layer 2: the elevation shadow, under everything, with the glyphs' mean transform.
         if (shade != null && meanSharp > 0.004f) {
@@ -712,10 +727,10 @@ final class Intro extends View implements Choreographer.FrameCallback {
             c.translate(0, meanRise + INTRO_SHADOW_Y * k);
             c.scale(meanScale, meanScale, pivotX, pivotY);
             shadePaint.setAlpha(Math.round((INTRO_SHADOW >>> 24) * meanSharp));
-            Rtl.bitmap(c, shade, glassX - shadePad, glassY - shadePad, shadePaint);
+            c.drawBitmap(shade, glassX - shadePad, glassY - shadePad, shadePaint);
             c.restore();
         }
-        // The optical defocus: each glyph's part of the blurred copy, on that glyph's transform.
+        // The optical defocus: each glyph's own blurred copy, on that glyph's transform.
         if (soft != null) {
             for (int i = 0; i < GLYPHS; i++) {
                 if (gSoft[i] <= 0.004f) continue;
@@ -723,9 +738,8 @@ final class Intro extends View implements Choreographer.FrameCallback {
                 c.scale(zoom, zoom, pivotX, pivotY);
                 c.translate(0, gRise[i]);
                 c.scale(gScale[i], gScale[i], midX[i], pivotY);
-                c.clipRect(i == 0 ? -w : edgeX[i], 0, i == GLYPHS - 1 ? 2 * w : edgeX[i + 1], h);
                 softPaint.setAlpha(Math.round(255 * (night ? 0.55f : 0.70f) * gSoft[i]));
-                Rtl.bitmap(c, soft, glassX - softPad, glassY - softPad, softPaint);
+                c.drawBitmap(soft[i], softX[i], glassY - softPad, softPaint);
                 c.restore();
             }
         }
@@ -741,11 +755,8 @@ final class Intro extends View implements Choreographer.FrameCallback {
             glassWord.setFloatUniform("zoom", zoom);
             glassWord.setFloatUniform("alpha", 1);
             glassWord.setFloatUniform("sweepAt", sweeping ? sweepX : -1e5f, pivotY);
-            int turned = c.save();
-            if (Rtl.turn(c)) c.scale(-1, 1, pivotX, 0);   // the word is Latin: read the right way round in Arabic and Hebrew too
             c.drawRect(pivotX + (glassRect.left - pivotX) * zoom, pivotY + (glassRect.top - pivotY) * zoom,
                     pivotX + (glassRect.right - pivotX) * zoom, pivotY + (glassRect.bottom - pivotY) * zoom, glassPaint);
-            c.restoreToCount(turned);
             return;
         }
         // Layered glass (Android 8–12, or until the glass bitmaps are ready): per glyph, the sky, the frost, the rim.
@@ -757,11 +768,11 @@ final class Intro extends View implements Choreographer.FrameCallback {
             c.translate(0, gRise[i]);
             c.scale(gScale[i], gScale[i], midX[i], pivotY);
             skyText.setAlpha(a);
-            Rtl.text(c, chars, i, 1, penX[i], wordY, skyText);
+            c.drawText(chars, i, 1, penX[i], wordY, skyText);
             frost.setAlpha(Math.round((night ? INTRO_BODY_NIGHT_A : INTRO_BODY_DAY_A) * a));
-            Rtl.text(c, chars, i, 1, penX[i], wordY, frost);
+            c.drawText(chars, i, 1, penX[i], wordY, frost);
             rim.setAlpha(a);
-            Rtl.text(c, chars, i, 1, penX[i], wordY, rim);
+            c.drawText(chars, i, 1, penX[i], wordY, rim);
             c.restore();
         }
         if (sweeping) {
@@ -770,15 +781,15 @@ final class Intro extends View implements Choreographer.FrameCallback {
             c.scale(zoom, zoom, pivotX, pivotY);
             int save = c.saveLayer(wordBounds, addLayer);
             bright.setAlpha(Math.round(255 * INTRO_SWEEP_LIGHT * meanSharp));
-            Rtl.text(c, INTRO_WORDMARK, wordX, wordY, bright);
+            c.drawText(INTRO_WORDMARK, wordX, wordY, bright);
             float ox = sweepDir[0] * INTRO_PRISM_PX * k, oy = sweepDir[1] * INTRO_PRISM_PX * k;
             int pa = Math.round(235 * meanSharp);
             prismA.setAlpha(pa);
             prismB.setAlpha(pa);
             prismC.setAlpha(pa);
-            Rtl.text(c, INTRO_WORDMARK, wordX + ox, wordY + oy, prismA);   // cyan leads
-            Rtl.text(c, INTRO_WORDMARK, wordX, wordY, prismB);
-            Rtl.text(c, INTRO_WORDMARK, wordX - ox, wordY - oy, prismC);   // amber trails
+            c.drawText(INTRO_WORDMARK, wordX + ox, wordY + oy, prismA);   // cyan leads
+            c.drawText(INTRO_WORDMARK, wordX, wordY, prismB);
+            c.drawText(INTRO_WORDMARK, wordX - ox, wordY - oy, prismC);   // amber trails
             bandM.setScale(INTRO_SWEEP_WIDTH * k, 1);
             bandM.postRotate(INTRO_SWEEP_ANGLE);
             bandM.postTranslate(sweepX, pivotY);
