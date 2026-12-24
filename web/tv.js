@@ -297,7 +297,9 @@ var TV = (function () {
     function finish() {
       if (sent) return;
       sent = true;
-      done(found.filter(function (x) { return x; }));
+      var some = found.filter(function (x) { return x; });
+      some.partial = true;   // only the ones we know of
+      done(some);
     }
     setTimeout(finish, 5000);   // an id that never answers doesn't hold the rest
     KNOWN.forEach(function (k, i) {

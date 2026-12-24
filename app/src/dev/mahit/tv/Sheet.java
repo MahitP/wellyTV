@@ -319,6 +319,7 @@ final class Sheet extends Dialog {
             if (arrows) {
                 String letter = OtherTvs.letter(code);
                 if (letter != null) {
+                    if (e.getRepeatCount() > 0) return true;   // held: still one press
                     if (typed.length() < ARROWS) typed.append(letter);
                     Click.tick();
                     announceForAccessibility(Handoff.codeText(letter, Ui.tr("arrow|Up"), Ui.tr("arrow|Down"), Ui.tr("arrow|Left"), Ui.tr("arrow|Right")));

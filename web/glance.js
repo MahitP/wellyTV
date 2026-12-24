@@ -153,6 +153,16 @@ var Glance = (function () {
   function moonAge(ms) { var d = (ms - NEW_MOON) / 86400000; return ((d % SYNODIC) + SYNODIC) % SYNODIC; }
   function moonPhase(age) { return Math.floor(age / SYNODIC * 8 + 0.5) % 8; }
   function daysToFull(age) { var to = SYNODIC / 2 - age; if (to < -0.5) to += SYNODIC; return Math.max(0, Math.round(to)); }
+  /** The coming (or current) Shabbat: [candles, its end], or null (Glance.shabbat). */
+  function shabbat(sun, t) {
+    // On Saturday the forecast starts today, without the Friday that began it.
+    if (sun[0] && sun[0].weekday === 6 && sun[0].set + 42 * 60000 > t) return [0, sun[0].set + 42 * 60000];
+    for (var k = 0; k + 1 < sun.length; k++) {
+      if (sun[k].weekday === 5 && sun[k + 1].weekday === 6 && sun[k + 1].set + 42 * 60000 > t) return [sun[k].set - 18 * 60000, sun[k + 1].set + 42 * 60000];
+    }
+    return null;
+  }
+
   function ofDay(day, n) { return ((day * 7 + 3) % n + n) % n; }
 
   function today() { var n = new Date(); return epochDay(n.getFullYear(), n.getMonth() + 1, n.getDate()); }
@@ -364,14 +374,13 @@ var Glance = (function () {
     }
     if (sun.length && Prefs.flag('glanceShabbat')) {
       // Candle lighting 18 minutes before Friday's sunset, Havdalah 42 minutes after Saturday's (Glance.shabbat).
-      for (k = 0; k + 1 < sun.length; k++) {
-        if (sun[k].weekday !== 5 || sun[k + 1].weekday !== 6 || sun[k + 1].set + 42 * 60000 <= t) continue;
-        var candles = sun[k].set - 18 * 60000, end = sun[k + 1].set + 42 * 60000;
+      var sh = shabbat(sun, t);
+      if (sh) {
+        var candles = sh[0], end = sh[1];
         l.push(card(tr('Shabbat'), (t >= candles ? '<div class="g-big g-mid">' + esc(tr('Shabbat Shalom')) + '</div>'
           : '<div class="g-big g-mid">' + esc(Data.time(candles)) + '</div><div class="g-line">' +
             esc(trf('Candle lighting, {day}', {day: I18N.dateNames('weekdays')[5]})) + '</div>') +
           '<div class="g-line">' + esc(trf('Havdalah {time}', {time: Data.time(end)})) + '</div>'));
-        break;
       }
     }
     if (wx && wx.uv !== null && wx.uv !== undefined && Prefs.flag('glanceUv')) {
@@ -426,7 +435,7 @@ var Glance = (function () {
     if (Prefs.flag('glanceMonth')) l.push(monthCard(now));
     if (Prefs.flag('glanceMoon')) {
       var age = moonAge(now.getTime()), ph = moonPhase(age), full = daysToFull(age);
-      var line = ph === 4 || full === 0 ? tr('Full moon tonight') : full === 1 ? tr('Full moon tomorrow')
+      var line = full === 0 ? tr('Full moon tonight') : full === 1 ? tr('Full moon tomorrow')
         : plural('plural|one:Full moon in {n} day|other:Full moon in {n} days', full);
       l.push(card(tr('Moon'), moonSvg(age / SYNODIC, 30) + '<div class="g-big g-moonname">' + esc(moonName(ph)) + '</div><div class="g-line">' + esc(line) + '</div>'));
     }
@@ -504,6 +513,6 @@ var Glance = (function () {
     update();
   }
 
-  return {init: init, update: update, COUNTDOWNS: COUNTDOWNS, ZONES: ZONES, cityName: cityName, countdownName: countdownName,
+  return {init: init, update: update, shabbat: shabbat, COUNTDOWNS: COUNTDOWNS, ZONES: ZONES, cityName: cityName, countdownName: countdownName,
     week: week, today: today};
 })();

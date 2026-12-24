@@ -35,6 +35,13 @@ public final class PeopleTest {
         while (l.size() < People.MAX) People.add(l, "x" + l.size(), "X", "standard");
         ok(!People.add(l, "more", "More", "standard"), "eight at most");
         ok(People.name("abcdefghijklmnopqrstuvwxyz").length() == People.MAX_NAME, "twenty letters");
+        // A passcode is the buttons pressed: the same six in English and in a mirrored language (Rtl.key swapped ← and →).
+        int left = android.view.KeyEvent.KEYCODE_DPAD_LEFT, right = android.view.KeyEvent.KEYCODE_DPAD_RIGHT, up = android.view.KeyEvent.KEYCODE_DPAD_UP;
+        ok(PasscodePad.typed(left, false) == 'L' && PasscodePad.typed(right, true) == 'L' && PasscodePad.typed(left, true) == 'R'
+                && PasscodePad.typed(up, true) == 'U', "← is ← whichever way the screen reads");
+        String hash = ProfileManager.sha256("salt" + "LLURUD");
+        ok(ProfileManager.right("salt", hash, "LLURUD", false) && !ProfileManager.right("salt", hash, "RRULUD", false), "the code itself");
+        ok(ProfileManager.right("salt", hash, "RRULUD", true) && !ProfileManager.right("salt", hash, "RLULUD", true), "one set mirrored by an older version still opens there");
         System.out.println("PeopleTest: " + checks + " checks passed");
     }
 }

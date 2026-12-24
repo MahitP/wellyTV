@@ -53,6 +53,10 @@ public final class GlanceTest {
         long[] sh = Glance.shabbat(0, wd, sets);
         check(sh != null && sh[0] == sets.get(3) - Glance.CANDLES_MS && sh[1] == sets.get(4) + Glance.HAVDALAH_MS, "Shabbat times");
         check(Glance.shabbat(sets.get(4) + Glance.HAVDALAH_MS, wd, sets) == null, "no Shabbat once the forecast's is over");
+        java.util.List<Integer> sat = java.util.Arrays.asList(7, 1, 2, 3, 4, 5, 6, 7);   // the forecast starts on Saturday: its Friday isn't in it
+        long[] during = Glance.shabbat(sets.get(0), sat, sets), after = Glance.shabbat(sets.get(0) + Glance.HAVDALAH_MS, sat, sets);
+        check(during != null && during[0] <= sets.get(0) && during[1] == sets.get(0) + Glance.HAVDALAH_MS, "Saturday is Shabbat until tonight");
+        check(after != null && after[0] == sets.get(6) - Glance.CANDLES_MS, "then next Friday's candles");
         long[] ns = Glance.nextSun(400_000_000L, rises, sets);
         check(ns != null && ns[0] == 600_000_000L && ns[1] == 0 && Glance.nextSun(700_000_000L, rises, sets)[1] == 1, "next sunrise or sunset");
         {

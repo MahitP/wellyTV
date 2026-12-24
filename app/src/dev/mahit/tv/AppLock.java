@@ -141,7 +141,7 @@ final class AppLock {
         if (usesProfile(c)) return ProfileManager.checkPin(c, me, code);
         if (!hasAppCode(c)) return true;
         SharedPreferences sp = prefs(c);
-        boolean right = ProfileManager.sha256(sp.getString("appCodeSalt", "") + code).equals(sp.getString("appCodeHash", ""));
+        boolean right = ProfileManager.right(sp.getString("appCodeSalt", ""), sp.getString("appCodeHash", ""), code, Rtl.on);
         return ProfileManager.checkHash(waitKey(c), right);
     }
 

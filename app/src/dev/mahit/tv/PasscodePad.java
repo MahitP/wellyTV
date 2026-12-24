@@ -133,7 +133,7 @@ final class PasscodePad {
             case KeyEvent.KEYCODE_DPAD_LEFT:
             case KeyEvent.KEYCODE_DPAD_RIGHT:
                 if (!first) return IGNORED;   // held: still one press
-                if (remote) return type(symbol(keyCode));
+                if (remote) return type(typed(keyCode, Rtl.on));
                 if (keyCode == KeyEvent.KEYCODE_DPAD_UP) return UP;
                 if (keyCode == KeyEvent.KEYCODE_DPAD_DOWN) return DOWN;
                 return move(keyCode == KeyEvent.KEYCODE_DPAD_LEFT ? -1 : 1);
@@ -156,6 +156,12 @@ final class PasscodePad {
             default:
                 return IGNORED;
         }
+    }
+
+    /** The symbol of the button pressed: on a mirrored screen the window swapped ← and → (Rtl.key), and a passcode is the same in every language. */
+    static char typed(int keyCode, boolean mirrored) {
+        char s = symbol(keyCode);
+        return !mirrored ? s : s == LEFT_KEY ? RIGHT_KEY : s == RIGHT_KEY ? LEFT_KEY : s;
     }
 
     /** The symbol an arrow types. */

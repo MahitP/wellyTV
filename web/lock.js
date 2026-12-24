@@ -59,7 +59,13 @@ var Lock = (function () {
   // MARK: - Building it
 
   /** Where card i rests in a row of n, centred. */
-  function restX(i, n) { var w = n * CARD + (n - 1) * GAP; return (1920 - w) / 2 + i * (CARD + GAP); }
+  function restX(i, n) {
+    var k = fit(n), w = (n * CARD + (n - 1) * GAP) * k;
+    return (1920 - w) / 2 + i * (CARD + GAP) * k - CARD * (1 - k) / 2;   // a smaller card shrinks around its own middle
+  }
+
+  /** The cards' size in a row of n: seven and eight are smaller, so everyone fits (LockView.cardSize). */
+  function fit(n) { return Math.min(1, 1760 / (n * CARD + (n - 1) * GAP)); }
 
   function build(list, glass) {
     layer.innerHTML = '';
@@ -83,7 +89,7 @@ var Lock = (function () {
       var c = {p: p, node: node, ring: node.childNodes[1], shadow: node.firstChild, spec: face.lastChild, label: label, glyph: glyph,
         f: spring(P.SNAPPY_FOCUS), bx: spring(P.BOUNDARY_BUMP).px(), by: spring(P.BOUNDARY_BUMP).px(),
         x: spring(P.SPATIAL_SCROLL, restX(i, list.length)).px(), y: spring(P.SPATIAL_SCROLL, CARD_TOP).px(),
-        s: spring(P.SPATIAL_SCROLL, 1), a: spring(P.TITLE_SETTLE, 1), e: spring(P.CARD_ENTER, 1)};
+        s: spring(P.SPATIAL_SCROLL, fit(list.length)), a: spring(P.TITLE_SETTLE, 1), e: spring(P.CARD_ENTER, 1)};
       hoverCard(c, i);
       cards.push(c);
     }
@@ -209,7 +215,7 @@ var Lock = (function () {
     kind(Profiles.remotePin(c.p), Profiles.pinLength(c.p));
     // The card glides to the centre and up; the others and the title step back; the HUD comes up.
     for (var i = 0; i < cards.length; i++) {
-      if (cards[i] === c) { c.x.set(960 - CARD / 2); c.y.set(PIN_TOP); }
+      if (cards[i] === c) { c.x.set(960 - CARD / 2); c.y.set(PIN_TOP); c.s.set(1); }
       else cards[i].a.set(0);
     }
     sp.title.set(0);
@@ -226,6 +232,7 @@ var Lock = (function () {
     for (var i = 0; i < cards.length; i++) {
       cards[i].x.set(restX(i, cards.length));
       cards[i].y.set(CARD_TOP);
+      cards[i].s.set(fit(cards.length));
       cards[i].a.set(1);
     }
     chosen = null;

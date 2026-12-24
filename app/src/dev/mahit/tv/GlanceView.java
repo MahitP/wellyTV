@@ -563,7 +563,7 @@ final class GlanceView extends View {
             int phase = Glance.moonPhase(age), toFull = Glance.daysToFull(age);
             Card c = card(l, Ui.tr("Moon"));
             row(c, moonName(phase), 34, bold(), 0xFFFFFFFF, 2);
-            String when = phase == 4 || toFull == 0 ? Ui.tr("Full moon tonight") : toFull == 1 ? Ui.tr("Full moon tomorrow")
+            String when = toFull == 0 ? Ui.tr("Full moon tonight") : toFull == 1 ? Ui.tr("Full moon tomorrow")
                     : Ui.plural("plural|one:Full moon in {n} day|other:Full moon in {n} days", toFull);
             row(c, when, 25, regular(), 0xB3FFFFFF, 6);
             c.moon = moonPath(age / Glance.SYNODIC, MOON * s);

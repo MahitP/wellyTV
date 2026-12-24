@@ -816,7 +816,7 @@ var Data = (function () {
   /** Fetches the list when stale (6 h, a new period of the day, language, key or apps), then this hour's details. */
   function refreshRecs() {
     if (!KEY || fetchingRecs || !installed.length) return;
-    var t = Date.now(), p = hourPeriod(new Date()), st = sourceStamp();
+    var t = Date.now(), p = hourPeriod(new Date()), st = sourceStamp(), lang = I18N.lang;   // the language it's asked in
     if (st === stamp && failedAt && t - failedAt < 10 * 60000 && t >= failedAt) return;
     var stale = st !== stamp || p !== period || t - listAt > 6 * 3600000 || t < listAt || !picks.length || listLang !== I18N.lang;
     var wanted = all(), missing = false;
@@ -839,7 +839,7 @@ var Data = (function () {
         if (err) { finish(err); return; }
         listAt = Date.now();
         period = p;
-        listLang = I18N.lang;
+        listLang = lang;
         detailWanted();
       });
     } else {

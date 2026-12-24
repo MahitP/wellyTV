@@ -249,6 +249,10 @@ final class Glance {
      * is still ahead, or null when the forecast doesn't reach it.
      */
     static long[] shabbat(long now, java.util.List<Integer> weekday, java.util.List<Long> sunsets) {
+        // On Saturday the forecast starts today, without the Friday that began it: candles were lit, tonight it ends.
+        if (!weekday.isEmpty() && !sunsets.isEmpty() && weekday.get(0) == java.util.Calendar.SATURDAY && sunsets.get(0) + HAVDALAH_MS > now) {
+            return new long[] {0, sunsets.get(0) + HAVDALAH_MS};
+        }
         for (int i = 0; i + 1 < Math.min(weekday.size(), sunsets.size()); i++) {
             if (weekday.get(i) != java.util.Calendar.FRIDAY || weekday.get(i + 1) != java.util.Calendar.SATURDAY) continue;
             long end = sunsets.get(i + 1) + HAVDALAH_MS;

@@ -1177,6 +1177,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
     /** What one person had open over the grid or the Dock, and their Undo: never still there for the next one, nor after Home. */
     private void closeOpen(boolean snap) {
         if (appMenu.showing()) appMenu.close();
+        if (appLock.showing()) appLock.close();
         closeNaming(snap);
         closeFolder();
         undo = null;
@@ -1870,7 +1871,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         }
         final String kind = p.kind;
         final int id = p.id;
-        LOADER.execute(() -> {
+        OFFERS.execute(() -> {   // never LOADER: a slow answer would hold up the next person's Dock
             String found = Recs.trailer(kind, id);
             handler.post(() -> {
                 if (found != null) trailerIds.put(k, found);
@@ -10124,6 +10125,8 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
     /** Connect Claude's tv_lock: the lock screen with the profile picker, unless something already covers the screen. */
     void showLock() {
         if (lock.showing() || intro.showing() || !Prefs.setupDone()) return;
+        SearchBar.close();
+        AccessorySheet.close();
         ProfileManager.lock(getContext());   // signed out too: else a home screen made again (a setting changed) opens without a passcode
         lock.show(true, null);
     }

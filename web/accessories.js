@@ -144,6 +144,7 @@
   function item(id) { return Devices.get(id); }
 
   window.House = {
+    close: close,
     init: function (layer, toast) {
       tell = toast;
       page = el('div', 'page', el('div', 'view', layer));
