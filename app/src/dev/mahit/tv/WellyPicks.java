@@ -128,6 +128,31 @@ final class WellyPicks {
         return out;
     }
 
+    /**
+     * Which of the titles found go on cards once the answer is worded: the ones it names, in its order, then the first `cards`.
+     * shortcut: titles under 4 letters ("Up", "It") are left alone, as they are ordinary words too.
+     */
+    static List<Integer> shown(String text, List<String> titles, int cards) {
+        String said = text.toLowerCase(Locale.ROOT).replace('’', '\'');
+        List<Integer> longest = new ArrayList<>(), out = new ArrayList<>();
+        for (int i = 0; i < titles.size(); i++) if (titles.get(i).trim().length() > 3) longest.add(i);
+        Collections.sort(longest, (a, b) -> titles.get(b).length() - titles.get(a).length());
+        final int[] at = new int[titles.size()];
+        for (int i : longest) {
+            String t = titles.get(i).trim().toLowerCase(Locale.ROOT).replace('’', '\'');
+            java.util.regex.Matcher m = java.util.regex.Pattern.compile("(?<![\\p{L}\\p{N}])" + java.util.regex.Pattern.quote(t) + "(?![\\p{L}\\p{N}])").matcher(said);
+            if (!m.find()) continue;
+            at[i] = m.start();
+            out.add(i);
+            char[] gone = new char[t.length()];   // so "Frozen" isn't found inside "Frozen II"
+            java.util.Arrays.fill(gone, ' ');
+            said = said.substring(0, m.start()) + new String(gone) + said.substring(m.end());
+        }
+        Collections.sort(out, (a, b) -> at[a] - at[b]);
+        for (int i = 0; i < titles.size() && out.size() < cards; i++) if (!out.contains(i)) out.add(i);
+        return out;
+    }
+
     /** Why, as the model reads it: "you asked for comedy; you watch a lot of crime; rated 8.1". */
     static String english(List<String> why) {
         List<String> out = new ArrayList<>();

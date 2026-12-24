@@ -69,6 +69,17 @@ public final class WellyPicksTest {
         List<WellyPicks.Pick> front = Arrays.asList(p(9, 7, 0, 27)), rest = Arrays.asList(p(1, 7, 0, 18), p(9, 7, 1, 27));
         check(ids(WellyPicks.lead(front, rest)).equals(Arrays.asList(9L, 1L)), "the seasonal one first, once");
         check(WellyPicks.english(Arrays.asList("season:christmas", "taste:27")).equals("it's for Christmas; you watch a lot of horror"), "why");
+        // The words and the cards are about the same titles: {titles the search found}, the first `n` of them on cards.
+        List<String> found = Arrays.asList("Proxies", "Ray Gunn", "Knives Out", "Up", "Frozen", "Frozen II");
+        check(WellyPicks.shown("Ray Gunn is on Netflix.", found, 1).equals(Arrays.asList(1)), "the one it names, not the first found");
+        check(WellyPicks.shown("Try Proxies.", found, 1).equals(Arrays.asList(0)), "the first is named: as it was");
+        check(WellyPicks.shown("Knives Out, or Proxies if you're tired.", found, 1).equals(Arrays.asList(2, 0)), "both it names, in its order");
+        check(WellyPicks.shown("KNIVES OUT it is", found, 3).equals(Arrays.asList(2, 0, 1)), "named first, then the rest of the three");
+        check(WellyPicks.shown("Here's what I found. Up to you.", found, 3).equals(Arrays.asList(0, 1, 2)), "none named (a short title is an ordinary word)");
+        check(WellyPicks.shown("Frozen II is the better one.", found, 1).equals(Arrays.asList(5)), "the longer title isn't the shorter one too");
+        check(WellyPicks.shown("Frozenness, reproxies.", found, 1).equals(Arrays.asList(0)), "whole words only");
+        check(WellyPicks.shown("Don’t Look Up is on Netflix", Arrays.asList("A", "Don't Look Up"), 1).equals(Arrays.asList(1)), "either apostrophe");
+        check(WellyPicks.shown("Hello", new ArrayList<String>(), 3).isEmpty(), "no titles");
         System.out.println("WellyPicksTest: " + checks + " checks passed");
     }
 

@@ -44,7 +44,8 @@ final class WellyBrain {
 
     static final class Reply {
         String text = "", mood = "Curious";
-        final List<WellyCards.Card> cards = new ArrayList<>();
+        final List<WellyCards.Card> cards = new ArrayList<>(), more = new ArrayList<>();   // more: found, not shown
+        int about;   // the title it last looked into, by TMDB id: of three called "Severance", the one it means
         boolean error;
         final List<String> said = new ArrayList<>();   // each step's own line (WellySay), for when no AI words the answer
         boolean asks;   // "Are you sure?": Yes runs it (Welly keeps the step a minute)
@@ -318,6 +319,7 @@ final class WellyBrain {
                 r.text = veil.show(converse(b, messages(words, b, m, p, t, veil), r, p, t, veil));
                 if (!goes(t)) return new Reply();
                 if (r.text.isEmpty()) r.text = said(r);
+                match(r);
                 r.mood = mood(r);
                 return keep(m, words, r);
             } catch (Quota e) {
@@ -407,7 +409,31 @@ final class WellyBrain {
         t.ran(step, res.acted, res.failed, res.json);
         if (!res.say.isEmpty() && !r.said.contains(res.say)) r.said.add(res.say);
         for (WellyCards.Card c : res.cards) if (r.cards.size() < 6) r.cards.add(c);
+        r.more.addAll(res.more);
+        if (args.optInt("title_id") > 0) r.about = args.optInt("title_id");
         return res;
+    }
+
+    /** The cards show the titles the answer names: a brain told to name the first one may still pick another it was given. */
+    private void match(Reply r) {
+        List<WellyCards.Card> all = new ArrayList<>();
+        List<String> titles = new ArrayList<>();
+        java.util.Set<String> once = new java.util.HashSet<>();   // two searches can find the same film
+        List<WellyCards.Card> were = new ArrayList<>();
+        for (WellyCards.Card c : r.cards) if (c.type == WellyCards.MEDIA && c.pick != null && c.entry == null) were.add(c);
+        if (were.isEmpty()) return;
+        for (WellyCards.Card c : were) if (once.add(c.pick.kind + c.pick.id)) all.add(c);
+        int shown = Math.min(3, all.size());
+        for (WellyCards.Card c : r.more) if (once.add(c.pick.kind + c.pick.id)) all.add(c);
+        for (int i = 1; i < all.size(); i++) if (all.get(i).pick.id == r.about) all.add(0, all.remove(i));
+        for (WellyCards.Card c : all) titles.add(c.pick.title);
+        List<WellyCards.Card> now = new ArrayList<>();
+        for (int i : WellyPicks.shown(r.text, titles, shown)) now.add(all.get(i));
+        int at = r.cards.indexOf(were.get(0));
+        r.cards.removeAll(were);
+        r.cards.addAll(Math.min(at, r.cards.size()), now);
+        while (r.cards.size() > 6) r.cards.remove(r.cards.size() - 1);
+        tools.showing(now);
     }
 
     /** Plain requests, done without an AI. */
