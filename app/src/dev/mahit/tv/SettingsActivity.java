@@ -2428,6 +2428,10 @@ public class SettingsActivity extends Activity {
                 R_CHANNEL_KEYS = 515, R_CALENDAR_LINK = 516, R_COMMUTE_SETUP = 517, R_ADD_PERSON = 518, R_ADD_ACCESSORY = 519, R_HUB = 520, HUB_MAX = 20,
                 // Other TVs (Continue on any TV): Add a TV, the two switches, and each paired TV (R_OTHER_TV + i).
                 R_OTHER_ADD = 540, R_OTHER_CONT = 541, R_OTHER_SHARE = 542, R_OTHER_LEAVE = 543, R_OTHER_TV = 544, OTHER_TV_MAX = 12,
+                // Locked backups of Welly's memory (Vault): on or off, and putting back one the computer sent.
+                R_BACKUP = 560, R_PUT_BACK = 561,
+                // Screen Time: the paid services nobody opened here lately (R_UNUSED + i).
+                R_UNUSED = 570, UNUSED_MAX = 8,
                 R_OTHER = 100, R_COIN = 200, R_LIGHT = 300, R_MORE = 400, R_PAGE = 600;
         private List<SmartHome.Device> lights = new ArrayList<>();      // Smart Home's rows, as they were when the list was made
         private List<HomeStore.Hub> hubs = new ArrayList<>();
@@ -2478,7 +2482,7 @@ public class SettingsActivity extends Activity {
 
         // A section's groups (tvOS: grouped inset containers): each one's header above and footer under it.
         private static final int G_YOU = 0, G_PINS = 1, G_LOOK = 2, G_SAVER = 3, G_STARTUP = 4, G_WEATHER = 5, G_WIDGETS = 6,
-                G_MEDIA = 7, G_SEASONS = 31, G_LIGHTS = 8, G_BRAIN = 9, G_MEMORY = 10, G_HOME = 11, G_REMOTE = 12, G_TV = 13, G_RESET = 14,
+                G_MEDIA = 7, G_SEASONS = 31, G_LIGHTS = 8, G_BRAIN = 9, G_MEMORY = 10, G_BACKUP = 37, G_UNUSED = 38, G_HOME = 11, G_REMOTE = 12, G_TV = 13, G_RESET = 14,
                 G_RESTORE = 15, G_TV_MENU = 16, G_APP_LOCK = 17, G_GLOW = 18, G_DEBUG = 19, G_SCREEN_TIME = 20, G_AMBIENCE = 21, G_GLANCE = 22,
                 G_PAGES = 23, G_PAGES2 = 24, G_PHOTOS = 25, G_ABOUT_TV = 26, G_TIPS = 27, G_CLAUDE = 28, G_COMPUTERS = 29, G_BRAINS = 30, G_HUBS = 32,
                 G_OTHER_THIS = 33, G_OTHER_TVS = 34, G_OTHER_SHARE = 35, G_OTHER_LEAVE = 36;
@@ -2533,6 +2537,10 @@ public class SettingsActivity extends Activity {
                         if (AppLock.kids(c)) add(R_KIDS_LIMIT);   // Settings itself took the manager's passcode
                         add(R_SCREEN_TODAY);
                         for (int i = 0; usage != null && i < Math.min(ScreenTime.TOP, usage.size()); i++) add(R_USAGE + i);
+                        if (!unused.isEmpty() && !AppLock.kids(c)) {
+                            group(G_UNUSED);
+                            for (int i = 0; i < Math.min(UNUSED_MAX, unused.size()); i++) add(R_UNUSED + i);
+                        }
                     }
                     break;
                 case P_PINS: {
@@ -2637,6 +2645,11 @@ public class SettingsActivity extends Activity {
                         if (!me.kids() && !WellyLearn.rooms(c).isEmpty()) add(R_ROOM);
                     }
                     add(R_FORGET);
+                    if (!me.guest()) {
+                        group(G_BACKUP);
+                        add(R_BACKUP);
+                        if (Vault.waiting(c).length > 0) add(R_PUT_BACK);
+                    }
                     break;
                 case P_SEASONS:
                     group(G_SEASONS);
@@ -2751,6 +2764,7 @@ public class SettingsActivity extends Activity {
                 case G_APP_LOCK: return AppLock.kids(getContext()) ? Ui.tr("Kids Mode") : Ui.tr("App Lock");
                 case G_GLOW: return Ui.tr("Music Glow");
                 case G_SCREEN_TIME: return Ui.tr("Screen Time");
+                case G_UNUSED: return Ui.tr("Not Opened Lately");
                 case G_AMBIENCE: return Ui.tr("Holidays & Weather");
                 case G_GLANCE: return Ui.tr("Widgets");
                 default: return null;
@@ -2772,6 +2786,7 @@ public class SettingsActivity extends Activity {
                 case G_GLOW: return Ui.tr("A light around the picture in the album art’s colours, pulsing with the beat while a music app plays.");
                 case G_AMBIENCE: return Ui.tr("On the TV tab. Fairy Lights, the greeting and the snow show while the Holiday Look does.");
                 case G_GLANCE: return Ui.tr("Glass tiles on either side of the clock on the TV tab, while Show Widgets is on. When more are on than fit, they take turns every 12 seconds.");
+                case G_UNUSED: return Ui.tr("Nobody has opened these here in 45 days. If you pay for one, is it still worth it? Other devices aren’t counted.");
                 case G_SCREEN_TIME: return Ui.tr("Today’s time in each app, from the TV’s own records. Nothing leaves the TV.");
                 case G_APP_LOCK:
                     if (AppLock.kids(c)) {
@@ -2791,6 +2806,7 @@ public class SettingsActivity extends Activity {
                 case G_BRAIN: return WellyBrain.configured() ? null : Ui.tr("Welly does simple things by itself. A free Gemini key lets it talk about anything.");
                 case G_BRAINS: return Ui.tr("Online is Google’s Gemini, the smartest, only for people 18 and over. Your Mac keeps every question at home. On This TV understands only simple requests, in English.");
                 case G_MEMORY: return Ui.tr("Clears Welly’s chats, what it learned and this profile’s watch history.");
+                case G_BACKUP: return Ui.tr("A copy of what Welly knows about you, kept on your computer. Only your recovery code opens it.");
                 case G_REMOTE: return Ui.tr("Turns off the promo and tracking apps CleanYourTV lists for this TV. Nothing is uninstalled, and Original TV turns them back on. Asks for the manager’s passcode.");
                 case G_TV: return Ui.tr("Also lists system apps that only have a phone-style entry.");
                 case G_DEBUG: return Ui.tr("Some TVs turn USB debugging off after an update or a restart, and Close, WellyTV’s TV controls and Original TV stop working. This turns it back on within a minute.");
@@ -2891,7 +2907,7 @@ public class SettingsActivity extends Activity {
         }
 
         /** Today's apps for Screen Time, or null while they load. */
-        private List<ScreenTime.Entry> usage;
+        private List<ScreenTime.Entry> usage, unused = new ArrayList<>();
         private long usageTotal;
         private boolean usageGranting, usageReload;
 
@@ -2899,9 +2915,10 @@ public class SettingsActivity extends Activity {
             Context c = getContext().getApplicationContext();
             if (!ScreenTime.allowed(c)) return;
             new Thread(() -> {
-                List<ScreenTime.Entry> got = ScreenTime.today(c);
+                List<ScreenTime.Entry> got = ScreenTime.today(c), idle = ScreenTime.unused(c);
                 handler.post(() -> {
                     usage = got;
+                    unused = idle;
                     usageTotal = 0;
                     for (ScreenTime.Entry e : got) usageTotal += e.ms;
                     if (screen == SECTION && (section == P_SCREEN_TIME || section == S_PROFILES)) {   // the rows change with the list
@@ -3045,6 +3062,7 @@ public class SettingsActivity extends Activity {
                 int i = id - R_USAGE;
                 return usage != null && i < usage.size() ? usage.get(i).label : "";
             }
+            if (id >= R_UNUSED && id < R_UNUSED + UNUSED_MAX) return id - R_UNUSED < unused.size() ? unused.get(id - R_UNUSED).label : "";
             return Catalog.rowName(c, id);
         }
 
@@ -3079,6 +3097,7 @@ public class SettingsActivity extends Activity {
                 int i = id - R_USAGE;
                 return usage != null && i < usage.size() ? ScreenTime.duration(usage.get(i).ms) : "";
             }
+            if (id >= R_UNUSED && id < R_UNUSED + UNUSED_MAX) return id - R_UNUSED < unused.size() ? date(unused.get(id - R_UNUSED).ms) : "";
             switch (id) {
                 case R_TOLD: {
                     int n = Catalog.told(c, false).size();
@@ -3088,6 +3107,7 @@ public class SettingsActivity extends Activity {
                     int n = Catalog.told(c, true).size();
                     return n == 0 ? Ui.tr("Nothing yet") : String.valueOf(n);
                 }
+                case R_BACKUP: return Vault.on(Vault.dir(c), ProfileManager.current(c).id) ? Ui.tr("On") : Ui.tr("Off");
                 case R_ROUTINES: {
                     int n = WellyMemory.of(c, ProfileManager.current(c)).routines().size();
                     return n == 0 ? Ui.tr("Nothing yet") : String.valueOf(n);
@@ -3645,7 +3665,7 @@ public class SettingsActivity extends Activity {
                 invalidate();
                 return false;
             }
-            if (id >= R_USAGE && id < R_USAGE + ScreenTime.TOP) return false;
+            if (id >= R_USAGE && id < R_USAGE + ScreenTime.TOP || id >= R_UNUSED && id < R_UNUSED + UNUSED_MAX) return false;
             if (id >= R_OTHER && id < R_COIN) {
                 openEnum(id);   // rename, passcode, who they are, remove
                 return true;
@@ -3743,11 +3763,19 @@ public class SettingsActivity extends Activity {
                             Ui.tr("Clears Welly’s chats, what it learned and this profile’s watch history."), Ui.tr("Clear"), () -> {
                                 History.clear(c, me.id);
                                 WellyMemory.of(c, me).wipe();
+                                Vault.forget(Vault.dir(c), me.id);
                                 WatchLog.clear(c);
                                 say(Ui.trf("Welly’s memory for {name} is cleared.", "name", me.name));
                             });
                     return false;
                 }
+                case R_BACKUP:
+                    backup();
+                    return false;
+                case R_PUT_BACK:
+                    Sheet.ask(activity, dark, Ui.tr("Your Recovery Code"), "XXXX-XXXX-XXXX-XXXX", Ui.tr("Restore"),
+                            android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS | android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS, this::restore);
+                    return false;
                 case R_HOME:
                     if (busy()) return false;
                     screen = HOME_CHOICE;
@@ -3858,6 +3886,66 @@ public class SettingsActivity extends Activity {
 
         private void say(String text) {
             Pill.show(activity, text);
+        }
+
+        /** Locked Backup: on shows the recovery code, once, and starts only when they say they have it; off drops the copies. */
+        private void backup() {
+            Context app = getContext().getApplicationContext();
+            String id = ProfileManager.current(app).id;
+            if (Vault.on(Vault.dir(app), id)) {
+                Sheet.confirm(activity, dark, Ui.tr("Turn Off Locked Backup?"), Ui.tr("Your computer deletes its copies the next time it connects."), Ui.tr("Turn Off"), () -> {
+                    Vault.turnOff(Vault.dir(app), id);
+                    openSection(section, R_BACKUP);
+                });
+                return;
+            }
+            String code = Vault.newCode();
+            Sheet.agree(activity, dark, code, Ui.tr("This is your recovery code. Write it down: it’s shown only now, and nobody can open the backup without it."), Ui.tr("I Wrote It Down"), () ->
+                    new Thread(() -> {
+                        boolean ok = Vault.turnOn(Vault.dir(app), id, code);
+                        handler.post(() -> {
+                            if (activity.isFinishing() || activity.isDestroyed()) return;
+                            if (!ok) say(Ui.tr("That didn’t work."));
+                            if (screen == SECTION && section == S_WELLY) openSection(section, R_BACKUP);
+                        });
+                    }, "backup").start());
+        }
+
+        private static String date(long at) {
+            return java.text.DateFormat.getDateInstance(java.text.DateFormat.LONG, Ui.locale()).format(new java.util.Date(at));
+        }
+
+        /** Tries the code on what the computer sent; the newest that opens is put back once they've seen from when it is. */
+        private void restore(String typed) {
+            Context app = getContext().getApplicationContext();
+            ProfileManager.Profile me = ProfileManager.current(app);
+            say(Ui.tr("Checking…"));   // about a second for each
+            new Thread(() -> {
+                Vault.Opened best = null;
+                java.io.File from = null;
+                for (java.io.File f : Vault.waiting(app)) {
+                    Vault.Opened o = Vault.open(typed, Vault.bytes(f));
+                    if (o != null && (best == null || o.at > best.at)) {
+                        best = o;
+                        from = f;
+                    }
+                }
+                Vault.Opened found = best;
+                java.io.File used = from;
+                handler.post(() -> {
+                    if (activity.isFinishing() || activity.isDestroyed()) return;   // they left while it was checked
+                    if (found == null) {
+                        say(Ui.tr("That code doesn’t open it."));
+                        return;
+                    }
+                    Sheet.confirm(activity, dark, Ui.tr("Restore a Backup"), Ui.trf("From {date}. It replaces what Welly knows about {name} now.", "date", date(found.at), "name", me.name), Ui.tr("Restore"), () -> {
+                        boolean ok = WellyMemory.of(app, me).restore(found.memory, found.seen, me.kids());
+                        if (ok && !used.delete()) AppLog.w("backup: one stays");
+                        say(ok ? Ui.trf("Welly remembers {name} again.", "name", me.name) : Ui.tr("That didn’t work."));
+                        if (screen == SECTION && section == S_WELLY) openSection(section, R_BACKUP);
+                    });
+                });
+            }, "restore").start();
         }
 
         /** Asks the main process for the original home screen (as Home Screen → Original always did), then shows it. */
@@ -5746,6 +5834,8 @@ public class SettingsActivity extends Activity {
                     e("welly.voice", R_TALK, S_WELLY, C, "voice how welly talks tone warm witty brief calm"),
                     e("welly.my_room", R_ROOM, S_WELLY, C, "my room bedroom lights"),
                     e("welly.forget", R_FORGET, S_WELLY, N, "clear welly memory forget history"),
+                    e("welly.backup", R_BACKUP, S_WELLY, N, "locked backup recovery code copy welly memory computer"),
+                    e("welly.restore", R_PUT_BACK, S_WELLY, N, "restore backup recovery code welly memory"),
                     e("system.home_screen", R_HOME, S_SYSTEM, N, "home screen original tv welly mode switch launcher"),
                     e("system.top_buttons", R_TOP_BUTTONS, S_SYSTEM, O, "top buttons control center live tv inputs"),
                     e("system.run_setup", R_SETUP, S_SYSTEM, O, "setup welcome again"),
@@ -6228,6 +6318,8 @@ public class SettingsActivity extends Activity {
                     case R_TALK: return Ui.tr("How Welly Talks");
                     case R_ROOM: return Ui.tr("My Room");
                     case R_OLLAMA: return Ui.tr("Ollama Fallback");
+                    case R_BACKUP: return Ui.tr("Locked Backup");
+                    case R_PUT_BACK: return Ui.tr("Restore a Backup");
                     case R_FORGET: return Ui.trf("Clear Welly’s memory for {name}", "name", ProfileManager.current(c).name);
                     case R_HOME: return Ui.tr("Home Screen");
                     case R_SCREENSAVER: return Ui.tr("Preview");

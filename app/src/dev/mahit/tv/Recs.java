@@ -165,6 +165,13 @@ final class Recs {
         {"amediateka", "amediateka", "ru.amediateka"},
         {"more tv", "wink", "ru.rt.video.app.tv"},   // TMDB: "More TV" (more.tv is part of Rostelecom's Wink now)
     };
+    /** The services people pay for: all but the free ones. */
+    static java.util.List<String> paidApps() {
+        java.util.List<String> free = Arrays.asList("tubi", "ard", "zdf", "arte"), out = new java.util.ArrayList<>();
+        for (String[] s : SERVICES) if (!free.contains(s[1])) out.add(s[2]);
+        return out;
+    }
+
     /** Services matched by their whole name, where a part would catch another: "WOW Presents Plus", "Belas Artes à La Carte". */
     private static final Set<String> WHOLE_NAME = new HashSet<>(Arrays.asList("wow", "arte"));
     /**

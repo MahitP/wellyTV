@@ -69,6 +69,32 @@ final class ScreenTime {
         return out;
     }
 
+    /** Opened here once, but not in 45 days (0: no record of it, so nothing to say). */
+    static boolean idle(long lastUsed, long now) {
+        return lastUsed > 0 && now - lastUsed >= 45 * 86_400_000L;
+    }
+
+    /** The paid services on this TV that nobody has opened lately, the longest ago first; `ms` is when they last were. Blocks. */
+    static List<Entry> unused(Context c) {
+        List<Entry> out = new ArrayList<>();
+        UsageStatsManager usm = (UsageStatsManager) c.getSystemService(Context.USAGE_STATS_SERVICE);
+        if (usm == null) return out;
+        long now = System.currentTimeMillis();
+        Map<String, android.app.usage.UsageStats> all = usm.queryAndAggregateUsageStats(now - 730 * 86_400_000L, now);
+        PackageManager pm = c.getPackageManager();
+        for (String pkg : Recs.paidApps()) {
+            android.app.usage.UsageStats u = all.get(pkg);
+            if (u == null || !idle(u.getLastTimeUsed(), now)) continue;
+            try {
+                out.add(new Entry(pm.getApplicationLabel(pm.getApplicationInfo(pkg, 0)).toString(), u.getLastTimeUsed()));
+            } catch (PackageManager.NameNotFoundException gone) {
+                // uninstalled since
+            }
+        }
+        out.sort((a, b) -> Long.compare(a.ms, b.ms));
+        return out;
+    }
+
     /** An app someone watches or uses: not Welly itself, nor Android's own prompts ("Allow debugging?", a permission, an install). */
     static boolean counts(String pkg, String own) {
         return !pkg.equals(own) && !pkg.equals("android") && !pkg.equals("com.android.systemui")

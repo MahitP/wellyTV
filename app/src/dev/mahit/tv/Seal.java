@@ -67,7 +67,7 @@ final class Seal {
             byte[] box = new byte[13];
             box[0] = 1;
             System.arraycopy(nonce, 0, box, 1, 12);
-            byte[] enc = cipher(Cipher.ENCRYPT_MODE, key, nonce).doFinal(plain.toString().getBytes(StandardCharsets.UTF_8));
+            byte[] enc = cipher(Cipher.ENCRYPT_MODE, key, nonce, AAD).doFinal(plain.toString().getBytes(StandardCharsets.UTF_8));
             byte[] all = new byte[13 + enc.length];
             System.arraycopy(box, 0, all, 0, 13);
             System.arraycopy(enc, 0, all, 13, enc.length);
@@ -84,7 +84,7 @@ final class Seal {
         System.arraycopy(box, 1, nonce, 0, 12);
         JSONObject body;
         try {
-            byte[] plain = cipher(Cipher.DECRYPT_MODE, key, nonce).doFinal(box, 13, box.length - 13);
+            byte[] plain = cipher(Cipher.DECRYPT_MODE, key, nonce, AAD).doFinal(box, 13, box.length - 13);
             body = new JSONObject(new String(plain, StandardCharsets.UTF_8));
         } catch (Exception e) {
             return new Opened(BAD, null); // bad tag, wrong key, or not json
@@ -95,10 +95,10 @@ final class Seal {
         return new Opened(OK, body);
     }
 
-    private static Cipher cipher(int mode, byte[] key, byte[] nonce) throws Exception {
+    static Cipher cipher(int mode, byte[] key, byte[] nonce, byte[] aad) throws java.security.GeneralSecurityException {
         Cipher c = Cipher.getInstance("AES/GCM/NoPadding");
         c.init(mode, new SecretKeySpec(key, "AES"), new GCMParameterSpec(128, nonce));
-        c.updateAAD(AAD);
+        c.updateAAD(aad);
         return c;
     }
 

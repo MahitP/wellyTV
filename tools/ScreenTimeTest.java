@@ -73,6 +73,11 @@ public final class ScreenTimeTest {
         lost.event("android", 27, 9000);   // the power went: only the start is recorded
         check(of(lost.totals(10000), "yt") == 0, "a power cut: what can't be known isn't counted");
 
+        long day = 86_400_000L, now = 400 * day;
+        check(ScreenTime.idle(now - 45 * day, now) && ScreenTime.idle(now - 300 * day, now), "not opened in 45 days");
+        check(!ScreenTime.idle(now - 44 * day, now) && !ScreenTime.idle(now, now), "opened lately");
+        check(!ScreenTime.idle(0, now), "never opened, or no record: nothing to say");
+
         System.out.println("ScreenTimeTest: " + checks + " checks passed");
     }
 }

@@ -175,6 +175,25 @@ final class WellyMemory {
         save();
     }
 
+    /** A backup's memory instead of this one; false, with nothing changed, when it can't be read. A child's never learns or gets a room. */
+    synchronized boolean restore(byte[] memory, byte[] list, boolean kids) {
+        JSONObject o;
+        try {
+            o = new JSONObject(new String(memory, StandardCharsets.UTF_8));
+        } catch (org.json.JSONException e) {
+            return false;
+        }
+        empty();
+        read(o);
+        if (kids) {
+            learn = starts;
+            room = "";
+        }
+        seen.replace(list);
+        save();
+        return true;
+    }
+
     // MARK: - The conversation
 
     synchronized List<String[]> turns() {

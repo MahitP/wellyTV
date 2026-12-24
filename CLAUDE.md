@@ -762,6 +762,12 @@ entries; its system pieces are in `PROTECTED`. USB debugging opens ADB on 5555 t
   Everything and Reset take out. A number decides first, then the name for the same kind. Every suggestion asks it:
   `Recs.seen`, `WellyPicks`, Family Pick. Told by hand: hold OK on the Dock while a title shows (I've Seen, Not for Me; both
   with Undo) or Welly's `seen` and `rate`. A title they said isn't for them leaves the Top Shelf too (`WellyMemory.refused`).
+  Locked backups (`Vault`, pure; step 3 of that design, built 2026-12-23): Settings › Welly › Locked Backup shows a 16-letter
+  recovery code once (never logged, never in Prefs, never sent to Claude) and keeps only the key made from it
+  (`files/backup/<profile>.key`). `tools/backup.py` reads `content://dev.mahit.tv.photos/backups` and `backup~<id>` (only adb's
+  shell may; PhotoInbox locks the file as it's asked for, so nothing unlocked or lying around) and keeps the newest three in
+  `~/.welly/backups/<id>`; an id in `gone` (memory cleared, backup off, person removed) deletes its copies; Reset WellyTV Data
+  leaves them, to put back. `--restore` sends them to `backup/in` for a day, and Settings › Welly › Restore a Backup asks for the code.
   Hide from Continue Watching (owner's wish, 2026-12-10): Welly's `continue_watching` with `hide` (the hold menu no
   longer offers it, owner's wish 2026-12-12; only a Kids poster's Hide is left there) marks it hidden in the profile's `WatchLog` (`hid`) and in Up Next's
   `Prefs.watchHidden` (`pkg|title|when`); opening or playing it again brings it back. Web: `Profiles.hide`.

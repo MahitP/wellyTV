@@ -127,8 +127,9 @@ if [ "$what" = all ] || [ "$what" = android ]; then
   java -cp "$watch_classes:$watch_classes/json:out/classes:$android_jar" dev.mahit.tv.HomeDriversTest   # smart home makers, against pretend devices
   javac -cp "$watch_classes/json:out/classes:$android_jar" -d "$watch_classes" tools/PeopleTest.java
   java -cp "$watch_classes:$watch_classes/json:out/classes:$android_jar" dev.mahit.tv.PeopleTest   # who uses the TV: never without a manager
-  javac -cp "$watch_classes/json:out/classes:$android_jar" -d "$watch_classes" tools/SealTest.java
+  javac -cp "$watch_classes/json:out/classes:$android_jar" -d "$watch_classes" tools/SealTest.java tools/VaultTest.java
   java -cp "$watch_classes:$watch_classes/json:out/classes:$android_jar" dev.mahit.tv.SealTest   # sealed messages between TVs
+  java -cp "$watch_classes:$watch_classes/json:out/classes:$android_jar" dev.mahit.tv.VaultTest   # locked backups of Welly's memory
   javac -cp "$watch_classes/json:out/classes:$android_jar" -d "$watch_classes" tools/OffersTest.java
   java -cp "$watch_classes:$watch_classes/json:out/classes:$android_jar" dev.mahit.tv.OffersTest   # which place another TV offers
   javac -cp "$watch_classes/json:out/classes:$android_jar" -d "$watch_classes" tools/Spake2Test.java
@@ -176,6 +177,7 @@ if [ "$what" = all ] || [ "$what" = web ]; then
   python3 tools/card.py --self-test
   python3 tools/check_tv.py --self-test
   python3 tools/import_history.py --self-test
+  python3 tools/backup.py --self-test
   python3 tools/translate.py --check
   node tools/test_welly_bot.js
   node tools/web-welly-words-test.js   # the LG and Samsung Welly: plain requests, secrets, the veil, who may use Gemini
