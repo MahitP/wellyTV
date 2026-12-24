@@ -104,6 +104,7 @@ final class DreamView extends View implements Choreographer.FrameCallback, HomeD
         final float panX, panY;
         final Recording caption = Recording.create("caption");
         long startedAt;
+        boolean due;   // ← or →: the next one comes in now, this one's slow move goes on
 
         Slide(Recs.Pick pick, Bitmap image, Bitmap frost, float lightCaption, float lightClock, int n) {
             this.pick = pick;
@@ -162,7 +163,8 @@ final class DreamView extends View implements Choreographer.FrameCallback, HomeD
     private boolean running, dirty = true, chromeDirty = true;
     private boolean fallback;       // the Frosted Horizon with the clock (no photos)
     private boolean decoding;
-    private int generation, slides;
+    private volatile int generation;   // the worker looks too: work for a look already left is dropped
+    private int slides;
     private Slide current, incoming, prepared;
     private boolean back;   // ← over Aerials: the next one to load is the one before the current one
     private Glass glass;
@@ -243,8 +245,10 @@ final class DreamView extends View implements Choreographer.FrameCallback, HomeD
         });
         content.setUseCompositingLayer(true, null);
         try {
-            glassShader = new RuntimeShader(Shaders.GLASS_TEXT);
-            glassPaint.setShader(glassShader);
+            if (!Rtl.on) {   // it looks its photo up by the screen's own places: mirrored, the plain clock, which is turned back
+                glassShader = new RuntimeShader(Shaders.GLASS_TEXT);
+                glassPaint.setShader(glassShader);
+            }
         } catch (RuntimeException | LinkageError e) {   // Android 8 to 12: no AGSL
             AppLog.w("glass clock unavailable: " + e.getMessage());
             glassShader = null;
@@ -266,7 +270,12 @@ final class DreamView extends View implements Choreographer.FrameCallback, HomeD
         placeAt = 0;
         handler.removeCallbacks(tick);
         Choreographer.getInstance().removeFrameCallback(this);
-        natureFixed = Nature.index(Prefs.saverScene());
+        String scene = Prefs.saverScene();
+        natureFixed = Nature.index(scene);
+        if (natureFixed < 0 && scene.startsWith("mine:")) {   // in the screensaver's own process nothing has read the sent scenes yet
+            Nature.refresh(getContext());
+            natureFixed = Nature.index(scene);
+        }
         natureRounded = "rounded".equals(Prefs.saverClock());
         night = Wallpaper.dark(Prefs.wallpaper(), data.isNight(System.currentTimeMillis()));
         applyInk();
@@ -517,6 +526,7 @@ final class DreamView extends View implements Choreographer.FrameCallback, HomeD
         final boolean wasBack = back;
         final Recs.Pick chosen = pick;
         worker.execute(() -> {
+            if (gen != generation) return;
             Bitmap[] images = null;
             float[] light = new float[2];
             try {
@@ -569,9 +579,10 @@ final class DreamView extends View implements Choreographer.FrameCallback, HomeD
             prepareNext();
             return;
         }
-        if (incoming == null && prepared != null && up >= current.startedAt + SHOW_MS) {
+        if (incoming == null && prepared != null && (current.due || up >= current.startedAt + SHOW_MS)) {
             incoming = prepared;
             prepared = null;
+            if (current.due) placeAt = clock();   // its place, now that it comes in
             incoming.startedAt = up;
             bindPhotos();
             return;
@@ -648,7 +659,7 @@ final class DreamView extends View implements Choreographer.FrameCallback, HomeD
         boolean left = code == android.view.KeyEvent.KEYCODE_DPAD_LEFT, right = code == android.view.KeyEvent.KEYCODE_DPAD_RIGHT;
         if (!left && !right && code != android.view.KeyEvent.KEYCODE_DPAD_DOWN) return false;
         if (left || right) skip(left ? -1 : 1);
-        placeAt = clock();
+        placeAt = current != null && current.due && incoming == null ? 0 : clock();   // skipped: the name comes with the picture
         invalidate();
         return true;
     }
@@ -678,7 +689,7 @@ final class DreamView extends View implements Choreographer.FrameCallback, HomeD
                 }
                 prepareNext();
             }
-            current.startedAt = clock() - SHOW_MS;
+            current.due = true;
         }
     }
 
@@ -690,6 +701,7 @@ final class DreamView extends View implements Choreographer.FrameCallback, HomeD
 
     /** The place on screen: the scene's name, or where the still was filmed. */
     private String placeName() {
+        Slide current = incoming != null ? incoming : this.current;
         if (mode == NATURE && natureScene >= 0) return sceneName(Nature.at(natureScene));
         if (mode == AERIALS && current != null && current.pick != null && current.pick.id >= 0 && current.pick.id < AERIAL_PLACES.length) {
             return AERIAL_PLACES[(int) current.pick.id];
@@ -791,6 +803,11 @@ final class DreamView extends View implements Choreographer.FrameCallback, HomeD
             dirty = true;
             natureStale = true;
             chromeDirty = true;
+            boolean dark = Wallpaper.dark(Prefs.wallpaper(), data.isNight(now));
+            if (dark != night) {   // the look without photos turns with the day too
+                night = dark;
+                applyInk();
+            }
             if (mode == WELLY) nap.night(data.sunDown(now));   // the scene turns to night at sunset (once a minute)
         }
         if (mode == NATURE) {
@@ -883,6 +900,7 @@ final class DreamView extends View implements Choreographer.FrameCallback, HomeD
     private static Bitmap withScrims(Bitmap photo, boolean withCaption, float lightCaption, float lightClock) {
         int w = photo.getWidth(), h = photo.getHeight();
         Canvas c = new Canvas(photo);
+        if (Rtl.on) c.scale(-1, 1, w / 2f, 0);   // the clock and the caption change sides, the photo doesn't
         Paint p = new Paint(Paint.DITHER_FLAG);
         float caption = withCaption ? scrimStrength(lightCaption, 0.5f) : 0, corner = scrimStrength(lightClock, 0.42f);
         p.setShader(new LinearGradient(0, h, 0, h * 0.42f,
