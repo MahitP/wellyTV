@@ -255,9 +255,10 @@ final class AccessorySheet extends Dialog {
                     failed(Ui.tr("Nothing WellyTV knows answered there. Check the address and that it’s on."), this::address);
                     return;
                 }
+                int at = 0;   // first in the list, in the strip's own order
                 for (HomeDrivers.Found f : list) {
                     found.removeIf(o -> o.key().equals(f.key()));
-                    if (f.hub || !store.has(f.brand, f.uid, f.ref)) found.add(0, f);
+                    if (f.hub || !store.has(f.brand, f.uid, f.ref)) found.add(at++, f);
                 }
                 if (list.size() == 1) choose(list.get(0));
                 else searchPage();
