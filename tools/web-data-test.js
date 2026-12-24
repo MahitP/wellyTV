@@ -48,4 +48,13 @@ ok(typeof boot(ls,{})!=='string','one kept by an older version: '+boot(ls,{}));
 ls={'fmtv.glanceScores':'"nfl"'};
 d=boot(ls,{events:[null,{},{competitions:[{competitors:[{homeAway:'home',team:{abbreviation:'NYJ'}},{homeAway:'away',team:{abbreviation:'BUF'}}]}]}]},'espn');
 ok(typeof d!=='string','an empty game in the list: '+d);
+// The Shabbat card on a Saturday: the forecast starts that day, without the Friday that began it (Glance.shabbat).
+var g={document:{},tr:function(s){return s;}};g.window=g;vm.createContext(g);
+vm.runInContext(fs.readFileSync(W+'glance.js','utf8')+';this.G=Glance',g,{filename:'glance.js'});
+var DAY=86400000,week=[6,0,1,2,3,4,5,6].map(function(d,i){return {weekday:d,rise:i*DAY+3e7,set:i*DAY+6e7};});
+var sh=g.G.shabbat(week,week[0].set);
+ok(sh&&sh[0]<=week[0].set&&sh[1]===week[0].set+42*60000,'Saturday is Shabbat until tonight');
+sh=g.G.shabbat(week,week[0].set+42*60000);
+ok(sh&&sh[0]===week[6].set-18*60000,'then the next Friday');
+ok(g.G.shabbat(week.slice(1,4),0)===null,'no Friday in the forecast: nothing');
 console.log('web-data-test: passed');

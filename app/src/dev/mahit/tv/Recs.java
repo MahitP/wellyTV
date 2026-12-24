@@ -241,6 +241,8 @@ final class Recs {
     private volatile List<Pick> picks = new ArrayList<>();
     private volatile int period = -1;
     private volatile long listAt;
+    /** My List's titles with their details, by key: MyList reads new ones each time. */
+    private final Map<String, Pick> myList = new java.util.concurrent.ConcurrentHashMap<>();
     private volatile boolean fetching;
     private volatile String error = "";
     private volatile boolean light;     // light design: builds only the cards (all three tabs' cards fit in memory)
@@ -271,6 +273,7 @@ final class Recs {
             ConnectivityManager cm = c.getSystemService(ConnectivityManager.class);
             if (cm != null) cm.registerDefaultNetworkCallback(new ConnectivityManager.NetworkCallback() {
                 @Override public void onAvailable(Network network) {
+                    synchronized (logos) { failedLogos.clear(); }   // what failed without a network may load now
                     if (failedAt == 0) return;
                     failedAt = 0;   // the next screen to show fetches at once
                     main.postDelayed(() -> {
@@ -405,13 +408,19 @@ final class Recs {
         List<Pick> progress = new ArrayList<>(), liked = new ArrayList<>(), list = new ArrayList<>();
         boolean kids = AppLock.kids(context), little = kids && Kids.little(context);
         // My List (this profile's, MyList) beside Trakt's watchlist: only what's on one of the TV's apps
-        for (Pick m : MyList.list(context)) {
-            if (m.pkg == null || !installed(m.pkg) || (kind != null && !kind.equals(m.kind)) || !Kids.sees(m, kids, little)) continue;
+        Map<String, Boolean> have = new HashMap<>();   // one look per app, not per title (this runs every 15 s)
+        for (Pick saved : MyList.list(context)) {
+            if (saved.pkg == null || (kind != null && !kind.equals(saved.kind)) || !have.computeIfAbsent(saved.pkg, this::installed)) continue;
+            Pick m = myList.get(key(saved));   // the one its details were fetched into
+            if (m == null) {
+                for (String[] s : SERVICES) if (s[2].equals(saved.pkg)) saved.app = s[1];   // it opens in the app it was saved for
+                myList.put(key(saved), m = saved);
+            }
+            if (m.pkg == null || !have.computeIfAbsent(m.pkg, this::installed) || !Kids.sees(m, kids, little)) continue;
             m.tag = Ui.tr("On My List");
             m.mine = LIKED;
             liked.add(m);
         }
-        Map<String, Boolean> have = new HashMap<>();   // one look per app, not per title (this runs every 15 s)
         WellyMemory memory = WellyMemory.of(context, ProfileManager.current(context));
         for (Pick p : picks) {
             if (!Kids.sees(p, kids, little)) continue;
@@ -678,6 +687,7 @@ final class Recs {
         traktStamp = trakt;
         fetching = true;
         if (checkTrakt) traktCheckedAt = now;
+        long listWas = listAt;
         io.execute(() -> {
             try {
                 boolean list = stale || newTrakt;
@@ -728,6 +738,7 @@ final class Recs {
             } catch (Exception e) {
                 error = e.getMessage() == null ? e.toString() : e.getMessage();
                 failedAt = System.currentTimeMillis();
+                if ((newKey || newTrakt) && listAt == listWas) listAt = 0;   // the change isn't in the list yet: again at the next try
                 AppLog.w("recommendations: " + error);
             } finally {
                 fetching = false;
@@ -1213,6 +1224,7 @@ final class Recs {
         traktStamp = account;
         period = p;
         listAt = System.currentTimeMillis();
+        myList.clear();   // their details again too: the language or the services may have changed
         listLanguage = Ui.language;
     }
 
@@ -1692,6 +1704,34 @@ final class Recs {
     }
 
     /**
+     * "movie PG-13" or "tv TV-Y": the US rating of a title by its number, else of the one with exactly this name (its kind
+     * first); " " when TMDB has none, null when it couldn't be asked. Off the main thread; only TMDB is asked.
+     */
+    static String titleRating(String title, String kind, long id) {
+        String key = key();
+        if (key == null || key.isEmpty()) return null;
+        try {
+            boolean known = id > 0 && ("movie".equals(kind) || "tv".equals(kind));
+            JSONArray found = known ? null : request("/search/multi?include_adult=false&query=" + URLEncoder.encode(title.trim(), "UTF-8"), key).optJSONArray("results");
+            for (int pass = 0; pass < 2 && !known; pass++) {
+                for (int i = 0; found != null && i < found.length() && !known; i++) {
+                    JSONObject o = found.getJSONObject(i);
+                    String type = o.optString("media_type");
+                    if ("person".equals(type) || pass == 0 && !type.equals("tv".equals(kind) ? "tv" : "movie")) continue;
+                    if (!o.optString("movie".equals(type) ? "title" : "name").equalsIgnoreCase(title.trim())) continue;
+                    known = true;
+                    kind = type;
+                    id = o.optLong("id");
+                }
+            }
+            return !known ? " " : kind + " " + WellyTools.usRating(request("/" + kind + "/" + id + ("movie".equals(kind) ? "/release_dates" : "/content_ratings"), key));
+        } catch (Exception e) {
+            AppLog.w("title rating: " + e.getClass().getSimpleName());
+            return null;
+        }
+    }
+
+    /**
      * The Top Shelf's trailer: the YouTube id of the title's trailer on TMDB (`/videos`), "" when it has none, null when
      * it couldn't be asked. Off the main thread; only TMDB is asked.
      */
@@ -1983,6 +2023,7 @@ final class Recs {
             synchronized (appLists) {
                 for (List<Pick> list : appLists.values()) for (Pick p : list) keep.add(linkKey(p));
             }
+            for (Pick p : myList.values()) keep.add(linkKey(p));
             for (String k : cache.getAll().keySet()) if ((k.startsWith("wm:") || k.startsWith("wm2:")) && !k.equals("wm:refused") && !keep.contains(k)) e.remove(k);
             e.apply();
         } catch (Exception ignored) {

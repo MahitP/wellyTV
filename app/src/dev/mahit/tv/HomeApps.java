@@ -1104,7 +1104,7 @@ final class HomeApps {
                     // A YouTube video goes to SmartTube where it's installed (docs/notes/TODO.md Phase 6), else to YouTube as before.
                     Intent view = new Intent(Intent.ACTION_VIEW, android.net.Uri.parse(it.uri)).addCategory(Intent.CATEGORY_BROWSABLE);
                     String st = smartTube(a, view);
-                    if (st != null) {
+                    if (st != null && !(AppLock.locked(a, st) && AppLock.hasCode(a))) {   // locked, or not allowed: YouTube, which was
                         intent = view.setPackage(st).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
                         plain = launchIntent(a.getPackageManager(), st);
                         break;

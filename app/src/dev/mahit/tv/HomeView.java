@@ -168,7 +168,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         @Override public void click(int id) { activate(); }
         // The weather card opens the forecast; the quotes are only read.
         @Override public boolean clickable(int id) { return (id - 1) / 1000 != WIDGETS || (id - 1) % 1000 == 0; }
-        @Override public boolean holdable(int id) { int g = (id - 1) / 1000; return board == null && (g == GRID || g == Z_SHELF); }
+        @Override public boolean holdable(int id) { int g = (id - 1) / 1000; return board == null && (g == GRID || g == Z_SHELF || g == FOLDER_LIST); }
         @Override public void hold(int id) { a11yHold(); }
     });
     private final RectF a11yRect = new RectF();
@@ -1146,6 +1146,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         wake();
         weatherOverlay.hide();   // Home (and All Apps) leave the forecast and Recent Apps too
         recentsOverlay.hide();
+        closeOpen(!animated);
         cancelMove(!animated);
         cancelLaunch();   // Home while an app opens: its screen shrinks back
         zone = Z_SHELF;
@@ -1171,6 +1172,15 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         }
         retarget(!animated);
         motionDirty = true;
+    }
+
+    /** What one person had open over the grid or the Dock, and their Undo: never still there for the next one, nor after Home. */
+    private void closeOpen(boolean snap) {
+        if (appMenu.showing()) appMenu.close();
+        if (appLock.showing()) appLock.close();
+        closeNaming(snap);
+        closeFolder();
+        undo = null;
     }
 
     /** Home pressed twice quickly (HomeActivity): Recent Apps, as tvOS's double press of the TV button. Never over the lock. */
@@ -1861,7 +1871,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         }
         final String kind = p.kind;
         final int id = p.id;
-        LOADER.execute(() -> {
+        OFFERS.execute(() -> {   // never LOADER: a slow answer would hold up the next person's Dock
             String found = Recs.trailer(kind, id);
             handler.post(() -> {
                 if (found != null) trailerIds.put(k, found);
@@ -2545,12 +2555,15 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         handler.postDelayed(aerialTick, untilMinute());
     }
 
-    /** Live Aerial's video stops with the home screen, and Bing's photo is the day's: drawn again on coming back, or on a new day. */
+    /**
+     * Drawn again on coming back: Live Aerial's video stops with the home screen, and a Clock Scene has the minute it
+     * was left at, or was still loading then. Bing's photo is the day's: also on a new day.
+     */
     private void followWallpaper(boolean back) {
         if (backgroundMode != BACKGROUND_PROFILE) return;
         String choice = Prefs.wallpaper();
         if ("live:bing".equals(choice) ? !BingDaily.today(getContext()).getAbsolutePath().equals(officialStillLoaded)
-                : back && "live:aerial".equals(choice)) updateBackground();
+                : back && ("live:aerial".equals(choice) || "live:clock".equals(choice))) updateBackground();
     }
 
     private int livePart = -1;
@@ -4059,11 +4072,16 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         int cells = 0, pill = 0, cell = 0;
         for (HomeApps.Item it : drawerItems) if (ccShape(it.kind) == CC_ROUND) cells++;
         float rowGap = CC_ROW_GAP * k, y = top;
+        // Many cards (Home Assistant's up to 8): the rows get lower, so the last ones stay on the panel.
+        int pills = 0;
+        for (HomeApps.Item it : drawerItems) if (ccShape(it.kind) == CC_PILL) pills++;
+        float under = (vol ? gap + CC_VOLUME_H * k : 0) + (cells > 0 ? rowGap + CC_CELL_H * k : 0) + CC_PAD * k;
+        float cardH = pills == 0 ? 0 : Math.min(CC_CARD_H * k, (CC_BOTTOM * k - top - under + rowGap) / ((pills + 1) / 2) - rowGap);
         clusterPlate.setEmpty();
         for (int i = 0; i < n; i++) {
             if (ccShape(drawerItems.get(i).kind) != CC_PILL) continue;
-            float x = left + (pill % 2) * (CC_CARD_W * k + gap), py = top + (pill / 2) * (CC_CARD_H * k + rowGap);
-            drawerRects[i].set(x, py, x + CC_CARD_W * k, py + CC_CARD_H * k);
+            float x = left + (pill % 2) * (CC_CARD_W * k + gap), py = top + (pill / 2) * (cardH + rowGap);
+            drawerRects[i].set(x, py, x + CC_CARD_W * k, py + cardH);
             snap(drawerRects[i]);
             y = drawerRects[i].bottom;
             pill++;
@@ -5470,6 +5488,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
 
     private void closeSheet() {
         if (sheetOpen) click.sheet(false, 0.5f);
+        closeFolder();
         sheetOpen = onFind = false;
         sheet.target = 0;
         retargetGrid(false);   // the focused app shrinks as the grid goes down
@@ -5698,21 +5717,21 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         int next = folderIndex < 0 ? (dy > 0 ? 0 : -2)
                 : AppGrid.folderMove(folderIndex, dx, dy, folderOpen.children.size(), FOLDER_COLUMNS);
         if (next == -1 && dy < 0 && folderIndex / FOLDER_COLUMNS == 0) {
-            folderIndex = -1;
-            badgeFocus.target = 1;
-            for (Spring f : folderFocus) f.target = 0;
-            gridDirty = true;
-            click.move();
-            announceForAccessibility(Ui.trf("{folder}. OK to rename it", "folder", folderOpen.label));
+            focusFolder(-1);
             return;
         }
         if (next < 0) {
             deadEnd(dx, dy);
             return;
         }
-        badgeFocus.target = 0;
+        focusFolder(next);
+    }
+
+    /** The open folder's app `next`, or its name (-1). */
+    private void focusFolder(int next) {
+        badgeFocus.target = next < 0 ? 1 : 0;
         folderIndex = next;
-        int row = next / FOLDER_COLUMNS;
+        int row = Math.max(0, next) / FOLDER_COLUMNS;
         if (row < folderTop) folderTop = row;
         if (row > folderTop + FOLDER_ROWS - 1) folderTop = row - FOLDER_ROWS + 1;
         folderScroll.target = folderTop * FOLDER_ROW * k;
@@ -5893,6 +5912,11 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
     // MARK: - Lists (in the background, so returning to the home screen isn't delayed)
 
     private void reload() {
+        reload(false);
+    }
+
+    /** `grid`: All Apps too, though it's open (an undo or a deleted app changes what's on screen). */
+    private void reload(boolean grid) {
         final Context c = getContext().getApplicationContext();
         // The shelf and All Apps (100 to 500 ms of package queries on a TV) only when they can have changed.
         long up = SystemClock.uptimeMillis();
@@ -5904,6 +5928,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
             appsGeneration = Ui.generation;
             appsAt = up;
         }
+        final String who = ProfileManager.current(c).id;
         LOADER.execute(() -> {
             final List<HomeApps.Item> s = apps ? HomeApps.shelf(c, true) : null;
             final List<HomeApps.Item> st = statusList(c);
@@ -5912,13 +5937,22 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
             final List<HomeApps.Item> o = apps ? HomeApps.others(c) : null;
             final List<HomeApps.Item> top = apps ? HomeApps.topButtons() : null;   // they change with Prefs too
             handler.post(() -> {
+                if (!who.equals(ProfileManager.current(c).id)) {   // someone else came in meanwhile: never one's apps into another's order
+                    appsStale |= apps;
+                    reloadSoon();
+                    return;
+                }
                 if (top != null) setLightButtons(top);
                 if (s != null && board == null) setShelf(s);
                 else if (s != null) appsStale = true;   // moving: the lists come when it's done
                 setStatusItems(st);
                 setDrawerItems(d);
+                if (drawerOpen) readDrawerState(false);   // the fresh cards have no Wi-Fi name or lit state yet
                 setInputItems(in);
-                if (o != null && !sheetOpen && board == null) setOthers(o);
+                if (o != null && (!sheetOpen || grid) && board == null) {
+                    if (grid) closeFolder();   // its item is of the old list
+                    setOthers(o);
+                }
                 else if (o != null) appsStale = true;   // All Apps is open: its list comes next time
             });
         });
@@ -5948,6 +5982,8 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
     /** `preview`: the intro plays even with Startup animation off (Settings → Preview Startup Animation). */
     private void gate(boolean withIntro, boolean preview) {
         ProfileManager.lock(getContext());
+        closeOpen(true);
+        cancelMove(true);
         if (sheetOpen) closeSheet();
         weatherOverlay.hide();     // the next profile starts on its own home, not on the last one's forecast
         recentsOverlay.hide();
@@ -6661,7 +6697,8 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         }
         if (folderOpen != null) {
             it = folderOpen.children.get(folderIndex);
-            r = folderCells[folderIndex];
+            r = new RectF(folderCells[folderIndex]);
+            r.offset(0, -folderScroll.value);
             closeFolder();   // the app opens from its card; back home, the grid
         } else if (sheetOpen) {
             if (others.isEmpty()) return;
@@ -7177,7 +7214,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         wake();
         // The tile as it's drawn now, focused (1.23×): the menu copies it there, sharp over the blur.
         RectF at = new RectF();
-        if (folderOpen != null) grownRect(at, folderCells[folderIndex], 0);
+        if (folderOpen != null) grownRect(at, folderCells[folderIndex], -folderScroll.value);
         else if (sheetOpen) at.set(gridFocusCell);
         else grownRect(at, tileRects[shelfIndex], tiles.getTranslationY());
         float radius = (tab == TAB_TV || sheetOpen || folderOpen != null ? TV_TILE_RADIUS : TILE_RADIUS) * k * (1 + FOCUS_GROW);
@@ -7346,7 +7383,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
             return false;
         }
         if (e.getAction() == KeyEvent.ACTION_DOWN) {
-            undoPressed = true;
+            if (e.getRepeatCount() == 0) undoPressed = true;   // not the repeats of the press that made the change
             return true;
         }
         if (!undoPressed) return false;   // the release of the press that made the change
@@ -7375,6 +7412,8 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
                 switch (result) {
                     case HomeMode.UNINSTALLED:
                         showToast(Ui.trf("{app} was deleted.", "app", name));
+                        appsStale = true;
+                        if (running) reload(true);
                         break;
                     case HomeMode.UNINSTALL_WIFI:
                         showToast(Ui.trf("{app} saved a Wi-Fi network, so it stays: deleting it would forget that network.", "app", name));
@@ -7827,7 +7866,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
                 if (board != null) endLanding(true);
                 Prefs.setArrangement(was);
                 appsStale = true;
-                reload();
+                reload(true);
             });
         }
         click.open();
@@ -8330,6 +8369,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
             if (names.size() >= NAME_SUGGESTED + (renaming != null ? 1 : 0)) break;
             if (!taken.contains(t.toLowerCase(Ui.locale())) && !names.contains(t)) names.add(t);
         }
+        if (names.isEmpty()) names.add(Ui.tr("Folder"));   // every suggestion is another folder's name already
         wellyFrom = -1;
         nameIndex = 0;
         naming = true;
@@ -8754,6 +8794,8 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
     private static final int GRID = 9, WIDGETS = 8;
     /** Control Center's Inputs list, while it's open (it takes the cards' place). */
     private static final int INPUT_LIST = 12;
+    /** An open folder's apps, then its name; and the profile panel's people. */
+    private static final int FOLDER_LIST = 13, PEOPLE = 14;
 
     private static int a11yId(int group, int index) {
         return group * 1000 + index + 1;
@@ -8764,6 +8806,10 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
     }
 
     private void a11yItems(List<Integer> out) {
+        if (folderOpen != null) {
+            for (int i = 0; i <= folderOpen.children.size(); i++) out.add(a11yId(FOLDER_LIST, i));   // the one past the apps: its name
+            return;
+        }
         if (sheetOpen) {
             for (int i = 0; i <= others.size(); i++) out.add(a11yId(GRID, i));   // the one past the apps: Search
             return;
@@ -8778,6 +8824,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
             for (int i = 0; i < Math.min(3, cards.size()); i++) out.add(a11yId(Z_CARDS, i));
             for (int i = shelfFirst; i < Math.min(shelf.size(), shelfFirst + shelfVisible); i++) out.add(a11yId(Z_SHELF, i));
         }
+        if (drawerOpen) for (int i = 0; i < profileRects.length; i++) out.add(a11yId(PEOPLE, i));
         for (int i = 0; i < drawerItems.size(); i++) out.add(a11yId(Z_DRAWER, i));
         if (drawerOpen && volumeShown()) out.add(a11yId(WIDGETS, VOLUME_ITEM));
         if (drawerOpen && Prefs.weather()) out.add(a11yId(WIDGETS, 0));
@@ -8793,6 +8840,13 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
             case GRID:
                 if (i >= others.size()) return Ui.tr("Search");
                 return label(others, i) + ", " + Ui.trf("{i} of {n}", "i", i + 1, "n", others.size());
+            case FOLDER_LIST: {
+                if (folderOpen == null) return "";
+                int n = folderOpen.children.size();
+                if (i >= n) return Ui.trf("{folder}. OK to rename it", "folder", folderOpen.label);
+                return label(folderOpen.children, i) + ", " + Ui.trf("{i} of {n}", "i", i + 1, "n", n);
+            }
+            case PEOPLE: return i < profiles.size() ? profiles.get(i).name : "";
             case Z_TOP:
                 if (i >= 3) return label(lightButtons, i - 3);
                 return Ui.trf("{name}, tab {i} of {n}", "name", tabs()[i], "i", i + 1, "n", 3);
@@ -8840,6 +8894,16 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
                 dy = 0;
                 break;
             }
+            case FOLDER_LIST:
+                if (folderOpen == null || i > folderCells.length) return false;
+                a11yRect.set(i == folderCells.length ? folderBadge : folderCells[i]);
+                dy = i == folderCells.length ? 0 : -folderScroll.value;
+                break;
+            case PEOPLE:
+                if (!drawerOpen || i >= profileRects.length) return false;
+                a11yRect.set(profileRects[i]);
+                dy = 0;
+                break;
             case Z_TOP:
                 if (i >= 3 + lightButtons.size()) return false;
                 a11yRect.set(topRects[i]);
@@ -8886,6 +8950,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
     }
 
     private int a11yFocused() {
+        if (folderOpen != null) return a11yId(FOLDER_LIST, folderIndex < 0 ? folderOpen.children.size() : folderIndex);
         if (sheetOpen) return others.isEmpty() ? -1 : a11yId(GRID, onFind ? others.size() : gridIndex);
         switch (zone) {
             case Z_TOP: return a11yId(Z_TOP, topIndex);
@@ -8894,7 +8959,8 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
             case Z_DRAWER:
                 if (ccInputs) return inputItems.isEmpty() ? -1 : a11yId(INPUT_LIST, inputIndex);
                 if (ccOnVolume) return a11yId(WIDGETS, VOLUME_ITEM);
-                return drawerItems.isEmpty() || ccOnProfiles ? -1 : a11yId(Z_DRAWER, drawerIndex);
+                if (ccOnProfiles) return profileIndex < profileRects.length ? a11yId(PEOPLE, profileIndex) : -1;
+                return drawerItems.isEmpty() ? -1 : a11yId(Z_DRAWER, drawerIndex);
             case Z_STATUS: return a11yId(Z_STATUS, 0);
             case WIDGETS: return a11yId(WIDGETS, widgetIndex);
             default: return -1;
@@ -8920,6 +8986,11 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
     private void a11yFocus(int id) {
         wake();
         int group = (id - 1) / 1000, i = (id - 1) % 1000;
+        if (group == FOLDER_LIST) {
+            if (folderOpen == null || i > folderOpen.children.size()) return;
+            focusFolder(i == folderOpen.children.size() ? -1 : i);
+            return;
+        }
         if (group == GRID) {
             if (!sheetOpen || others.isEmpty()) return;
             onFind = i >= others.size();
@@ -8930,6 +9001,17 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
             return;
         }
         if (sheetOpen || board != null) return;
+        if (group == PEOPLE) {
+            if (!drawerOpen || i >= profileRects.length) return;
+            ccOnVolume = false;
+            ccOnProfiles = true;
+            profileIndex = i;
+            zone = Z_DRAWER;
+            retarget(false);
+            drawerDirty = true;
+            click.move();
+            return;
+        }
         if (group == INPUT_LIST) {
             if (!drawerOpen || !ccInputs || i >= inputItems.size()) return;
             inputIndex = i;
@@ -10046,6 +10128,8 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
     /** Connect Claude's tv_lock: the lock screen with the profile picker, unless something already covers the screen. */
     void showLock() {
         if (lock.showing() || intro.showing() || !Prefs.setupDone()) return;
+        SearchBar.close();
+        AccessorySheet.close();
         ProfileManager.lock(getContext());   // signed out too: else a home screen made again (a setting changed) opens without a passcode
         lock.show(true, null);
     }

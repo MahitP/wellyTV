@@ -213,6 +213,7 @@ public class HomeActivity extends Activity {
         resumed = false;
         if (front == this) front = null;
         AccessorySheet.close();
+        SearchBar.close();
         aerialRequest.hide();
         if (wallpaperVideo != null) wallpaperVideo.hide();
         if (home != null) home.pause();
@@ -260,6 +261,7 @@ public class HomeActivity extends Activity {
     @Override protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
         AccessorySheet.close();
+        SearchBar.close();
         if (home == null) {
             afterCrash.run();
             return;

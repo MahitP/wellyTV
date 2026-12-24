@@ -373,7 +373,7 @@ final class WelcomeView extends View implements Choreographer.FrameCallback {
                 list.values = new String[] {"app", "picks", "all", "off"};
                 list.labels = new String[list.values.length];
                 for (int i = 0; i < list.values.length; i++) list.labels[i] = SettingsActivity.SettingsView.shelfModeName(list.values[i]);
-                list.descs = new String[] {Ui.tr("The Frosted Horizon until you focus a streaming app, then what you were watching in it."),
+                list.descs = new String[] {Ui.tr("Your wallpaper until you focus a streaming app, then what you were watching in it."),
                         Recs.key().isEmpty() ? Ui.tr("Needs a TMDB key: add one in Settings › Location & Media.")
                                 : Ui.tr("Picks and news from your apps, always on top."),
                         Ui.tr("What you were watching, from any app."), Ui.tr("Only your wallpaper.")};

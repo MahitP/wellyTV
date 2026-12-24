@@ -108,6 +108,8 @@ final class WellyWords {
         on(ANY + " (light|lamp|bulb)s? (on|off|out)", m -> named(m.group(3), m.group(1), m.group(2)));
         on("(?:turn|switch|put) (on|off) (?:all )?(?:the )?(light|lamp|bulb)s? in " + ANY, m -> named(m.group(1), m.group(3), m.group(2)));
         on("(?:turn|switch|put) (?:all )?(?:the )?(light|lamp|bulb)s? (on|off) in " + ANY, m -> named(m.group(2), m.group(3), m.group(1)));
+        on("(?:turn|switch|put) (on|off) everything in (?:(my (?:bed)?room)|" + ANY + ")", m -> everything(m.group(1), m.group(2), m.group(3)));
+        on("(?:turn|switch|put) everything (on|off) in (?:(my (?:bed)?room)|" + ANY + ")", m -> everything(m.group(1), m.group(2), m.group(3)));
         on("(?:turn|switch|put) (on|off) (?:the |my )?" + PLUG, m -> named(m.group(1), m.group(2), ""));
         on("(?:turn|switch|put) (?:the |my )?" + PLUG + " (on|off)", m -> named(m.group(2), m.group(1), ""));
         // The AC
@@ -319,6 +321,20 @@ final class WellyWords {
         return true;
     }
 
+    private static final java.util.Set<String> CONTROLS = new java.util.HashSet<>(java.util.Arrays.asList("music", "volume", "brightness", "lights", "scene",
+            "sleep_timer", "screen_off", "do_not_disturb", "undo", "input", "tv_lock", "open_screen", "settings", "tv_sounds", "launch_app"));
+
+    /** Nothing but plain controls ("volume 20", "open Netflix"): done on the TV at once, with no brain to wait for. */
+    static boolean instant(List<Call> calls) {
+        if (calls.isEmpty()) return false;
+        for (Call c : calls) {
+            if (c.tool.equals("know") && "now".equals(c.args.get("topic"))) continue;
+            // An app's name is a word or two: "start something funny on Netflix" isn't one.
+            if (!CONTROLS.contains(c.tool) || c.tool.equals("launch_app") && c.args.get("name").split(" ").length > 2) return false;
+        }
+        return true;
+    }
+
     /** "movie night, lights off and open netflix": the shortest name (4 words at most) after which every step is understood. */
     private static Call routine(String said) {
         String w = said.replaceAll("^[\"'“]|[\"'”]", "");
@@ -457,6 +473,12 @@ final class WellyWords {
         String n = name.trim();
         if (n.isEmpty()) return null;
         return new Call("lights", "room", EVERY.matcher(n).matches() ? "all" : n, "fixture", kind.equals("light") ? "" : kind, "on", "on".equals(on) ? "true" : "false");
+    }
+
+    /** "everything in the kitchen": its plugs too, which "the kitchen lights" leaves alone. */
+    private static Call everything(String on, String mine, String name) {
+        String r = mine != null ? "mine" : name.trim().matches("(?:whole )?(?:house|home)") ? "all" : name.trim();
+        return r.isEmpty() ? null : new Call("lights", "room", r, "fixture", "everything", "on", "on".equals(on) ? "true" : "false");
     }
 
     private static Call dim(String name, String kind, String level) {

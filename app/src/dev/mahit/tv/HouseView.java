@@ -105,6 +105,7 @@ final class HouseView extends HomeTab implements Choreographer.FrameCallback {
     private final SmartHome.Bridge bridge;
     private Model m;
     private boolean[] on = new boolean[0];
+    private int[] waiting = new int[0];   // each light's presses whose answer hasn't come back
     private Spring[] lit = new Spring[0], grow = new Spring[0], roomGlow = new Spring[0], emph = new Spring[0];
     private Spring[] flash = new Spring[0], nudgeX = new Spring[0], nudgeY = new Spring[0], cut = new Spring[0];
     private float[] wave = new float[0], ripple = new float[0];
@@ -186,6 +187,7 @@ final class HouseView extends HomeTab implements Choreographer.FrameCallback {
         int dots = n + printers.size();
         index = Math.max(0, Math.min(index, dots - 1));
         on = new boolean[n];
+        waiting = new int[n];
         lit = new Spring[n];
         grow = new Spring[dots];
         flash = new Spring[n];
@@ -329,8 +331,11 @@ final class HouseView extends HomeTab implements Choreographer.FrameCallback {
         }
         setOn(f, want);
         updatePill();
+        int[] mine = waiting;
+        mine[f]++;
         bridge.set(d, want, (device, ok) -> {
-            if (!ok) setOn(f, !want);
+            if (--mine[f] > 0 || mine != waiting) return;   // pressed again since: the last answer counts
+            setOn(f, device.on);   // as the device is: a read from before the press may have landed since
             updatePill();
         });
     }
@@ -346,7 +351,7 @@ final class HouseView extends HomeTab implements Choreographer.FrameCallback {
         bridge.refresh((d, ok) -> {
             if (m == null) return;
             for (int i = 0; i < m.fixtureId.length; i++) {
-                if (m.fixtureId[i].equals(d.fixture) && ok) setOn(i, d.on);
+                if (m.fixtureId[i].equals(d.fixture) && ok && waiting[i] == 0) setOn(i, d.on);
             }
             updatePill();
         });
@@ -1690,7 +1695,7 @@ final class HouseView extends HomeTab implements Choreographer.FrameCallback {
         int key = phase * 100 + Math.round(east * 20);   // a step every few minutes of the sun's way, at most
         if (key == sunFor) return;
         sunFor = key;
-        float[] t = sunTint(phase, east);
+        float[] t = sunTint(phase, now < sunrise ? 1 : east);
         System.arraycopy(t, 0, sun, 0, 3);
         sunX = phase == 1 ? 0 : east;
         invalidate();

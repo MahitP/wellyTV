@@ -39,7 +39,7 @@ final class WellySay {
                 int m = o.optInt("sleep_timer_minutes");
                 return m > 0 ? Ui.trf("The TV turns off in {n} min.", "n", m) : Ui.tr("The sleep timer is off.");
             }
-            case "lights": return a.optBoolean("on", true) ? Ui.tr("Lights on.") : Ui.tr("Lights off.");
+            case "lights": return o.optBoolean("plugs") ? Ui.tr("Done.") : a.optBoolean("on", true) ? Ui.tr("Lights on.") : Ui.tr("Lights off.");
             case "scene": return Ui.tr("The lights are set.");
             case "do_not_disturb": return o.optBoolean("do_not_disturb") ? Ui.tr("Do Not Disturb is on.") : Ui.tr("Do Not Disturb is off.");
             case "reminder": {

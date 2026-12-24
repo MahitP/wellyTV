@@ -697,6 +697,7 @@ var Saver = (function () {
     if (style === 'nature' && lite()) style = 'photos';
     shownNode = node;
     shownOptions = o;
+    if (o && o.pick) o.pick(null);   // the last look's title isn't on screen any more
     shownStyle = style;
     if (style === 'nature') nature(node);
     else if (style === 'aurora') aurora(node);

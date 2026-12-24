@@ -275,7 +275,13 @@ final class ProfileManager {
     /** Checks a passcode (or a PIN); too many wrong ones in a row and the profile waits WAIT_MS. */
     static synchronized boolean checkPin(Context c, Profile p, String code) {
         if (!needsPin(c, p)) return true;
-        return checkHash(p.id, sha256(pinSalt(c, p) + code).equals(pinHash(c, p)));
+        return checkHash(p.id, right(pinSalt(c, p), pinHash(c, p), code, Rtl.on));
+    }
+
+    /** `code` is the one kept as `hash`; on a mirrored screen also with ← and → swapped, as older versions kept it there. */
+    static boolean right(String salt, String hash, String code, boolean mirrored) {
+        return sha256(salt + code).equals(hash)
+                || mirrored && sha256(salt + code.replace('L', '<').replace('R', 'L').replace('<', 'R')).equals(hash);
     }
 
     /** Counts a try at the code kept under `key` (a profile's id, or AppLock's): a wait after TRIES wrong ones. */

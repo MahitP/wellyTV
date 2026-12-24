@@ -165,7 +165,7 @@ final class AccessoryGrid extends HomeTab implements Choreographer.FrameCallback
             add();
             return;
         }
-        boolean want = !t.on, was = t.on;
+        boolean want = !t.on;
         t.pending++;
         show(t, want, false);
         speak();
@@ -174,7 +174,7 @@ final class AccessoryGrid extends HomeTab implements Choreographer.FrameCallback
             Tile now = kept.get(d.fixture);
             if (now == null) return;
             if (--now.pending > 0) return;   // pressed again since: the last answer counts
-            show(now, ok ? d.on : was, !ok);
+            show(now, d.on, !ok);
             if (!ok) Pill.show(getContext(), now.full + ": " + SmartHome.says(d.problem));
         });
         kick();

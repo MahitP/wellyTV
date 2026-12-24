@@ -370,6 +370,9 @@
       for (var i = 0; i < chosen.length; i++) {
         for (var j = 0; j < apps.length; j++) if (apps[j].id === chosen[i]) out.push(apps[j]);
       }
+    }
+    if (out.length || Prefs.value('shelf', null)) {
+      // Theirs, or the build's default. A default none of whose apps this TV has (Google TV's names on LG or Samsung) gives way to the usual ones.
     } else if (WANTED.length) {
       for (var w = 0; w < WANTED.length; w++) {
         for (var k = 0; k < apps.length; k++) {
@@ -388,7 +391,7 @@
     }
     shelf = out;
     others = arrangeGrid(folders(gridOrder(apps.filter(function (x) { return shelf.indexOf(x) < 0; }))));
-    noteNewApps(others);
+    if (!appsPartial) noteNewApps(others);
   }
 
   /*
@@ -1779,7 +1782,7 @@
     lives[LIVE_AIR].on = !!airpods;
     lives[LIVE_SLEEP].on = !!minutes;
     f[LIVE_NET].t.textContent = tr('No Internet');
-    f[LIVE_NET].s.textContent = tr('Wi-Fi Settings');
+    f[LIVE_NET].s.textContent = PREVIEW || TV.canOpenSettings ? tr('Wi-Fi Settings') : '';
     lives[LIVE_NET].on = navigator.onLine === false;   // the browser lost its network
     mv.islandShown.set(anyLive() ? 1 : 0);
     if (Motion.instant) mv.islandShown.snap(anyLive() ? 1 : 0);
@@ -1877,6 +1880,9 @@
       if (!to) { Sound.bump(0.5); bump(st.ctrl === 0 ? -1 : 1, 0); return; }
       previewCC.sleep = to;
       Sound.select();
+    } else if (st.live === LIVE_NET && !PREVIEW) {   // a web app's Control Center has no Wi-Fi: the TV's own settings
+      if (TV.canOpenSettings) tvSettings(); else Sound.bump(0.5);
+      return;
     } else {
       openDrawer('controls');   // AirPods, No Internet: Control Center
       return;
@@ -2245,7 +2251,7 @@
 
   function fmtRating(v) {
     var t = Math.round(v * 10);
-    return Math.floor(t / 10) + (I18N.base === 'en' ? '.' : ',') + t % 10;
+    return Math.floor(t / 10) + (/^(en|ja|ko|zh|th|hi|te)$/.test(I18N.base) ? '.' : ',') + t % 10;
   }
 
   /*
@@ -3789,7 +3795,7 @@
     toast(trf('{done} Press OK to undo.', {done: done}));
   }
   document.addEventListener('keydown', function (e) {
-    if (!undo) return;
+    if (!undo || e.repeat && e.keyCode === TV.keys.ok) return;   // not the repeats of the press that made the change
     var back = undo;
     undo = null;
     if (e.keyCode !== TV.keys.ok || Date.now() - undoAt > UNDO_MS || mm && !mm.landing) return;
@@ -4078,6 +4084,7 @@
       var n = folderName(sug[i]);
       if (!taken[n.toLowerCase()] && names.indexOf(n) < 0) names.push(n);
     }
+    if (!names.length) names.push(tr('Folder'));   // every suggestion is another folder's name already
     var layer = $('namecard');
     layer.innerHTML = '';
     el('div', 'veil', layer);
@@ -4195,6 +4202,9 @@
   }
 
   function closeSheets() {
+    if (menuNode) closeAppMenu();
+    cancelMove(true);
+    closeFolder(true);
     var z = st.zone;
     closeSearch();
     if (z === Z.APPS || z === Z.SETTINGS || z === Z.RECENTS || z === Z.EDIT || z === Z.LANG || z === Z.WALLPAPER || z === Z.ABOUT) {
@@ -4330,10 +4340,9 @@
     return groups;
   }
 
-  function lookRows() {
-    var theme = Prefs.theme(), auto = tr('Automatic'), wall = Prefs.wallpaper(), style = Prefs.saverStyle();
-    var size = Prefs.textSize();
-    var sizes = [['small', tr('size|Small')], ['default', tr('size|Default')], ['large', tr('size|Large')], ['xlarge', tr('size|Extra Large')]];
+  /** Appearance → Screensaver: made each time the page is drawn, since the type decides its rows. */
+  function saverRows() {
+    var style = Prefs.saverStyle();
     var saver = [
       {label: tr('saver|Type'), choice: {title: tr('Screensaver'), current: style, set: function (v) { Prefs.set('saverStyle', v); },
         options: [['shuffle', tr('saver|Shuffle')], ['photos', tr('saver|Photos')], ['nature', tr('Nature Clock')], ['aurora', tr('Aurora')],
@@ -4347,6 +4356,14 @@
       saver.push({label: tr('Clock Style'), choice: {title: tr('Clock Style'), current: Prefs.saverClock(), set: function (v) { Prefs.set('saverClock', v); },
         options: [['tall', tr('Tall Glass')], ['rounded', tr('Rounded')]]}});
     }
+    saver.push({label: tr('Preview'), opens: true, step: function () { showSaver(); }});
+    return saver;
+  }
+
+  function lookRows() {
+    var theme = Prefs.theme(), auto = tr('Automatic'), wall = Prefs.wallpaper(), style = Prefs.saverStyle();
+    var size = Prefs.textSize();
+    var sizes = [['small', tr('size|Small')], ['default', tr('size|Default')], ['large', tr('size|Large')], ['xlarge', tr('size|Extra Large')]];
     // Clock Scenes' and the Nature Clock's clock colour (Android's ClockInk): from the photo, a fixed one or the glass.
     var inks = [];
     if (wall === 'live:clock' || style === 'nature') {
@@ -4359,7 +4376,6 @@
       }
       inks.push({label: tr('Clock Colour'), choice: {title: tr('Clock Colour'), current: Prefs.clockColor(), set: function (v) { Prefs.set('clockColor', v); }, options: opts}});
     }
-    saver.push({label: tr('Preview'), opens: true, step: function () { showSaver(); }});
     return [
       {rows: [
         {label: tr('Theme'), choice: {title: tr('Theme'), current: theme, options: [['auto', auto], ['light', tr('Light')], ['dark', tr('Dark')]].concat(darkHourChoices()),
@@ -4374,8 +4390,8 @@
           return [{rows: glanceRows(), footer: tr('Glass tiles on either side of the clock on the TV tab, while Show Widgets is on. When more are on than fit, they take turns every 12 seconds.')}];
         }, Prefs.flag('widgets') ? tr('On') : tr('Off')),
         pageRow(tr('Screensaver'), 'screensaver', function () {
-          return [{rows: saver, footer: tr('It starts after 5 minutes without a button press.')}];
-        }, choiceLabel(saver[0].choice)),
+          return [{rows: saverRows(), footer: tr('It starts after 5 minutes without a button press.')}];
+        }, choiceLabel(saverRows()[0].choice)),
         pageRow(tr('Holidays & Weather'), 'snowflake', function () {
           return [{rows: ambienceRows(), footer: tr('On the TV tab. Fairy Lights, the greeting and the snow show while the Holiday Look does.')}];
         })
@@ -4524,13 +4540,26 @@
 
   var wallpaperPreviewGeneration = 0;
 
+  /** A click (Magic Remote, a mouse): the category opens, or the wallpaper is chosen. */
+  function wallpaperClick(row, pane, i) {
+    row.onclick = function () {
+      mouseAt = Date.now() + 1;
+      if (pane) { st.wallpaperPane = 1; st.wallpaperOption = i; activate(); return; }
+      st.wallpaperPane = 0;
+      st.wallpaperCategory = i;
+      st.wallpaperOption = 0;
+      renderWallpaperPicker();
+      updateFocus();
+    };
+  }
+
   function renderWallpaperPicker() {
     var box = $('wallpaperpick').firstChild, categories = Wallpaper.categories(), category = categories[st.wallpaperCategory], options = Wallpaper.options(category);
     box.innerHTML = '';
     el('div', 'title', box, tr('Wallpaper'));
     var panes = el('div', 'panes', box), left = el('div', 'categories', panes), right = el('div', 'options', panes);
-    for (var i = 0; i < categories.length; i++) el('div', 'row', left, wallpaperCategoryName(categories[i]));
-    for (i = 0; i < options.length; i++) el('div', 'row', right, wallpaperName(options[i]));
+    for (var i = 0; i < categories.length; i++) wallpaperClick(el('div', 'row', left, wallpaperCategoryName(categories[i])), 0, i);
+    for (i = 0; i < options.length; i++) wallpaperClick(el('div', 'row', right, wallpaperName(options[i])), 1, i);
     var preview = el('div', 'preview', panes), chosen = options[st.wallpaperOption], aerial = chosen === 'live:aerial' ? Wallpaper.liveAerial(Math.floor(Date.now() / 86400000), Wallpaper.partOfDay(new Date())) : Wallpaper['find'](chosen), solid, generation = ++wallpaperPreviewGeneration;
     if (aerial) {
       var live = chosen === 'live:aerial', status;
@@ -4566,8 +4595,8 @@
     updateFocus();
   }
 
-  function placeRows() {
-    var unit = Prefs.temperature();
+  /** Location & Media → Widgets: made each time the page is drawn, so its switches move. */
+  function quoteRows() {
     var widgets = [
       {label: tr('Quotes Widget'), toggle: Prefs.quotes(), step: function () { Prefs.set('quotes', !Prefs.quotes()); Data.settingsChanged(); }}
     ];
@@ -4579,6 +4608,11 @@
           step: function () { if (Prefs.quotes()) { Prefs.setCoin(i, !Prefs.coin(i)); Data.settingsChanged(); } }});
       })(i);
     }
+    return widgets;
+  }
+
+  function placeRows() {
+    var unit = Prefs.temperature();
     return [
       {rows: [
         person().role === 'guest' ? {label: tr('City'), value: Prefs.city() || tr('Unavailable'), fixed: true}
@@ -4595,7 +4629,7 @@
         pageRow(tr('Top Shelf'), 'live_tv', function () {
           return [{rows: pickRows(), footer: tr('This product uses the TMDB API but is not endorsed or certified by TMDB.')}];
         }),
-        pageRow(tr('Widgets'), 'apps', function () { return [{rows: widgets}]; })
+        pageRow(tr('Widgets'), 'apps', function () { return [{rows: quoteRows()}]; })
       ]}
     ];
   }
@@ -6116,6 +6150,7 @@
   /** The lock over everything: o.from ('intro', 'idle', 'lock', 'switch'), o.profile, o.pin, o.cancel (see lock.js). */
   function showLock(o) {
     o = o || {};
+    undo = null;   // one person's Undo isn't the next one's
     hideSaver();
     aerialVideo.hide();
     if (o.from !== 'switch') {
@@ -6205,7 +6240,7 @@
     if (!Prefs.setupDone() || +Prefs.value('whatsNewSeen', 0) >= WHATS_NEW) return;
     Prefs.set('whatsNewSeen', WHATS_NEW);
     setTimeout(function () {
-      confirmChoice(tr('What’s New'), null, null, tr('Search in All Apps, Undo right after a move, About This TV and Tips in Settings › System, and a note when the remote’s battery runs low.'));
+      confirmChoice(tr('What’s New'), null, null, tr('Search in All Apps, Undo right after a move, About This TV and Tips in Settings › System.'));
     }, 1200);
   }
 
@@ -6635,8 +6670,12 @@
     return false;
   }
 
+  /** The TV hasn't let us list its apps yet (tv.js knownApps): what's missing isn't new when it comes. */
+  var appsPartial = false;
+
   function loadApps(done) {
     TV.apps(function (list) {
+      appsPartial = !!list.partial;
       apps = list.filter(function (a) { return !hidden(a); });
       Data.setApps(apps);
       pickShelf();
@@ -6650,6 +6689,13 @@
   /** Back to the home screen (the app was opened again): the shelf, everything closed, the first tab. */
   function reset() {
     hideSaver();
+    keyAt = Date.now();
+    setClass(body, 'resting', false);
+    if (sheetNode) closeSheet();
+    closeGuide(true);
+    closeWebSheet();
+    if (window.House) House.close();
+    if (Forecast.showing()) { homing = true; Forecast.close(); homing = false; }
     closeSheets();
     st.zone = Z.SHELF;
     st.tab = TAB.TV;
@@ -6697,12 +6743,22 @@
   document.addEventListener('visibilitychange', function () {
     cancelMove(true);   // leaving (or coming back) mid-move: everything as it was, before the lists load again
     if (document.hidden) { aerialVideo.hide(); hideSaver(); return; }
-    idleAt = Date.now();
+    idleAt = keyAt = Date.now();
+    setClass(body, 'resting', false);
     // Back from the app: its card, whole again, shrinks into the tile as the page comes forward.
     if (card) { clearTimeout(launchTimer); cardBack(true); launching = null; mv.launch.snap(1); mv.launch.set(0); }
     else endLaunch(true);
     if (Profiles.needsLock() && !Intro.showing() && !Lock.showing()) showLock({from: 'idle'});
-    loadApps(function () { renderShelf(); renderDrawer(); updateFocus(); Data.refresh(); askOffer(true); });
+    loadApps(function () {
+      closeFolder(true);
+      renderShelf();
+      if (st.zone === Z.APPS) {   // installed or removed meanwhile: the tiles are the list again
+        st.grid = Math.max(0, Math.min(others.length - 1, st.grid));
+        renderApps();
+        fitLogos($('apps'));
+      }
+      renderDrawer(); updateFocus(); Data.refresh(); askOffer(true);
+    });
   });
   window.addEventListener('pagehide', function () { aerialVideo.hide(); });
   window.addEventListener('unload', function () { aerialVideo.hide(); });
@@ -6758,7 +6814,10 @@
     checkNight();
     if (Prefs.wallpaper() === 'live:aerial') syncAerialVideo();   // a new part of the day: its video and grade (same video: nothing)
     Data.refresh();
-    if (!saverOn && !sheetOpen() && !Forecast.showing() && !Lock.showing() && !Intro.showing() && !Setup.showing() && Date.now() - idleAt > SAVER_AFTER) showSaver();
+    if (!saverOn && !sheetOpen() && !Forecast.showing() && !Lock.showing() && !Intro.showing() && !Setup.showing() && Date.now() - idleAt > SAVER_AFTER) {
+      if (sheetNode) closeSheet();   // What's New, left open
+      showSaver();
+    }
   }, 30000);
 
   // For the browser preview and tests.

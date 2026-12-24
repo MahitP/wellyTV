@@ -525,7 +525,8 @@ entries; its system pieces are in `PROTECTED`. USB debugging opens ADB on 5555 t
   (read only, no new network calls), `WellyUndo` puts back the last request's changes for an hour (each profile its own),
   `WellySay` words what was done in the TV's language. `WellyBrain.where` is each profile's brain (Settings > Welly, manager
   only): Online (Gemini: never Kids, Guest or anyone under 18, Google's terms), Your Mac (`ollama_url`) or On This TV
-  (`WellyWords`, English patterns), which also answers when no brain does. `WellyVeil` swaps the household's names and IP
+  (`WellyWords`, English patterns), which also answers when no brain does. Plain controls (`WellyWords.instant`: volume, pause, an app by
+  name, lights, timers, the time) never wait for a brain; one the TV can't do goes on to it. An answer's cards are the titles it names (`WellyPicks.shown`). `WellyVeil` swaps the household's names and IP
   addresses for marks in everything a brain is sent; a new part of the request goes through `WellyBrain.request`. Only the
   person's own next "yes" runs an ASK step, never the AI's. A tool name sent twice makes Gemini refuse the request.
   Step 2 (memory and taste, built 2026-12-15): `WellyMemory.of` is a profile's one memory (Settings, Welly and Claude
@@ -694,7 +695,11 @@ entries; its system pieces are in `PROTECTED`. USB debugging opens ADB on 5555 t
   process writes it): reminders, the doorbell, an update ready and a low battery; Control Center's card shows how many
   came since it was opened and OK lists the latest. Kids Daily Limit (`AppLock.dailyLimit`, "!kids <minutes>" on the
   lock file's first line): `KeysOverlay.checkLimit` sums today's Screen Time each minute and, once past it, brings the
-  home screen back with "Time’s Up" (`HomeActivity.EXTRA_TIMES_UP`); each child's own minutes are kept in `kids-time.txt`. Google TV only.
+  home screen back with "Time’s Up" (`HomeActivity.EXTRA_TIMES_UP`); each child's own minutes are kept in `kids-time.txt`. Settings and the screensaver stay open past it
+  (`AppLock.limitWaits`: a grown-up may be giving more time). A child's Dock leaves out titles rated above their limit
+  (`Kids.stays`; one without a rating stays). Google TV only.
+  Lights by words: a room's "lights" never means its plugs; `fixture` "everything" does, for one room and never the
+  whole house (the fridge is on one). `SmartHome.named` and `named` in `web/devices.js`, kept in step.
   Search (`SearchBar`, owner's wish 2026-12-14, after iOS 26's Home Screen; web `openSearch`): a small glass Search capsule
   shows at the bottom only on All Apps' last row (the owner's pick 2026-12-15, after BetterTab; `HomeView.drawFind`,
   `onFind`; web `updateFind`, `st.find`). ↓ lights it, OK on it (or ↓ held, `gridAtBottom`, `HOLD_MS`) stretches it into

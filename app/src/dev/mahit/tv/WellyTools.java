@@ -45,7 +45,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 final class WellyTools {
     static final class Result {
         String json;
-        final List<WellyCards.Card> cards = new ArrayList<>();
+        final List<WellyCards.Card> cards = new ArrayList<>(), more = new ArrayList<>();   // more: found, not on a card yet
         boolean acted;   // it changed something (lights, an app opened): Welly's mood is "On it"
         boolean failed;
         String say = "";   // Welly's own line when no brain words it, in the TV's language
@@ -142,7 +142,7 @@ final class WellyTools {
             tools.put(tool("recap", "Spoiler-free material for one season of a show (episode summaries of that season only).",
                     "!title_id:integer:TMDB id of the show", "!season:integer:Season number"));
             tools.put(tool("lights", "Turn lights on or off.", "!room:string:mine (their own room), all, or the name of a room, a light or a plug as they say it "
-                    + "(living for the living room; know house lists them)", "fixture:string:part of one light's name, as lamp (leave out for every light in the room)",
+                    + "(living for the living room; know house lists them)", "fixture:string:part of one light's name, as lamp (leave out for every light in the room), or everything for its plugs too, when they say everything",
                     "!on:boolean:true to turn on",
                     "brightness:integer:1 to 100, only if they say how bright"));
             tools.put(tool("scene", "Set a lighting scene: movie (lamps on, the other lights off), bright (all on), off (all off), sleep (all off and a 30 minute sleep timer).",
@@ -536,6 +536,7 @@ final class WellyTools {
         }
         if (found != null && !named) for (int i = 0; i < found.length(); i++) found.getJSONObject(i).put("media_type", found.getJSONObject(i).optString("media_type", kind));
         List<WellyPicks.Pick> all = new ArrayList<>();
+        java.util.Set<Recs.Pick> obscure = new java.util.HashSet<>();   // "Inception" also finds "Bikini Inception": told to the brain, on no card
         for (int i = 0; found != null && i < found.length() && all.size() < (named ? 6 : 12); i++) {
             JSONObject o = found.getJSONObject(i);
             String type = o.optString("media_type", k.kind);
@@ -546,6 +547,7 @@ final class WellyTools {
             Recs.Pick p = pick(o, type);
             if (!showing) findApp(p);
             if (!allowed(p)) continue;
+            if (named && k.cards <= 3 && !all.isEmpty() && (o.optInt("vote_count") < 50 || p.backdrop == null || p.backdrop.isEmpty())) obscure.add(p);
             WellyPicks.Pick w = new WellyPicks.Pick(p.id, p.title, genres, p.rating, all.size());
             w.item = p;
             w.seen = !named && memory != null && memory.watched(p.kind, p.id, p.title);
@@ -594,7 +596,9 @@ final class WellyTools {
                     .put("why", because.contains("named") ? "they named it" : WellyPicks.english(because));
             if (p.pkg == null && !showing) o.put("on_your_apps", false).put("rent_or_buy", elsewhere.containsKey(p.id) ? elsewhere.get(p.id) : JSONObject.NULL);
             out.put(o);
+            if (obscure.contains(p)) continue;
             if (r.cards.size() < k.cards && (p.pkg != null || showing || withApp.indexOf(p) < k.cards)) r.cards.add(mediaCard(p, true));
+            else r.more.add(mediaCard(p, false));   // its picture only if it gets shown
         }
         last.clear();
         for (WellyCards.Card c : r.cards) last.add(c.pick);
@@ -607,6 +611,16 @@ final class WellyTools {
     /** The cards the last search showed, first first, and what it asked: "not for me" swaps the first for the next. */
     final List<Recs.Pick> last = new java.util.concurrent.CopyOnWriteArrayList<>();
     volatile Ask lastAsk;
+
+    /** The search's cards as the answer left them: "not for me" is about the first one on screen. */
+    void showing(List<WellyCards.Card> cards) {
+        for (WellyCards.Card c : cards) {
+            if (c.image == null && c.pick.backdrop != null && !c.pick.backdrop.isEmpty()) c.image = image(BACKDROPS + c.pick.backdrop);
+        }
+        if (last.isEmpty()) return;
+        last.clear();
+        for (WellyCards.Card c : cards) last.add(c.pick);
+    }
 
     /** TMDB's discover for a search without words: what's on the region's streaming apps, or in or coming to cinemas. */
     private String discover(Ask k, String kind, int asked, WellyLearn.Never never, String lang) throws Exception {
@@ -1695,7 +1709,7 @@ final class WellyTools {
         if (name.isEmpty() && memory != null) {
             for (WellyMemory.Told t : memory.told()) if (t.kind.equals("team") && t.like >= 0) name = t.text;   // the newest wins
         }
-        if (name.isEmpty()) return error("they haven't told you their team: ask which, and offer to remember it");
+        if (name.isEmpty()) return error("no team told yet. If they named one in this question, call scores again with team set to it; else ask which, and offer to remember it");
         for (String[] l : LEAGUES) {
             if (!league.isEmpty() && !l[0].equalsIgnoreCase(league)) continue;
             JSONArray teams = TEAMS.get(l[1]);
@@ -1941,6 +1955,7 @@ final class WellyTools {
         done.await(TIMEOUT, TimeUnit.MILLISECONDS);
         JSONArray out = new JSONArray();
         Result r = new Result("");
+        boolean plugs = false;   // "Lights on." is wrong of a coffee machine
         for (int i = 0; i < devices.size(); i++) {
             SmartHome.Device d = devices.get(i);
             out.put(new JSONObject().put("light", d.fixture).put("on", want[i]).put("ok", ok[i]).put("problem", d.problem));
@@ -1948,8 +1963,9 @@ final class WellyTools {
             c.ok = ok[i];
             c.problem = ok[i] ? "" : SmartHome.says(d.problem.isEmpty() ? KasaClient.NO_ANSWER : d.problem);
             r.cards.add(c);
+            plugs |= !d.light;
         }
-        r.json = new JSONObject().put("lights", out).toString();
+        r.json = new JSONObject().put("lights", out).put("plugs", plugs).toString();
         boolean any = false;
         for (boolean o : ok) any |= o;
         r.acted = any;
@@ -1983,6 +1999,7 @@ final class WellyTools {
         String[] name = SmartHome.name(c, fixture);
         card.room = name[0];
         card.title = name[1];
+        for (SmartHome.Device d : SmartHome.get(c).devices()) if (d.fixture.equals(fixture)) card.plug = !d.light;
         card.on = on;
         return card;
     }

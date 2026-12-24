@@ -166,6 +166,8 @@ var Intro = (function () {
     dg.globalAlpha = 1;
   }
 
+  var SOFT_PAD = 60;   // room around a glyph for its blur
+
   /** A soft copy of `src`: down to 1/f and back, twice (about f·3 px of blur). */
   function soften(src, f) {
     var bw = src.width, bh = src.height, out = make(bw, bh);
@@ -249,8 +251,6 @@ var Intro = (function () {
     hg.fillStyle = '#000';
     eachGlyph(hg, word, x0 - 4000, y0, function (ch, x, y) { hg.fillText(ch, x, y); });
 
-    // The optical defocus (about 28 px).
-    blur = soften(sharp, 9);
 
     // The prism: the rim in each of the three colours, drawn apart along the beam while it passes.
     prisms = [];
@@ -274,6 +274,12 @@ var Intro = (function () {
       var left = i === 0 ? 0 : x0 + word.spots[i][1], right = i === word.spots.length - 1 ? bw : x0 + word.spots[i + 1][1];
       cells.push([left, right, x0 + word.spots[i][1] + word.spots[i][2] / 2]);
     }
+    // The optical defocus (about 28 px), a copy per glyph: a slice of the whole word's would end in a straight edge.
+    blur = cells.map(function (c) {
+      var one = make(Math.ceil(c[1] - c[0]) + 2 * SOFT_PAD, bh);
+      one.getContext('2d').drawImage(sharp, c[0], 0, c[1] - c[0], bh, SOFT_PAD, 0, c[1] - c[0], bh);
+      return soften(one, 9);
+    });
     return {x0: x0, width: word.width, cells: cells};
   }
 
@@ -601,7 +607,7 @@ var Intro = (function () {
       ctx.setTransform(k, 0, 0, k, cx + (m - m * s - cx) * zoom, cy - cy * k + rise * zoom);
       if (soft > 0.004) {
         ctx.globalAlpha = fade * soft * 0.8;
-        ctx.drawImage(blur, c[0], 0, c[1] - c[0], bh, bx + c[0], by, c[1] - c[0], bh);
+        ctx.drawImage(blur[i], bx + c[0] - SOFT_PAD, by);
       }
       ctx.globalAlpha = fade * a * a * (1 - haze);
       if (ctx.globalAlpha > 0.004) ctx.drawImage(sharp, c[0], 0, c[1] - c[0], bh, bx + c[0], by, c[1] - c[0], bh);

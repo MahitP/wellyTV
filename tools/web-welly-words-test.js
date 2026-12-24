@@ -30,6 +30,8 @@ is('nba games tonight', 'scores league=nba');
 is('live sports scores', 'scores league=nfl');
 is("what's on tonight", 'whats_on');
 is('turn the lights off in the living room', 'lights on=false room=living room');
+is('turn off everything in the living room', 'lights on=false room=living room fixture=everything');
+is('turn everything off in the kitchen', 'lights on=false room=kitchen fixture=everything');
 is('turn on all the lights', 'lights on=true room=all');
 is('lights on', 'lights on=true room=');
 is('are the lights on?', '');
@@ -94,4 +96,5 @@ ok(v.show('Hi {name}, {p2} too, {p9} gone. {ip1}') === 'Hi Robin, Alex too, gone
 
 ok(W.where('', 'manager', false, true) === 'online' && W.where('', 'guest', true, true) === 'mac' && W.where('online', 'guest', false, true) === 'tv', 'Guest never online');
 ok(W.where('tv', 'manager', true, true) === 'tv' && W.where('mac', 'standard', false, true) === 'tv' && W.where('', 'standard', false, false) === 'tv', 'where');
+ok(W.instant(W.parse('open Netflix')) && W.instant(W.parse('lights off')) && !W.instant(W.parse('weather')) && !W.instant(W.parse('open something funny on Netflix')) && !W.instant(null), 'plain controls at once');
 console.log('web-welly-words-test: ' + checks + ' checks passed');

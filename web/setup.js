@@ -50,7 +50,7 @@ var Setup = (function () {
       {title: tr('Top Shelf'), line: tr('What fills the top of the TV tab, above the Dock.'),
         rows: [
           {list: true, value: Prefs.topShelf(), set: opts.topShelf, options: [
-            ['app', tr('App-Specific Continue Watching'), tr('The Frosted Horizon until you focus a streaming app, then what you were watching in it.')],
+            ['app', tr('App-Specific Continue Watching'), tr('Your wallpaper until you focus a streaming app, then what you were watching in it.')],
             ['picks', tr('Recommendations & News'), Prefs.tmdbKey() || (window.CONFIG && CONFIG.tmdbKey)
               ? tr('Picks and news from your apps, always on top.') : tr('Needs a TMDB key: add one in Settings › Location & Media.')],
             ['all', tr('All Continue Watching'), tr('What you were watching, from any app.')],

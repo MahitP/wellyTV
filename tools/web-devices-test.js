@@ -80,6 +80,8 @@ d.set('wled-cc', false, 0, function (r) { ok(!r && d.state('wled-cc').on && d.st
 function ids(l) { return l.map(function (i) { return i.id; }).sort().join(); }
 ok(ids(d.named('all', '')) === 'hue-AB-1,shelly-dd-light0,wled-cc', 'all the lights leaves plugs alone');
 ok(ids(d.named('the den', '')) === 'hue-AB-1,wled-cc' && ids(d.named('', 'heater')) === 'hue-AB-2' && ids(d.named('heater', '')) === 'hue-AB-2', 'by room, by name');
+ok(ids(d.named('hall', 'everything')) === 'shelly-dd-light0,shelly-dd-switch0', 'everything in a room takes its plugs too');
+ok(ids(d.named('all', 'everything')) === ids(d.named('all', '')), 'never every plug in the house: the fridge is on one');
 ok(d.named('attic', '').length === 0, 'no such room');
 
 d.change('wled-cc', 'name', 'Books');

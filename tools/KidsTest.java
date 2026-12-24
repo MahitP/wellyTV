@@ -79,6 +79,16 @@ public final class KidsTest {
         check(show.contains("with_genres=10762%7C10751") && !show.contains("certification"), "shows have no rating to ask for: kids' and family ones");
         check(!Kids.search("tv", false, "8", true).contains("with_genres"), "unless they asked for a kind");
         check(!Kids.search("movie", false, "", false).contains("providers"), "no service known: no service asked for");
+        // The Dock's posters: what they opened stays unless its rating is known to be above their limit.
+        check(!Kids.stays("movie", "PG-13", false) && !Kids.stays("tv", "TV-MA", false) && !Kids.stays("movie", "PG", true), "above their limit: not in the Dock");
+        check(Kids.stays("movie", "PG", false) && Kids.stays("tv", "TV-Y", true) && Kids.stays("movie", "", true) && Kids.stays("tv", "NR", true) && Kids.stays("tv", null, false), "theirs, or not rated: it stays");
+        // Daily Limit: once the time is up it closes what they watch, never Settings (a grown-up is giving more) or the screensaver.
+        String us = "dev.mahit.tv", set = "dev.mahit.tv.SettingsActivity";
+        check(AppLock.limitWaits(false, us, set) && AppLock.limitWaits(false, us, "dev.mahit.tv.Screensaver") && AppLock.limitWaits(false, us, "android.service.dreams.DreamActivity"), "Settings and the screensaver stay");
+        check(AppLock.limitWaits(true, us, "android.app.AlertDialog"), "a pop-up in Settings is still Settings");
+        check(!AppLock.limitWaits(false, us, "android.widget.FrameLayout"), "our volume bar over an app isn't Settings");
+        check(!AppLock.limitWaits(true, "com.netflix.ninja", "com.netflix.ninja.MainActivity") && !AppLock.limitWaits(true, us, "dev.mahit.tv.QuickPanelActivity"), "an app ends it");
+        check(!AppLock.limitWaits(true, "com.android.tv.settings", set) && !AppLock.limitWaits(true, null, null), "only ours");
         System.out.println("KidsTest: " + checks + " checks passed");
     }
 }

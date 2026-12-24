@@ -141,7 +141,7 @@ final class AppLock {
         if (usesProfile(c)) return ProfileManager.checkPin(c, me, code);
         if (!hasAppCode(c)) return true;
         SharedPreferences sp = prefs(c);
-        boolean right = ProfileManager.sha256(sp.getString("appCodeSalt", "") + code).equals(sp.getString("appCodeHash", ""));
+        boolean right = ProfileManager.right(sp.getString("appCodeSalt", ""), sp.getString("appCodeHash", ""), code, Rtl.on);
         return ProfileManager.checkHash(waitKey(c), right);
     }
 
@@ -311,6 +311,13 @@ final class AppLock {
     /** What a remote button's choice asks a passcode for: its app; our own panels are the TV's settings; All Apps never (it shows only what's allowed). */
     static String asksFor(String pkg) {
         return pkg.equals(Prefs.ALL_APPS) ? null : pkg.startsWith(HomeMode.PKG + "#") ? TV_SETTINGS : pkg;
+    }
+
+    /** Whether the window that came up (`was`: whether the one before did) keeps Time's Up away: Settings, which took the manager's passcode, or the screensaver. */
+    static boolean limitWaits(boolean was, String pkg, String cls) {
+        if (cls == null || !HomeMode.PKG.equals(pkg)) return false;
+        if (cls.startsWith(HomeMode.PKG + ".")) return cls.endsWith(".SettingsActivity") || cls.contains(".Screensaver");
+        return was || cls.equals("android.service.dreams.DreamActivity");
     }
 
     static int limitIn(String[] lines) {

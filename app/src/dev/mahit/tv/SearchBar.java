@@ -84,6 +84,9 @@ final class SearchBar extends Dialog {
         }
     }
 
+    /** The one that's open: Home, the lock and leaving the home screen close it (its window is over theirs). */
+    private static SearchBar open;
+
     private final Activity activity;
     private final boolean dark, settings;
     private final List<HomeApps.Item> apps;
@@ -100,7 +103,12 @@ final class SearchBar extends Dialog {
     static SearchBar show(Activity a, boolean dark, List<HomeApps.Item> apps, boolean settings, Go go) {
         SearchBar s = new SearchBar(a, dark, apps, settings, go);
         s.show();
+        open = s;
         return s;
+    }
+
+    static void close() {
+        if (open != null) open.dismiss();
     }
 
     private SearchBar(Activity a, boolean dark, List<HomeApps.Item> apps, boolean settings, Go go) {
@@ -167,6 +175,7 @@ final class SearchBar extends Dialog {
             w.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE | WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
         }
         setOnDismissListener(d -> {
+            if (open == this) open = null;
             if (frost != null) activity.getWindow().getDecorView().getOverlay().remove(frost);
             go.covers(false);
         });

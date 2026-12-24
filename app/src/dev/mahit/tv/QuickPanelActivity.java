@@ -606,6 +606,7 @@ public class QuickPanelActivity extends Activity {
             if (inputsOpen) {
                 if (inputs.isEmpty()) return;
                 if (HomeApps.open(QuickPanelActivity.this, inputs.get(inputFocus), this, 0, 0, getWidth(), getHeight())) finish();
+                else Pill.show(getContext(), Ui.trf("Couldn’t open {app}.", "app", inputs.get(inputFocus).label));
                 return;
             }
             if (focus == INPUTS && RemoteKeys.JVC_SKYWORTH) {   // its vendor input picker, as its Inputs button opens

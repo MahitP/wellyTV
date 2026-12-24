@@ -23,6 +23,7 @@ final class KeysOverlay {
     private VolumeHud hud;
     private boolean tintOn, bedtimeWatched;
     private volatile boolean homeInFront = true;
+    private volatile boolean limitWaits;   // Settings or the screensaver is in front (AppLock.limitWaits)
     /** Bedtime's tint: warm amber, light enough to read through. */
     private static final int TINT = 0xFFFF8A1F;
     private static final float TINT_ALPHA = 0.2f;
@@ -102,6 +103,10 @@ final class KeysOverlay {
         hud.show(percent, muted, push);
     }
 
+    void limitWaits(String pkg, String cls) {
+        limitWaits = AppLock.limitWaits(limitWaits, pkg, cls);
+    }
+
     /** The window in front changed: over the home screen, neither (it has its own); anywhere else, the dimmer. */
     void home(boolean inFront) {
         homeInFront = inFront;
@@ -178,9 +183,9 @@ final class KeysOverlay {
                 used = AppLock.use(service, who, limitTotal < 0 ? 0 : total - limitTotal);
                 limitTotal = total;
             }
-            if (used < limit * 60_000L || homeInFront || System.currentTimeMillis() - timesUpAt < 55_000) return;
+            if (used < limit * 60_000L || homeInFront || limitWaits || System.currentTimeMillis() - timesUpAt < 55_000) return;
             main.post(() -> {
-                if (homeInFront) return;
+                if (homeInFront || limitWaits) return;
                 timesUpAt = System.currentTimeMillis();
                 try {
                     service.startActivity(new android.content.Intent(service, HomeActivity.class)
