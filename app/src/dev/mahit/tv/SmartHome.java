@@ -178,6 +178,8 @@ final class SmartHome {
     static List<Device> named(Context c, String room, String fixture) {
         boolean all = room.trim().isEmpty() || room.equalsIgnoreCase("all");
         String id = all ? null : room(c, room), kind = fixture.trim().toLowerCase(Locale.ROOT), said = room.trim().toLowerCase(Locale.ROOT);
+        boolean every = kind.equals("everything");   // a room's plugs too, never the whole house's: the fridge is on one
+        if (every && all) kind = "";
         List<Device> out = new ArrayList<>();
         for (Device d : get(c).devices()) {
             String[] f = d.fixture.split("\\.", 2);
@@ -185,7 +187,7 @@ final class SmartHome {
             boolean called = !kind.isEmpty() && (plan(c) ? f[1].startsWith(kind) : name.contains(kind));
             if (id == null && !all) {
                 if (said.length() > 2 && name.contains(said)) out.add(d);   // not a room: "turn off the reading lamp"
-            } else if ((all || f[0].equals(id)) && (kind.isEmpty() ? d.light : called)) out.add(d);
+            } else if ((all || f[0].equals(id)) && (kind.isEmpty() ? d.light : every || called)) out.add(d);
         }
         return out;
     }

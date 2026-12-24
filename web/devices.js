@@ -273,7 +273,8 @@ var Devices = (function () {
    * name, so "all the lights off" never turns off the fridge's plug.
    */
   function named(room, thing) {
-    var said = String(room || '').trim().toLowerCase().replace(/^(?:the|my) /, ''), kind = String(thing || '').trim().toLowerCase(), all = !said || said === 'all', where = null;
+    var said = String(room || '').trim().toLowerCase().replace(/^(?:the|my) /, ''), kind = String(thing || '').trim().toLowerCase(), all = !said || said === 'all', where = null, every = kind === 'everything';
+    if (every && all) kind = '';   // a room's plugs too, never the whole house's: the fridge is on one
     if (!all) rooms().forEach(function (r) {
       var l = r.toLowerCase();
       if (l === said || where === null && said.length > 2 && l.indexOf(said) === 0) where = r;
@@ -281,7 +282,7 @@ var Devices = (function () {
     return load().items.filter(function (it) {
       var name = it.name.toLowerCase();
       if (!all && where === null) return said.length > 2 && name.indexOf(said) >= 0;
-      return (all || it.room === where) && (kind ? name.indexOf(kind) >= 0 : it.light);
+      return (all || it.room === where) && (kind ? every || name.indexOf(kind) >= 0 : it.light);
     });
   }
 

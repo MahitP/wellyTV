@@ -50,7 +50,7 @@ final class WellyCards {
         String[][] rows = new String[0][];
         // home
         String fixture = "", room = "";
-        boolean on, ok = true;
+        boolean on, ok = true, plug;   // plug: a fan or a heater, not a light
         String problem = "";
         // music
         boolean playing;
@@ -315,9 +315,9 @@ final class WellyCards {
             cv.drawPath(c.path, dot);
         }
         float r = 25 * k, cx = pad + r, cy = pad + r;
-        dot.setColor(lit ? AMBER : Ui.alpha(WHITE, 0.18f));
+        dot.setColor(lit ? c.plug ? 0xFF0A84FF : AMBER : Ui.alpha(WHITE, 0.18f));
         cv.drawCircle(cx, cy, r, dot);
-        Symbols.draw(context, cv, "lightbulb", cx, cy, r * 1.1f, lit ? 0xFFFFFFFF : Ui.alpha(WHITE, 0.85f));
+        Symbols.draw(context, cv, c.plug ? "power" : "lightbulb", cx, cy, r * 1.1f, lit ? 0xFFFFFFFF : Ui.alpha(WHITE, 0.85f));
         int ink = lit ? INK : WHITE;
         float stateBase = h - pad, titleBase = stateBase - capMeta - 14 * k;
         caption.setColor(Ui.alpha(ink, 0.6f));

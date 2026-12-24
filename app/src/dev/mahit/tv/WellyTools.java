@@ -142,7 +142,7 @@ final class WellyTools {
             tools.put(tool("recap", "Spoiler-free material for one season of a show (episode summaries of that season only).",
                     "!title_id:integer:TMDB id of the show", "!season:integer:Season number"));
             tools.put(tool("lights", "Turn lights on or off.", "!room:string:mine (their own room), all, or the name of a room, a light or a plug as they say it "
-                    + "(living for the living room; know house lists them)", "fixture:string:part of one light's name, as lamp (leave out for every light in the room)",
+                    + "(living for the living room; know house lists them)", "fixture:string:part of one light's name, as lamp (leave out for every light in the room), or everything for its plugs too, when they say everything",
                     "!on:boolean:true to turn on",
                     "brightness:integer:1 to 100, only if they say how bright"));
             tools.put(tool("scene", "Set a lighting scene: movie (lamps on, the other lights off), bright (all on), off (all off), sleep (all off and a 30 minute sleep timer).",
@@ -1955,6 +1955,7 @@ final class WellyTools {
         done.await(TIMEOUT, TimeUnit.MILLISECONDS);
         JSONArray out = new JSONArray();
         Result r = new Result("");
+        boolean plugs = false;   // "Lights on." is wrong of a coffee machine
         for (int i = 0; i < devices.size(); i++) {
             SmartHome.Device d = devices.get(i);
             out.put(new JSONObject().put("light", d.fixture).put("on", want[i]).put("ok", ok[i]).put("problem", d.problem));
@@ -1962,8 +1963,9 @@ final class WellyTools {
             c.ok = ok[i];
             c.problem = ok[i] ? "" : SmartHome.says(d.problem.isEmpty() ? KasaClient.NO_ANSWER : d.problem);
             r.cards.add(c);
+            plugs |= !d.light;
         }
-        r.json = new JSONObject().put("lights", out).toString();
+        r.json = new JSONObject().put("lights", out).put("plugs", plugs).toString();
         boolean any = false;
         for (boolean o : ok) any |= o;
         r.acted = any;
@@ -1997,6 +1999,7 @@ final class WellyTools {
         String[] name = SmartHome.name(c, fixture);
         card.room = name[0];
         card.title = name[1];
+        for (SmartHome.Device d : SmartHome.get(c).devices()) if (d.fixture.equals(fixture)) card.plug = !d.light;
         card.on = on;
         return card;
     }

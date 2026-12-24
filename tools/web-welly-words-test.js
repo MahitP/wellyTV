@@ -30,6 +30,8 @@ is('nba games tonight', 'scores league=nba');
 is('live sports scores', 'scores league=nfl');
 is("what's on tonight", 'whats_on');
 is('turn the lights off in the living room', 'lights on=false room=living room');
+is('turn off everything in the living room', 'lights on=false room=living room fixture=everything');
+is('turn everything off in the kitchen', 'lights on=false room=kitchen fixture=everything');
 is('turn on all the lights', 'lights on=true room=all');
 is('lights on', 'lights on=true room=');
 is('are the lights on?', '');

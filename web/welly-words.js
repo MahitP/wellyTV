@@ -84,6 +84,7 @@ var WellyWords = (function () {
       function (m) { return light(m[2] || m[5], m[3], m[1] || m[4], m[0]); }],
     [/^(?:turn|switch|put) (on|off) ((?!.*\b(?:turn|switch|and|then|open|play)\b).{2,34}) (light|lamp|bulb)s?$/, function (m) { return light(m[1], m[2], m[3], ''); }],
     [/^(?:(?:turn|switch|put) )?((?!.*\b(?:turn|switch|and|then|open|play)\b).{2,34}) (light|lamp|bulb)s? (on|off|out)$/, function (m) { return light(m[3], m[1], m[2], ''); }],
+    [/^(?:turn|switch|put) (?:(on|off) everything|everything (on|off)) in ((?!.*\b(?:turn|switch|and|then|open|play)\b).{2,34})$/, function (m) { return light(m[1] || m[2], m[3], 'everything', ''); }],   // its plugs too
     [/^(?:turn|switch|put) (on|off) (?:the |my )?(fan|heater|coffee (?:maker|machine)|kettle|humidifier|christmas tree|plug)$/, function (m) { return light(m[1], m[2], 'light', ''); }]
   ];
 

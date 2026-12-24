@@ -108,6 +108,8 @@ final class WellyWords {
         on(ANY + " (light|lamp|bulb)s? (on|off|out)", m -> named(m.group(3), m.group(1), m.group(2)));
         on("(?:turn|switch|put) (on|off) (?:all )?(?:the )?(light|lamp|bulb)s? in " + ANY, m -> named(m.group(1), m.group(3), m.group(2)));
         on("(?:turn|switch|put) (?:all )?(?:the )?(light|lamp|bulb)s? (on|off) in " + ANY, m -> named(m.group(2), m.group(3), m.group(1)));
+        on("(?:turn|switch|put) (on|off) everything in (?:(my (?:bed)?room)|" + ANY + ")", m -> everything(m.group(1), m.group(2), m.group(3)));
+        on("(?:turn|switch|put) everything (on|off) in (?:(my (?:bed)?room)|" + ANY + ")", m -> everything(m.group(1), m.group(2), m.group(3)));
         on("(?:turn|switch|put) (on|off) (?:the |my )?" + PLUG, m -> named(m.group(1), m.group(2), ""));
         on("(?:turn|switch|put) (?:the |my )?" + PLUG + " (on|off)", m -> named(m.group(2), m.group(1), ""));
         // The AC
@@ -471,6 +473,12 @@ final class WellyWords {
         String n = name.trim();
         if (n.isEmpty()) return null;
         return new Call("lights", "room", EVERY.matcher(n).matches() ? "all" : n, "fixture", kind.equals("light") ? "" : kind, "on", "on".equals(on) ? "true" : "false");
+    }
+
+    /** "everything in the kitchen": its plugs too, which "the kitchen lights" leaves alone. */
+    private static Call everything(String on, String mine, String name) {
+        String r = mine != null ? "mine" : name.trim().matches("(?:whole )?(?:house|home)") ? "all" : name.trim();
+        return r.isEmpty() ? null : new Call("lights", "room", r, "fixture", "everything", "on", "on".equals(on) ? "true" : "false");
     }
 
     private static Call dim(String name, String kind, String level) {

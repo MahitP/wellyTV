@@ -33,7 +33,9 @@ public final class WellyWordsTest {
             {"turn the dining room lights off", "lights room=dining room on=false"}, {"turn on the reading lamp", "lights room=reading fixture=lamp on=true"},
             {"turn off the lights in the garage", "lights room=garage on=false"}, {"turn off the bedroom lights", "lights room=bedroom on=false"},
             {"set the kitchen lights to 40%", "lights room=kitchen on=true brightness=40"}, {"dim the lights to 20 percent", "lights on=true brightness=20"},
-            {"turn off the fan", "lights room=fan on=false"}, {"turn the coffee maker on", "lights room=coffee maker on=true"},
+            {"turn off the fan", "lights room=fan on=false"}, {"turn off everything in the living room", "lights room=living room fixture=everything on=false"},
+            {"turn everything off in the kitchen", "lights room=kitchen fixture=everything on=false"}, {"switch off everything in my room", "lights room=mine fixture=everything on=false"}, {"turn off everything in the house", "lights room=all fixture=everything on=false"},
+            {"turn the coffee maker on", "lights room=coffee maker on=true"},
             {"movie mode", "scene name=movie"}, {"dim my room", "scene name=movie"},
             {"make it warmer", "home action=warmer"}, {"turn the AC off", "home action=off"},
             // off

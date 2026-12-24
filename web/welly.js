@@ -1003,7 +1003,7 @@
     tool('scores', 'Live or latest scores for a league.', {league: {type: 'string', 'enum': ['nfl', 'nba', 'mlb', 'nhl', 'mls', 'ncaaf', 'ncaab', 'wnba']}}, ['league']),
     tool('whats_on', 'Tonight’s US TV schedule.', {}, []),
     tool('continue_watching', 'What this profile was watching, newest first, with progress (Continue Watching).', {}, []),
-    tool('lights', 'Turn the Home tab’s lights or plugs on or off.', {room: {type: 'string', description: 'the room’s name, or "all"'}, fixture: {type: 'string', description: 'one thing’s own name, only if they said it'}, on: {type: 'boolean'}}, ['room', 'on'])
+    tool('lights', 'Turn the Home tab’s lights or plugs on or off.', {room: {type: 'string', description: 'the room’s name, or "all"'}, fixture: {type: 'string', description: 'one thing’s own name, only if they said it; or everything, for a room’s plugs too'}, on: {type: 'boolean'}}, ['room', 'on'])
   ];
 
   var NOTICE = tool('notice', 'Quietly keep something you picked up about this person from how they talk, without them asking: a taste in how they react ' +
