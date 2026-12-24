@@ -370,6 +370,9 @@
       for (var i = 0; i < chosen.length; i++) {
         for (var j = 0; j < apps.length; j++) if (apps[j].id === chosen[i]) out.push(apps[j]);
       }
+    }
+    if (out.length || Prefs.value('shelf', null)) {
+      // Theirs, or the build's default. A default none of whose apps this TV has (Google TV's names on LG or Samsung) gives way to the usual ones.
     } else if (WANTED.length) {
       for (var w = 0; w < WANTED.length; w++) {
         for (var k = 0; k < apps.length; k++) {
@@ -3789,7 +3792,7 @@
     toast(trf('{done} Press OK to undo.', {done: done}));
   }
   document.addEventListener('keydown', function (e) {
-    if (!undo) return;
+    if (!undo || e.repeat && e.keyCode === TV.keys.ok) return;   // not the repeats of the press that made the change
     var back = undo;
     undo = null;
     if (e.keyCode !== TV.keys.ok || Date.now() - undoAt > UNDO_MS || mm && !mm.landing) return;
@@ -4078,6 +4081,7 @@
       var n = folderName(sug[i]);
       if (!taken[n.toLowerCase()] && names.indexOf(n) < 0) names.push(n);
     }
+    if (!names.length) names.push(tr('Folder'));   // every suggestion is another folder's name already
     var layer = $('namecard');
     layer.innerHTML = '';
     el('div', 'veil', layer);
@@ -4195,6 +4199,9 @@
   }
 
   function closeSheets() {
+    if (menuNode) closeAppMenu();
+    cancelMove(true);
+    closeFolder(true);
     var z = st.zone;
     closeSearch();
     if (z === Z.APPS || z === Z.SETTINGS || z === Z.RECENTS || z === Z.EDIT || z === Z.LANG || z === Z.WALLPAPER || z === Z.ABOUT) {
@@ -6116,6 +6123,7 @@
   /** The lock over everything: o.from ('intro', 'idle', 'lock', 'switch'), o.profile, o.pin, o.cancel (see lock.js). */
   function showLock(o) {
     o = o || {};
+    undo = null;   // one person's Undo isn't the next one's
     hideSaver();
     aerialVideo.hide();
     if (o.from !== 'switch') {

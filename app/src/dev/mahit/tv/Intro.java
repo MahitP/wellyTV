@@ -741,8 +741,11 @@ final class Intro extends View implements Choreographer.FrameCallback {
             glassWord.setFloatUniform("zoom", zoom);
             glassWord.setFloatUniform("alpha", 1);
             glassWord.setFloatUniform("sweepAt", sweeping ? sweepX : -1e5f, pivotY);
+            int turned = c.save();
+            if (Rtl.turn(c)) c.scale(-1, 1, pivotX, 0);   // the word is Latin: read the right way round in Arabic and Hebrew too
             c.drawRect(pivotX + (glassRect.left - pivotX) * zoom, pivotY + (glassRect.top - pivotY) * zoom,
                     pivotX + (glassRect.right - pivotX) * zoom, pivotY + (glassRect.bottom - pivotY) * zoom, glassPaint);
+            c.restoreToCount(turned);
             return;
         }
         // Layered glass (Android 8–12, or until the glass bitmaps are ready): per glyph, the sky, the frost, the rim.
