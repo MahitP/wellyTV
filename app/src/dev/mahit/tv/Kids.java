@@ -69,7 +69,7 @@ final class Kids {
         Set<String> seen = new HashSet<>();
         for (WatchLog.Entry e : WatchLog.list(c)) {
             if (out.size() >= MAX_SHOWS) break;
-            if (!poster(e, AppLock.allowedApps(c)) || !seen.add(e.title.toLowerCase(Locale.ROOT))) continue;
+            if (!poster(e, AppLock.allowedApps(c)) || !seen.add(e.title.toLowerCase(Locale.ROOT)) || !stays(c, e, fetch)) continue;
             HomeApps.Item it = HomeApps.app(e.pkg, e.title, e.uri == null || e.uri.isEmpty() ? null : e.uri);
             it.key = "kids:" + e.pkg + ":" + e.title;
             it.title = e.title;
@@ -100,6 +100,32 @@ final class Kids {
     /** A log entry that makes a poster: a named title from an allowed app. Pure, for the test. */
     static boolean poster(WatchLog.Entry e, Set<String> allowed) {
         return e != null && !e.hidden && e.title != null && !e.title.trim().isEmpty() && e.pkg != null && allowed.contains(e.pkg);
+    }
+
+    /** Whether a watched title may stay in the Dock: not once its US rating is known to be above their limit; not rated stays. Pure, for the test. */
+    static boolean stays(String kind, String rating, boolean little) {
+        String r = rating == null ? "" : rating.trim();
+        return r.isEmpty() || r.equals("NR") || fits(kind, r, little);
+    }
+
+    /** Its rating, from cache/kids or asked once (`fetch`; no answer or none on TMDB is asked again after an hour). */
+    private static boolean stays(Context c, WatchLog.Entry e, boolean fetch) {
+        File dir = new File(c.getCacheDir(), "kids"), f = new File(dir, Integer.toHexString((e.kind + e.title.toLowerCase(Locale.ROOT)).hashCode()) + ".rated");
+        String was = "";
+        try {
+            if (f.isFile()) was = new String(java.nio.file.Files.readAllBytes(f.toPath()), java.nio.charset.StandardCharsets.UTF_8);
+            if (fetch && was.trim().isEmpty() && System.currentTimeMillis() - f.lastModified() > 3600_000L) {
+                String said = Recs.titleRating(e.title, e.kind, e.tmdbId);
+                was = said == null ? "" : said;
+                //noinspection ResultOfMethodCallIgnored
+                dir.mkdirs();
+                java.nio.file.Files.write(f.toPath(), was.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            }
+        } catch (java.io.IOException x) {
+            AppLog.w("kids rating: " + x.getClass().getSimpleName());
+        }
+        int at = was.indexOf(' ');
+        return at <= 0 || stays(was.substring(0, at), was.substring(at + 1), little(c));
     }
 
     /** The title's TMDB backdrop, from cache/kids or fetched once (`fetch`; a miss, often only a bad connection, is tried again after an hour). */

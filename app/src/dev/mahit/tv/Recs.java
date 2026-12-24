@@ -1704,6 +1704,34 @@ final class Recs {
     }
 
     /**
+     * "movie PG-13" or "tv TV-Y": the US rating of a title by its number, else of the one with exactly this name (its kind
+     * first); " " when TMDB has none, null when it couldn't be asked. Off the main thread; only TMDB is asked.
+     */
+    static String titleRating(String title, String kind, long id) {
+        String key = key();
+        if (key == null || key.isEmpty()) return null;
+        try {
+            boolean known = id > 0 && ("movie".equals(kind) || "tv".equals(kind));
+            JSONArray found = known ? null : request("/search/multi?include_adult=false&query=" + URLEncoder.encode(title.trim(), "UTF-8"), key).optJSONArray("results");
+            for (int pass = 0; pass < 2 && !known; pass++) {
+                for (int i = 0; found != null && i < found.length() && !known; i++) {
+                    JSONObject o = found.getJSONObject(i);
+                    String type = o.optString("media_type");
+                    if ("person".equals(type) || pass == 0 && !type.equals("tv".equals(kind) ? "tv" : "movie")) continue;
+                    if (!o.optString("movie".equals(type) ? "title" : "name").equalsIgnoreCase(title.trim())) continue;
+                    known = true;
+                    kind = type;
+                    id = o.optLong("id");
+                }
+            }
+            return !known ? " " : kind + " " + WellyTools.usRating(request("/" + kind + "/" + id + ("movie".equals(kind) ? "/release_dates" : "/content_ratings"), key));
+        } catch (Exception e) {
+            AppLog.w("title rating: " + e.getClass().getSimpleName());
+            return null;
+        }
+    }
+
+    /**
      * The Top Shelf's trailer: the YouTube id of the title's trailer on TMDB (`/videos`), "" when it has none, null when
      * it couldn't be asked. Off the main thread; only TMDB is asked.
      */
