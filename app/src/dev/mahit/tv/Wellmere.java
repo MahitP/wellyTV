@@ -2,7 +2,9 @@ package dev.mahit.tv;
 
 import android.content.Context;
 import android.content.pm.LauncherApps;
+import android.content.pm.PackageManager;
 import android.content.pm.ShortcutInfo;
+import android.os.Build;
 import android.os.Process;
 
 import java.util.ArrayList;
@@ -18,6 +20,27 @@ final class Wellmere {
     static final String PROFILE = "profile";
 
     static boolean is(String pkg) { return PKG.equals(pkg); }
+
+    /** The certificates Wellmere is signed with (SHA-256). Its release key goes here too, once it has one. */
+    private static final String[] SIGNED = {"2205C61307AEA194C48AE1CC27541F8D29798182D1FD3B46E13F20D200BB81E4"};
+
+    /** Whether the app that asks Welly something is really Wellmere: by its signature, as any app could take its name. */
+    static boolean asks(Context c, String pkg) {
+        if (!is(pkg) || Build.VERSION.SDK_INT < 28) return false;
+        for (String s : SIGNED) {
+            byte[] sha = new byte[32];
+            for (int i = 0; i < sha.length; i++) sha[i] = (byte) Integer.parseInt(s.substring(i * 2, i * 2 + 2), 16);
+            if (c.getPackageManager().hasSigningCertificate(pkg, sha, PackageManager.CERT_INPUT_SHA256)) return true;
+        }
+        return false;
+    }
+
+    /** A question as Welly takes it: one line, not endless. Null: there's nothing to ask. Pure, for the test. */
+    static String question(String words) {
+        if (words == null) return null;
+        words = words.replaceAll("\\s+", " ").trim();
+        return words.isEmpty() ? null : words.substring(0, Math.min(words.length(), 500));
+    }
 
     /**
      * The last sites, newest first. Wellmere keeps them as its app shortcuts, which Android only gives to the home screen

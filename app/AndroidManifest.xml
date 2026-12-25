@@ -274,6 +274,11 @@
                 <action android:name="android.intent.action.SEARCH_LONG_PRESS" />
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
+            <!-- A question typed in Wellmere, the browser that goes with Welly; from any other app it's refused. -->
+            <intent-filter>
+                <action android:name="dev.mahit.tv.ASK" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
         </activity>
 
         <service

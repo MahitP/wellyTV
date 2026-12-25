@@ -27,6 +27,8 @@ public class HomeActivity extends Activity {
     static final String EXTRA_WELLY = "dev.mahit.tv.WELLY";
     /** The Welly tab only, never the microphone (a computer's tv_open). */
     static final String EXTRA_WELLY_TAB = "dev.mahit.tv.WELLY_TAB";
+    /** The Welly tab, asking the question WellyAssist holds. */
+    static final String EXTRA_WELLY_ASKED = "dev.mahit.tv.WELLY_ASKED";
     /** Kids mode's Daily Limit was reached (KeysOverlay.checkLimit). */
     static final String EXTRA_TIMES_UP = "dev.mahit.tv.TIMES_UP";
     /** A locked app opened from outside the home screen (the remote's button, the screensaver): its passcode here. */
@@ -226,6 +228,7 @@ public class HomeActivity extends Activity {
         if (intent.getBooleanExtra(EXTRA_ALL_APPS, false)) home.showAllApps();
         else if (intent.getBooleanExtra(EXTRA_WELLY, false)) home.listenWelly();
         else if (intent.getBooleanExtra(EXTRA_WELLY_TAB, false)) home.showWelly();
+        else if (intent.getBooleanExtra(EXTRA_WELLY_ASKED, false)) home.askWelly(WellyAssist.take());
         else if (intent.getBooleanExtra(EXTRA_TIMES_UP, false)) home.timesUp();
         else if (intent.hasExtra(EXTRA_UNLOCK)) home.askUnlock(intent.getStringExtra(EXTRA_UNLOCK), intent.getStringExtra(EXTRA_UNLOCK_URI));
         else if (intent.getBooleanExtra(EXTRA_LOCK, false)) home.post(home::showLock);

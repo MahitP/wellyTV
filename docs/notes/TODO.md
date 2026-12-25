@@ -310,6 +310,8 @@ Apple-style Handoff between every TV with Welly in the home: open Home on anothe
 - [x] **Its last four sites on the Top Shelf** while it's focused, whatever the Top Shelf shows otherwise (not when it's off). They come from Wellmere's app shortcuts, which Android only gives to the home screen. Shown to the person whose name Wellmere's profile has, or to a manager when it's nobody's here; never in Kids mode or Continue Watching. `Wellmere.java`, `tools/WellmereTest.java`.
 - [x] **Opens on the current profile's own**: `HomeApps.open` passes the profile's name, and Wellmere opens its profile with that name, if it has one.
 - [x] Seen on the TV: the Dock icon, opening it, and no sites for someone who isn't a manager. The sites themselves were seen on the emulator.
+- [x] **Takes a question from Wellmere** (2026-12-25): "Welly" in the browser's search bar, on this TV or on a device it syncs with. `WellyAssist` (`dev.mahit.tv.ASK`) opens Welly's tab and asks, never listening; only for an app signed as Wellmere (`Wellmere.asks`: its debug certificate for now, its release key's goes in `SIGNED` too), and not while nobody has picked who's watching. Seen on the emulator: the answer to "what's on tonight?", and a question from anywhere else refused.
+- [ ] See it on the TV (needs this build and the new Wellmere there).
 - [x] See the sites on the TV as the manager. (2026-12-22: the last site and Open Wellmere show on the Top Shelf)
 
 ### 12. The public build (keep this section last: new items go above it; owner's rule, 2026-12-14)
