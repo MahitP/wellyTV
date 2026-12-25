@@ -637,17 +637,25 @@
     searchField.setAttribute('spellcheck', 'false');
     searchField.oninput = findSearch;
     // LG's and Samsung's keyboards cover the bottom of the screen: the bar stands above them while one types.
-    searchField.onfocus = function () { if (TV.name !== 'browser') setClass(layer, 'raised', true); };
+    var tv = TV.name !== 'browser';
+    searchField.onfocus = function () { if (tv) setClass(layer, 'raised', true); };
     searchField.onblur = function () { setClass(layer, 'raised', false); };
     searchRows = [];
     searchLit = -1;
     stretch(layer, true);
     layer.offsetWidth;   // laid out small first, or it would start at its whole width
     setClass(findNode, 'covered', true);
-    searchField.focus();
+    // The bar rises to its place first; then the TV's keyboard comes, under it.
+    if (tv) setTimeout(function () { if (searchNode === layer) searchField.focus(); }, Motion.lite ? 20 : 540);
+    else searchField.focus();
     setClass($('stage'), 'searching', true);
     if ($('webhint')) setClass($('webhint'), 'on', false);
-    setTimeout(function () { setClass(layer, 'open', true); stretch(layer, false); }, 20);
+    setTimeout(function () {
+      if (searchNode !== layer) return;
+      setClass(layer, 'open', true);
+      setClass(layer, 'raised', tv);
+      stretch(layer, false);
+    }, 20);
   }
 
   /** The bar's glass as wide as the lit capsule (searchInset off each end; it differs by language), or its whole width. */
@@ -4297,8 +4305,8 @@
       {label: me.name, value: roleName(me.role), fixed: true},
       {label: tr('Switch Profile'), opens: true, step: function () { showLock({from: 'switch', cancel: true}); }},
       {label: tr('Dock'), opens: true, shelf: true, step: function () { openShelfEdit(); }}
-    ], footer: guest ? tr('Guest’s Dock, theme and Welly chats are forgotten when the TV locks.') : tr('App Lock is on Google TV and Android TV.')}];
-    if (guest) groups[0].rows.splice(1, 0, {label: tr('Guest Mode: nothing is saved'), fixed: true});
+    ], footer: guest ? tr('Guest’s apps stay where you put them. The theme and Welly chats are forgotten when the TV locks.') : tr('App Lock is on Google TV and Android TV.')}];
+    if (guest) groups[0].rows.splice(1, 0, {label: tr('Guest Mode: no history is saved'), fixed: true});
     else groups[0].rows.splice(2, 0, {label: tr('Change Passcode'), opens: true, step: function () { changeOwnPin(); }});
     if (!guest) {   // a profile character or the photo (Guest keeps nothing)
       groups[0].rows.splice(1, 0, {label: tr('Picture'), choice: {title: tr('Picture'), current: Profiles.character(me),

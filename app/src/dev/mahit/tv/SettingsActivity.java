@@ -2781,7 +2781,7 @@ public class SettingsActivity extends Activity {
                 case G_OTHER_TVS: return Ui.tr("Open Settings › Other TVs on the other TV too.");
                 case G_OTHER_SHARE: return Ui.tr("Pick up what you were watching on another TV, and let the others pick up what plays here.");
                 case G_YOU: return ProfileManager.current(c).guest()
-                        ? Ui.tr("Guest’s Dock, theme and Welly chats are forgotten when the TV locks.") : null;
+                        ? Ui.tr("Guest’s apps stay where you put them. The theme and Welly chats are forgotten when the TV locks.") : null;
                 case G_PINS: return Ui.tr("Each person has their own Dock, look and picks.");
                 case G_GLOW: return Ui.tr("A light around the picture in the album art’s colours, pulsing with the beat while a music app plays.");
                 case G_AMBIENCE: return Ui.tr("On the TV tab. Fairy Lights, the greeting and the snow show while the Holiday Look does.");
@@ -6223,7 +6223,7 @@ public class SettingsActivity extends Activity {
                     case R_SCREEN_TODAY: return Ui.tr("Today");
                     case R_KIDS_LIMIT: return Ui.tr("Daily Limit");
                     case R_PROFILE: return ProfileManager.current(c).name;
-                    case R_GUEST: return Ui.tr("Guest Mode: nothing is saved");
+                    case R_GUEST: return Ui.tr("Guest Mode: no history is saved");
                     case R_SWITCH: return Ui.tr("Switch Profile");
                     case R_CHARACTER: return Ui.tr("Picture");
                     case R_ADD_PERSON: return Ui.tr("Add a Person");

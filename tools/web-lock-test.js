@@ -33,4 +33,20 @@ function ok(v,m){if(!v)throw new Error(m);}
  ok(!r.errors.length,'keys '+keys+' in the 0.3 s after a right passcode: '+r.errors);
  ok(r.unlocked.join()==='a','keys '+keys+': let in '+(r.unlocked.join()||'nobody')+', not who typed it');
 });
+// Guest: where the apps are stays when the TV locks and in a new page; the theme and everything else are forgotten.
+(function(){
+ var disk={},c={console:console,Math:Math,JSON:JSON,Date:Date,CONFIG:{profiles:[]},tr:function(s){return s;},document:{createElement:node},
+  localStorage:{getItem:function(k){return k in disk?disk[k]:null;},setItem:function(k,v){disk[k]=String(v);},removeItem:function(k){delete disk[k];}}};
+ c.window=c;
+ function page(){vm.createContext(c);vm.runInContext(fs.readFileSync(W+'profiles.js','utf8')+';this.P=Profiles',c);var g=c.P.byId('guest');c.P.unlock(g);return c.P;}
+ var P=page(),dock=['netflix','live'];
+ P.store().set('shelf',dock);P.store().set('shelfConfig','x');P.store().set('layout',{grid:['a']});P.store().set('theme','dark');P.store().set('chat',['hi']);
+ function same(when){var s=P.store();
+  ok(JSON.stringify(s.get('shelf',null))===JSON.stringify(dock)&&s.get('shelfConfig','')==='x'&&JSON.stringify(s.get('layout',null))==='{"grid":["a"]}','Guest’s apps moved back '+when);
+  ok(s.get('theme','auto')==='auto'&&s.get('chat',null)===null,'Guest’s theme or chat was kept '+when);}
+ ok(!/dark|hi"/.test(JSON.stringify(disk)),'Guest’s theme or chat was written down');
+ P.lock();P.unlock(P.byId('guest'));same('after a lock');
+ P=page();same('in a new page');
+ P.resetAll();P.unlock(P.byId('guest'));ok(P.store().get('shelf',null)===null,'a reset leaves Guest’s Dock');
+})();
 console.log('web-lock-test: passed');

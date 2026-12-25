@@ -42,8 +42,9 @@ Memoji in to replace one; `app/assets/profiles/` is git-ignored (personal).
 | Dock apps and order, theme, wallpaper/photos, top buttons, sounds, Welly memory (turns + facts), Continue Watching, a changed PIN | language, city and units, sleep timer, remote buttons, Home Screen mode, Now Playing access, screensaver, Kasa |
 
 - Android: `ProfileManager.prefs(profile)` → its own SharedPreferences file `profile_<id>`; `Prefs` routes the
-  per-profile keys through the current profile. Guest: an in-memory store, wiped on lock, sleep or switch.
-- Web: `localStorage['mahittv.profile.<id>']`; `Prefs` routes the same keys; Guest in memory.
+  per-profile keys through the current profile. Guest: an in-memory store, wiped on lock, sleep or switch; only where the apps
+  and top buttons are (`shelf`, `layout`, `topButtons`) is kept in its file, so moved apps don't go back.
+- Web: `localStorage['mahittv.profile.<id>']`; `Prefs` routes the same keys; Guest in memory, but for `shelf`, `shelfConfig` and `layout`.
 - First run after this update: today's single profile's Dock/theme become the manager's.
 
 ### 1.4 PINs

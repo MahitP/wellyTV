@@ -96,6 +96,8 @@ final class SearchBar extends Dialog {
     private final List<Row> rows = new ArrayList<>();
     private int lit = -1;          // the row the focus is on (0: the top hit); -1 the field
     private float rise;            // 0 the small capsule … 1 the whole bar (a little past it as it settles)
+    private float up;              // 0 the capsule's place … 1 the bar's, above where the keyboard comes; never past it
+    private static float keyboard = 480 / 1080f;   // its height, as a share of the screen's: Gboard's until one was seen
     private boolean leaving;
     private BitmapDrawable frost;   // the home screen, blurred, over the activity's window; null where the TV can't copy it
 
@@ -172,7 +174,7 @@ final class SearchBar extends Dialog {
             w.setBackgroundDrawable(new ColorDrawable(0));
             w.clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
             w.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
-            w.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE | WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
+            w.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN | WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
         }
         setOnDismissListener(d -> {
             if (open == this) open = null;
@@ -206,7 +208,16 @@ final class SearchBar extends Dialog {
         frost.setBounds(0, 0, under.getWidth(), under.getHeight());
         frost.setAlpha(0);
         under.getOverlay().add(frost);
-        animateRise(1, null);
+        animateRise(1, this::type);
+    }
+
+    /** The bar is up: now the keyboard, under it. */
+    private void type() {
+        if (leaving || !isShowing()) return;
+        field.requestFocus();
+        InputMethodManager keys = activity.getSystemService(InputMethodManager.class);
+        if (keys != null) keys.showSoftInput(field, 0);
+        face.postDelayed(face::noKeyboard, 1500);
     }
 
     // MARK: - Finding
@@ -296,12 +307,17 @@ final class SearchBar extends Dialog {
     private static final long FRAME_MS = 17;
 
     private void animateRise(float to, Runnable end) {
-        ValueAnimator a = ValueAnimator.ofFloat(rise, to);
+        ValueAnimator a = ValueAnimator.ofFloat(0, 1);
+        final float rise0 = rise, up0 = up;
         a.setDuration(Spring.instant ? 0 : to > 0 ? 560 : 300);
         // Open: it stretches a little past its width and settles (BetterTab's bar); closed: straight back in.
-        a.setInterpolator(to > 0 ? new PathInterpolator(0.3f, 1.42f, 0.45f, 1f) : new PathInterpolator(0.3f, 0f, 0.2f, 1f));
+        final PathInterpolator wide = to > 0 ? new PathInterpolator(0.3f, 1.42f, 0.45f, 1f) : new PathInterpolator(0.3f, 0f, 0.2f, 1f),
+                high = to > 0 ? new PathInterpolator(0.32f, 0.72f, 0f, 1f) : wide;   // up: iOS's sheet curve, no bounce
+        a.setInterpolator(null);
         a.addUpdateListener(v -> {
-            rise = (float) v.getAnimatedValue();
+            float t = (float) v.getAnimatedValue();
+            rise = rise0 + (to - rise0) * wide.getInterpolation(t);
+            up = up0 + (to - up0) * high.getInterpolation(t);
             if (frost != null) frost.setAlpha(Math.round(255 * Ui.clamp(rise)));
             face.place();
             face.invalidate();
@@ -355,11 +371,16 @@ final class SearchBar extends Dialog {
             badges[SETTING] = new LinearGradient(0, 0, 0, side, 0xFFA1A1A6, 0xFF636366, Shader.TileMode.CLAMP);
             badges[TITLES] = new LinearGradient(0, 0, 0, side, 0xFF48A5FF, 0xFF0A6CFF, Shader.TileMode.CLAMP);
             badges[ASK] = new LinearGradient(0, 0, 0, side, 0xFF4FD8B8, 0xFF1FA287, Shader.TileMode.CLAMP);
-            float bw = 980 * k, bh = 96 * k, was = bar.top;
+            float bw = 980 * k, bh = 96 * k;
             bar.set((w - bw) / 2, h - 56 * k - bh, (w + bw) / 2, h - 56 * k);
-            if (oh > 0 && !Spring.instant) {   // the keyboard came or went: the bar slides there, as the iPhone's does
-                shift.value += was - bar.top;
+            if (oh == 0) {
+                shift.snap(-keyboard * 1080 * k);   // it rises to above the keyboard, which comes after it
+            } else if (Math.abs(oh - h) > 100 * k) {   // the keyboard came (the bar is there already) or went: it slides the rest
+                if (oh > h) keyboard = (oh - h) / (1080 * k);
+                shift.value += oh - h;
                 shift.velocity = 0;
+                shift.target = 0;
+                if (Spring.instant) shift.snap(0);
             }
             FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) field.getLayoutParams();
             lp.width = Math.round(bw - 136 * k);
@@ -383,8 +404,15 @@ final class SearchBar extends Dialog {
             float tall = lerp(CAP_H * CAP_LIT * k, bar.height(), r) * (1 - 0.36f * Math.max(0, r * (1 - r))) / 2;
             // The capsule stands at the screen's bottom, which the keyboard took from this window.
             float from = (1080 - CAP_BOTTOM - CAP_H / 2) * k;
-            float cy = lerp(from, bar.centerY() + shift.value, Ui.clamp(r));
+            float cy = lerp(from, bar.centerY() + shift.value, up);
             now.set(bar.centerX() - half, cy - tall, bar.centerX() + half, cy + tall);
+        }
+
+        /** None came (a real keyboard is connected): the bar goes down to the screen's bottom. */
+        void noKeyboard() {
+            if (leaving || shift.target == 0) return;
+            shift.target = 0;
+            settle();
         }
 
         private float lerp(float a, float b, float t) {
