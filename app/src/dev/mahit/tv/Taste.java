@@ -42,6 +42,8 @@ final class Taste {
     int weekday, weekend;
     /** Genres they said no to. */
     final Set<Integer> never = new HashSet<>();
+    /** Genres their browsing points to: behind what they watch. */
+    final List<Integer> browsed = new ArrayList<>();
     /** Genres they only seem not to like (WellyMemory.notice): lower in suggestions, not gone. */
     final Set<Integer> cool = new HashSet<>();
 
@@ -91,7 +93,20 @@ final class Taste {
     }
 
     static Taste of(WellyMemory m, long now) {
-        return m == null ? new Taste() : of(m.diary(), m.told(), m.asked(), m.wrong(), now);
+        if (m == null) return new Taste();
+        Taste t = of(m.diary(), m.told(), m.asked(), m.wrong(), now);
+        t.browsed.addAll(browsed(m));
+        return t;
+    }
+
+    /** The genres their browsing in Wellmere keeps coming back to ("horror movies"). */
+    static List<Integer> browsed(WellyMemory m) {
+        List<Integer> out = new ArrayList<>();
+        for (String s : m.browsed("topics", 15)) {
+            int g = only(s);   // a topic that only has the word in it ("star wars", "family recipes") isn't one
+            if (g > 0 && !out.contains(g)) out.add(g);
+        }
+        return out;
     }
 
     /** `asked`: {genre, when} they asked for one; `wrong`: guesses they took back (WellyMemory.key). */
@@ -163,7 +178,7 @@ final class Taste {
         return out;
     }
 
-    /** Their genres, best first: what they said, then what Welly picked up, then what they watch; never one they said no to. */
+    /** Their genres, best first: what they said, then what Welly picked up, then what they watch, then what they browse; never one they said no to. */
     List<Integer> ranked(List<WellyMemory.Told> told) {
         List<Integer> out = new ArrayList<>();
         for (boolean guess : new boolean[] {false, true}) {
@@ -173,6 +188,7 @@ final class Taste {
             }
         }
         for (int g : genres) if (!out.contains(g)) out.add(g);
+        for (int g : browsed) if (!out.contains(g) && !cool.contains(g)) out.add(g);
         out.removeAll(never);
         return out;
     }

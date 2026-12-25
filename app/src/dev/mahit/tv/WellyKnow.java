@@ -315,9 +315,10 @@ final class WellyKnow {
         WellyTools.Result r = new WellyTools.Result(new JSONObject().put("they_told_you", new JSONArray(facts))
                 .put("you_picked_up_from_how_they_talk", new JSONArray(m == null ? new ArrayList<String>() : m.noticed(40)))
                 .put("your_guess_from_what_they_watched", guess.isEmpty() ? "nothing clear yet" : guess)
+                .put("from_their_browsing_in_wellmere", m == null || WellyBrain.browsing(m).isEmpty() ? "nothing" : WellyBrain.browsing(m))
                 .put("titles_in_their_diary", m == null ? 0 : m.diary().size())
                 .put("learning_from_what_they_watch", m != null && m.learning(System.currentTimeMillis()))
-                .put("note", "Settings › Welly lists it all (What Welly Remembers, What Welly Noticed) and deletes any of it. Tell it as a friend would, not as a list; a guess is only a guess, say so").toString());
+                .put("note", "Settings › Welly lists it all (What Welly Remembers, What Welly Noticed) and deletes any of it; what comes from their browsing is turned off in Wellmere › Welly Account. Tell it as a friend would, not as a list; a guess is only a guess, say so").toString());
         StringBuilder list = new StringBuilder();
         for (int i = Math.max(0, facts.size() - 5); i < facts.size(); i++) list.append(list.length() == 0 ? "" : "; ").append(facts.get(i));
         r.say = facts.isEmpty() ? Ui.tr("You haven’t told me anything yet.") : Ui.trf("You told me: {list}", "list", list);

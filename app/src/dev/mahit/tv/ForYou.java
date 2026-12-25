@@ -155,6 +155,11 @@ final class ForYou {
             }
         }
         if (mine && !shown.equals(before)) Recs.get(context).notifyListeners();
+        if (mine && pkg == null) {
+            List<Recs.Pick> all = new ArrayList<>(shown);
+            for (List<List<Recs.Pick>> choices : Arrays.asList(t.taste, t.seasonal)) for (List<Recs.Pick> l : choices) for (Recs.Pick p : l) if (!all.contains(p)) all.add(p);
+            new Thread(() -> Wellmere.share(context, who, all), "wellmere-share").start();   // its own: it can take a while
+        }
     }
 
     /** Fills each choice's list, until there are enough for the season and enough by taste. */
