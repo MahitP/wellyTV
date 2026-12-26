@@ -1,15 +1,23 @@
 package dev.mahit.tv;
 
+import android.content.ContentProviderClient;
 import android.content.Context;
 import android.content.pm.LauncherApps;
 import android.content.pm.PackageManager;
 import android.content.pm.ShortcutInfo;
+import android.net.Uri;
 import android.os.Build;
+import android.os.Bundle;
 import android.os.Process;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 /** Wellmere, the web browser that goes with Welly: it opens on the current profile's own, and its last sites are its Top Shelf. */
 final class Wellmere {
@@ -33,6 +41,48 @@ final class Wellmere {
             if (c.getPackageManager().hasSigningCertificate(pkg, sha, PackageManager.CERT_INPUT_SHA256)) return true;
         }
         return false;
+    }
+
+    /**
+     * Trades with Wellmere, about hourly (ForYou): this person's picks go to their homepage in the browser, and what their
+     * browsing says they like comes back: a short list Wellmere works out itself, never a page or an address. Not for Guest
+     * or a child, nor while they don't want Welly to learn. Not on the UI thread: Wellmere looks for what they browsed on
+     * their other devices first.
+     */
+    static void share(Context c, ProfileManager.Profile who, List<Recs.Pick> picks) {
+        if (who.guest() || who.kids() || !asks(c, PKG)) return;
+        WellyMemory m = WellyMemory.of(c, who);
+        if (!m.learning(System.currentTimeMillis())) return;
+        ArrayList<String> names = new ArrayList<>();
+        for (ProfileManager.Profile p : ProfileManager.all(c)) names.add(p.name);
+        Bundle b = new Bundle();
+        b.putString("person", who.name);
+        b.putBoolean("manager", who.manager());
+        b.putStringArrayList("people", names);
+        b.putString("picks", picks(picks).toString());
+        // Unstable: if Wellmere stops meanwhile, Android doesn't stop the home screen with it.
+        try (ContentProviderClient w = c.getContentResolver().acquireUnstableContentProviderClient(Uri.parse("content://dev.mahit.wellmere.welly"))) {
+            Bundle said = w == null ? null : w.call("share", null, b);
+            if (said != null) m.setBrowsing(said.getString("interests", ""));
+        } catch (Exception e) {
+            AppLog.w("Wellmere's share: " + e.getClass().getSimpleName());
+        }
+    }
+
+    /** The picks as Wellmere's homepage shows them. Pure, for the test. */
+    static JSONArray picks(List<Recs.Pick> picks) {
+        JSONArray out = new JSONArray();
+        for (Recs.Pick p : picks) {
+            if (out.length() == 8) break;
+            Map<String, String> one = new HashMap<>();
+            one.put("title", p.title);
+            one.put("year", p.year);
+            one.put("kind", p.kind);
+            one.put("why", p.tag == null ? "" : p.tag);
+            one.put("app", p.pkg == null ? "" : Recs.serviceName(p));
+            out.put(new JSONObject(one));
+        }
+        return out;
     }
 
     /** A question as Welly takes it: one line, not endless. Null: there's nothing to ask. Pure, for the test. */

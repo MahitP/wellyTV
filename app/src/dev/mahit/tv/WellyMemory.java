@@ -78,7 +78,7 @@ final class WellyMemory {
     private final List<Seen> diary = new ArrayList<>();
     /** Everything they ever watched, for one question: is it new to them? */
     private final SeenList seen;
-    private String talk = "auto", room = "", notMe = "";
+    private String talk = "auto", room = "", notMe = "", browsing = "";
     private boolean learn, suggest = true;
     /** Routines, by name ("movie night") → their steps in plain words ("lights off and open netflix"), at most ROUTINES. */
     private final Map<String, String> routines = new java.util.LinkedHashMap<>();
@@ -143,7 +143,7 @@ final class WellyMemory {
         told.clear();
         diary.clear();
         talk = "auto";
-        room = notMe = "";
+        room = notMe = browsing = "";
         asked.clear();
         wrong.clear();
         from = notMeAt = guessedAt = importedAt = broughtAt = talkedAt = 0;
@@ -174,6 +174,7 @@ final class WellyMemory {
         diary.clear();
         asked.clear();
         wrong.clear();
+        browsing = "";
         seen.clear();
         seen.save();
         importedAt = 0;
@@ -234,9 +235,33 @@ final class WellyMemory {
         return new ArrayList<>(told);
     }
 
+    /** What their browsing in Wellmere says they like (Wellmere.share), as it came; "" for nothing. */
+    synchronized void setBrowsing(String interests) {
+        if (interests.equals(browsing) || interests.length() > 8000) return;
+        browsing = interests;
+        save();
+    }
+
+    /** "titles" they looked up, "topics" or "sites", the most telling first; none while Welly isn't to learn. */
+    synchronized List<String> browsed(String what, int max) {
+        List<String> out = new ArrayList<>();
+        if (!learn || browsing.isEmpty()) return out;
+        try {
+            JSONArray a = new JSONObject(browsing).optJSONArray(what);
+            for (int i = 0; a != null && i < a.length() && out.size() < max; i++) {
+                String s = a.optString(i).replaceAll("\\s+", " ").trim();
+                if (!s.isEmpty() && s.length() <= 80 && !delicate(s.toLowerCase(Locale.ROOT)) && !secret(s)) out.add(s);
+            }
+        } catch (JSONException e) {
+            AppLog.w("Wellmere's interests can't be read");
+        }
+        return out;
+    }
+
     /** Changes when a like or a dislike does: suggestions made before are out of date (ForYou). */
     synchronized int tastes() {
         int h = 0;
+        for (int g : Taste.browsed(this)) h = h * 31 + g;
         for (Told t : told) if (t.like != 0) h = h * 31 + (t.kind + t.text + t.like + t.guess).hashCode();
         return h;
     }
@@ -840,6 +865,7 @@ final class WellyMemory {
             for (int j = 0; p != null && j < p.length(); j++) s.people.add(p.optString(j));
             diary.add(s);
         }
+        browsing = o.optString("browsing");
         talk = o.optString("talk", "auto");
         room = o.optString("room");
         learn = o.optBoolean("learn", learn);
@@ -868,7 +894,7 @@ final class WellyMemory {
 
     private JSONObject json() throws JSONException {
         JSONObject o = new JSONObject().put("v", 3).put("talkedAt", talkedAt).put("wrong", new JSONArray(wrong)).put("talk", talk).put("room", room).put("learn", learn).put("from", from)
-                .put("notMe", notMe).put("notMeAt", notMeAt).put("guessedAt", guessedAt).put("importedAt", importedAt).put("broughtAt", broughtAt).put("hello", hello).put("suggest", suggest);
+                .put("notMe", notMe).put("notMeAt", notMeAt).put("guessedAt", guessedAt).put("importedAt", importedAt).put("broughtAt", broughtAt).put("hello", hello).put("suggest", suggest).put("browsing", browsing);
         JSONArray rs = new JSONArray();
         for (Map.Entry<String, String> e : routines.entrySet()) rs.put(new JSONObject().put("n", e.getKey()).put("s", e.getValue()));
         o.put("routines", rs);

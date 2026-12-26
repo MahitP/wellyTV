@@ -80,8 +80,17 @@ final class ForYou {
      * Answers at once with what's ready; the rest comes in the background, and Recs' listeners hear when it's there.
      */
     List<Recs.Pick> of(String pkg) {
-        if (Config.PREVIEW || !Recs.hasKey(context)) return new ArrayList<>();
+        if (Config.PREVIEW) return new ArrayList<>();
         final ProfileManager.Profile who = ProfileManager.current(context);
+        if (!Recs.hasKey(context)) {   // no picks to give, but Welly still learns from their browsing
+            String turn = who.id + "/" + System.currentTimeMillis() / 3600_000L;
+            synchronized (this) {
+                if (pkg != null || turn.equals(traded)) return new ArrayList<>();
+                traded = turn;
+            }
+            trade(who, new ArrayList<>());
+            return new ArrayList<>();
+        }
         final String key = pkg == null ? "" : pkg, season = season(), made = season + "/" + Ui.language + "/" + WellyMemory.of(context, who).tastes();
         long now = System.currentTimeMillis(), hour = now / 3600_000L;
         synchronized (this) {
@@ -155,6 +164,18 @@ final class ForYou {
             }
         }
         if (mine && !shown.equals(before)) Recs.get(context).notifyListeners();
+        if (mine && pkg == null) {
+            List<Recs.Pick> all = new ArrayList<>(shown);
+            for (List<List<Recs.Pick>> choices : Arrays.asList(t.taste, t.seasonal)) for (List<Recs.Pick> l : choices) for (Recs.Pick p : l) if (!all.contains(p)) all.add(p);
+            trade(who, all);
+        }
+    }
+
+    private String traded = "";   // whose turn with Wellmere it was last, and in which hour, without a TMDB key
+
+    /** On a thread of its own: it can take a while. */
+    private void trade(ProfileManager.Profile who, List<Recs.Pick> picks) {
+        new Thread(() -> Wellmere.share(context, who, picks), "wellmere-share").start();
     }
 
     /** Fills each choice's list, until there are enough for the season and enough by taste. */
