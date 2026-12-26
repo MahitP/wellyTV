@@ -27,8 +27,8 @@ import java.util.Set;
  * The people who use the TV (docs/notes/MAHITTV-PROFILES-SPEC.md §1): their accounts, PINs, who is in, and each one's own
  * settings. `profiles=id:Name:role:PIN,…` in config.properties; build.sh only ever puts sha256(salt + PIN) in the app.
  * Each profile keeps its Dock, theme, wallpaper, top buttons, Welly memory and watch log in its own preferences file
- * (`profile_<id>`); Guest keeps them in memory only, wiped when it locks. "Who's Watching?" comes back only when the TV
- * was off (screen off and on, or a restart) or someone chose Lock; Home and coming back from an app keep whoever is in.
+ * (`profile_<id>`); Guest keeps only where the apps are, the rest in memory, wiped when it locks. "Who's Watching?"
+ * comes back only when the TV was off (screen off and on, or a restart) or someone chose Lock; Home and coming back from an app keep whoever is in.
  */
 final class ProfileManager {
     private ProfileManager() {}
@@ -62,7 +62,7 @@ final class ProfileManager {
     private static final Map<String, Bitmap> AVATARS = new HashMap<>();
     private static final Map<String, Integer> wrong = new HashMap<>();
     private static final Map<String, Long> waitUntil = new HashMap<>();
-    private static MemoryPrefs guestPrefs = new MemoryPrefs();
+    private static volatile MemoryPrefs guestPrefs;   // null: made again from what Guest keeps, when next asked for
     private static volatile boolean unlocked;   // Claude's tools read it from their own thread
 
     // MARK: - The accounts
@@ -142,9 +142,11 @@ final class ProfileManager {
         List<String[]> l = people(c);
         if (p.id.equals(current(c).id) || !People.remove(l, p.id)) return false;
         Context app = c.getApplicationContext();
-        if (!p.guest()) {
-            prefs(app, p).edit().clear().commit();
-            app.deleteSharedPreferences("profile_" + p.id);
+        prefs(app, p).edit().clear().commit();
+        app.deleteSharedPreferences("profile_" + p.id);
+        if (p.guest()) {
+            guestPrefs = null;
+        } else {
             WellyMemory.gone(p.id);
             Vault.turnOff(Vault.dir(app), p.id);
             for (String folder : new String[] {"welly", "history"}) {
@@ -229,7 +231,7 @@ final class ProfileManager {
     /** Lets `p` in (after its PIN, or Guest): it becomes the current profile. */
     static void unlock(Context c, Profile p) {
         Profile before = current(c);
-        if (before.guest() && !before.id.equals(p.id)) guestPrefs = new MemoryPrefs();
+        if (before.guest() && !before.id.equals(p.id)) guestPrefs = null;
         settings(c).edit().putString("profileId", p.id).putLong("lastActive", System.currentTimeMillis())
                 .putBoolean("signedIn", true).putInt("signedBoot", bootCount(c)).putLong("signedSlept", sleptMs()).apply();
         unlocked = true;
@@ -243,7 +245,7 @@ final class ProfileManager {
         settings(c).edit().putBoolean("signedIn", false).apply();   // first: locked() may be asking on another thread
         unlocked = false;
         tellHandoff(c);
-        if (current(c).guest()) guestPrefs = new MemoryPrefs();
+        if (current(c).guest()) guestPrefs = null;
     }
 
     // MARK: - PINs
@@ -366,10 +368,18 @@ final class ProfileManager {
 
     // MARK: - Each profile's own settings
 
-    /** `p`'s own preferences (its Dock, theme, wallpaper, Welly memory, watch log); Guest's are in memory. */
+    /** `p`'s own preferences (its Dock, theme, wallpaper, Welly memory, watch log); Guest's are in memory, but for KEPT. */
     static SharedPreferences prefs(Context c, Profile p) {
-        if (p.guest()) return guestPrefs;
-        return c.getApplicationContext().getSharedPreferences("profile_" + p.id, Context.MODE_PRIVATE);
+        SharedPreferences kept = c.getApplicationContext().getSharedPreferences("profile_" + p.id, Context.MODE_PRIVATE);
+        if (!p.guest()) return kept;
+        MemoryPrefs guest = guestPrefs;
+        return guest != null ? guest : newGuest(kept);
+    }
+
+    private static synchronized MemoryPrefs newGuest(SharedPreferences kept) {
+        MemoryPrefs guest = guestPrefs;
+        if (guest == null) guestPrefs = guest = new MemoryPrefs(kept);
+        return guest;
     }
 
     static SharedPreferences prefs(Context c) {
@@ -383,11 +393,10 @@ final class ProfileManager {
     static synchronized void resetAll(Context c) {
         Context app = c.getApplicationContext();
         for (Profile p : all(app)) {
-            if (p.guest()) continue;
             prefs(app, p).edit().clear().commit();
             app.deleteSharedPreferences("profile_" + p.id);
         }
-        guestPrefs = new MemoryPrefs();
+        guestPrefs = null;
         WellyMemory.blank();
         // The backups' keys too; the computer keeps its copies, to put back after a reset.
         for (String folder : new String[] {"welly", "history", "backup/in", "backup"}) {
@@ -513,9 +522,16 @@ final class ProfileManager {
         }
     }
 
-    /** Guest's preferences: a map in memory, nothing on disk. */
-    private static final class MemoryPrefs implements SharedPreferences {
+    /** Guest's preferences: a map in memory; only where the apps and top buttons are is on disk (`kept`), so a move stays. */
+    static final class MemoryPrefs implements SharedPreferences {
+        private static final String[] KEPT = {"shelf", "layout", "topButtons"};
         private final Map<String, Object> map = new HashMap<>();
+        private final SharedPreferences kept;
+
+        MemoryPrefs(SharedPreferences kept) {
+            this.kept = kept;
+            if (kept != null) for (String k : KEPT) if (kept.contains(k)) map.put(k, kept.getString(k, null));
+        }
 
         @Override public Map<String, ?> getAll() { return new HashMap<>(map); }
         @Override public String getString(String k, String d) { Object v = map.get(k); return v instanceof String ? (String) v : d; }
@@ -551,6 +567,16 @@ final class ProfileManager {
                             if (e.getValue() == null) map.remove(e.getKey());
                             else map.put(e.getKey(), e.getValue());
                         }
+                        if (kept == null) return;
+                        Editor disk = kept.edit();
+                        boolean moved = false;
+                        for (String k : KEPT) {
+                            String now = (String) map.get(k);
+                            if (java.util.Objects.equals(now, kept.getString(k, null))) continue;
+                            disk.putString(k, now);   // null removes it
+                            moved = true;
+                        }
+                        if (moved) disk.apply();
                     }
                 }
             };

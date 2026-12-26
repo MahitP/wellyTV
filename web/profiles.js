@@ -1,8 +1,8 @@
 /*
  * The people who use the TV (docs/notes/MAHITTV-PROFILES-SPEC.md §1), the same as the Android app's ProfileManager and WatchLog:
  * accounts from profiles= in config.properties (the build only ever puts sha256(salt + PIN) in CONFIG), who is in, the
- * 10-minute grace period, each profile's own settings in localStorage['mahittv.profile.<id>'] (Guest's in memory
- * only), and each one's private watch log for Welly's "Continue watching".
+ * 10-minute grace period, each profile's own settings in localStorage['mahittv.profile.<id>'] (Guest's in memory,
+ * but for where the apps are), and each one's private watch log for Welly's "Continue watching".
  */
 var Profiles = (function () {
   'use strict';
@@ -192,17 +192,23 @@ var Profiles = (function () {
 
   // MARK: - Each profile's own settings
 
-  /** A profile's own store: get(name, fallback), set(name, value), all(). Guest's lives in memory. */
+  // Where Guest's apps are is kept, as everyone's: moved apps don't go back when the TV locks (Android's KeptPrefs).
+  var GUEST_KEEPS = ['shelf', 'shelfConfig', 'layout'];
+
+  /** A profile's own store: get(name, fallback), set(name, value), all(). Guest's lives in memory, but for GUEST_KEEPS. */
   function store(p) {
     p = p || current();
-    if (p.role === 'guest') {
-      return {
-        get: function (k, d) { return guest[k] === undefined ? d : guest[k]; },
-        set: function (k, v) { guest[k] = v; },
-        remove: function (k) { delete guest[k]; }
-      };
-    }
-    var key = 'mahittv.profile.' + p.id;
+    var kept = saved('mahittv.profile.' + p.id);
+    if (p.role !== 'guest') return kept;
+    function keeps(k) { return GUEST_KEEPS.indexOf(k) >= 0; }
+    return {
+      get: function (k, d) { return keeps(k) ? kept.get(k, d) : guest[k] === undefined ? d : guest[k]; },
+      set: function (k, v) { if (keeps(k)) kept.set(k, v); else guest[k] = v; },
+      remove: function (k) { if (keeps(k)) kept.remove(k); else delete guest[k]; }
+    };
+  }
+
+  function saved(key) {
     return {
       get: function (k, d) { var o = read(key, {}); return o[k] === undefined ? d : o[k]; },
       set: function (k, v) { var o = read(key, {}); o[k] = v; write(key, o); },

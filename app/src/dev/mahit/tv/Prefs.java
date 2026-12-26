@@ -142,6 +142,8 @@ final class Prefs {
     static void reload() {
         String before = language();
         app.getSharedPreferences("settings", Context.MODE_MULTI_PROCESS);
+        // The profile's too: what's watched is saved there, and an old copy would put moved apps back with it.
+        app.getSharedPreferences("profile_" + ProfileManager.current(app).id, Context.MODE_MULTI_PROCESS);
         version++;
         if (!language().equals(before)) Ui.applyLanguage();
         Ui.textScale = textScale();

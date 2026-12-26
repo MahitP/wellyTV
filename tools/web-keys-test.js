@@ -344,6 +344,23 @@ var browser = null;
   await page.waitForTimeout(500);
   assert.deepStrictEqual(await capsule(), [true, true, 0, false], 'Back shrinks it to the lit capsule');
   await page.keyboard.press('ArrowUp');
+  // On a TV the bar rises to its place first, and only then takes the focus, which brings the TV's keyboard.
+  await page.evaluate(function () { window.realName = TV.name; TV.name = 'webos'; });
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('Enter');
+  function risen() {
+    return page.evaluate(function () {
+      return [document.getElementById('searchbar').className.indexOf('raised') >= 0, document.activeElement === document.querySelector('#searchbar input')];
+    });
+  }
+  await page.waitForTimeout(150);
+  assert.deepStrictEqual(await risen(), [true, false], 'the bar is on its way up, no keyboard yet');
+  await page.waitForTimeout(800);
+  assert.deepStrictEqual(await risen(), [true, true], 'the bar is up: the keyboard comes');
+  await page.evaluate(function () { TV.name = window.realName; });
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(500);
+  await page.keyboard.press('ArrowUp');
   async function raise() {
     await page.keyboard.down('ArrowDown');
     await page.waitForTimeout(700);

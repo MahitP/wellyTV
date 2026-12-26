@@ -9414,6 +9414,18 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         });
     }
 
+    /** A question typed in Wellmere (WellyAssist): asked on the Welly tab, as if from the search bar. */
+    void askWelly(String words) {
+        if (words == null) return;
+        post(() -> {
+            if (nobody()) return;
+            wake();
+            peek.dismiss();
+            toWelly();
+            welly.ask(words);
+        });
+    }
+
     /** "Who's Watching?" or the intro covers the screen: Welly waits until someone is in, or it would act as whoever was last. */
     private boolean nobody() {
         return lock.showing() || intro.showing() || ProfileManager.locked(getContext());

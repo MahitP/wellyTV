@@ -703,7 +703,7 @@ entries; its system pieces are in `PROTECTED`. USB debugging opens ADB on 5555 t
   Search (`SearchBar`, owner's wish 2026-12-14, after iOS 26's Home Screen; web `openSearch`): a small glass Search capsule
   shows at the bottom only on All Apps' last row (the owner's pick 2026-12-15, after BetterTab; `HomeView.drawFind`,
   `onFind`; web `updateFind`, `st.find`). ↓ lights it, OK on it (or ↓ held, `gridAtBottom`, `HOLD_MS`) stretches it into
-  the glass bar with the keyboard up; closing shrinks it back. The last row of 3 or more stands a row higher to make room. It finds this TV's apps
+  the glass bar, which glides to its place above the keyboard first; only then does the keyboard open (owner, 2026-12-25). Closing shrinks it back. The last row of 3 or more stands a row higher to make room. It finds this TV's apps
   (folders' too) and Settings rows (`Catalog.find`, opened with `EXTRA_SETTING`; not in Kids mode) as you type, and always
   offers Movies & Shows (`WellyView.search`, Google TV only) and Ask Welly; the top hit is nearest the field. It replaced All
   Apps' Search and For You tiles (the owner: Welly does both). Its window's root is mirrored, its field turned back (`Rtl`).

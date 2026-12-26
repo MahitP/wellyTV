@@ -197,7 +197,7 @@ final class WellyWords {
         on("(?:what(?:'?s| is) on |show(?: me)? |open )?my list", m -> new Call("my_list", "action", "list"));
         on("(?:a |something |a film |a movie |pick (?:something|a film|a movie) )?for (?:everyone|everybody|the family|all of us|us all)|family (?:pick|film|movie)(?: night)?", m -> new Call("family_pick", "profiles", "everyone"));
         on("(?:search |find |show me |look up )(.+) on youtube|(?:search )?youtube (?:for )?(.+)|play (.+) on youtube", m -> new Call("youtube", "query", first(m, 1, 2, 3)));
-        on("(?:find|show|give|get|pick|suggest|recommend|i want|put on|play)(?: me)?(?: us)? (?:a |an |some )?(?:good |great |nice )?(?:([a-z-]+(?: fiction)?) )?" + KIND
+        on("(?:find|show|give|get|pick|suggest|recommend|i want|put on|play)(?: me)?(?: us)? (?:a |an |some )?(?:good |great |nice )?(?:(?!christmas |halloween )([a-z-]+(?: fiction)?) )?(?:(christmas|halloween) )?" + KIND
                 + "(?: (?:to|i can|we can) watch)?(?: (?:under|less than|shorter than|in under) " + NUMBER + " ?" + UNIT + ")?", WellyWords::find);
         on("(?:(?:find|show|give|get|pick|suggest|recommend|i want|put on|play)(?: me)?(?: us)? )?(?:something|anything) (?:really |very |a bit )?([a-z-]+(?: fiction)?)(?: to watch)?",
                 m -> genre(m.group(1)).isEmpty() ? null : new Call("search_titles", "kind", "movie", "genre", genre(m.group(1))));   // "Something Borrowed" is a film
@@ -536,12 +536,12 @@ final class WellyWords {
     }
 
     private static Call find(Matcher m) {
-        String kind = m.group(2), g = genre(m.group(1));
+        String theme = m.group(2), kind = m.group(3), g = genre(m.group(1));
         if (m.group(1) != null && g.isEmpty()) return null;   // "find mission movies": a search by name, or nothing
         if (g.isEmpty()) g = genre(kind);
-        if (m.group(1) == null && g.isEmpty() && m.group(3) == null && kind.matches("something|anything")) return new Call("search_titles", "kind", "movie");
+        if (m.group(1) == null && g.isEmpty() && theme == null && m.group(4) == null && kind.matches("something|anything")) return new Call("search_titles", "kind", "movie");
         boolean tv = kind.startsWith("show") || kind.equals("series");
-        long max = m.group(3) == null ? 0 : Math.round(minutes(m.group(3), m.group(4) == null && number(m.group(3)) < 5 ? "hours" : m.group(4)));
-        return new Call("search_titles", "kind", tv ? "tv" : "movie", "genre", g, "max_runtime", max > 0 && !tv ? String.valueOf(max) : "");
+        long max = m.group(4) == null ? 0 : Math.round(minutes(m.group(4), m.group(5) == null && number(m.group(4)) < 5 ? "hours" : m.group(5)));
+        return new Call("search_titles", "kind", tv ? "tv" : "movie", "genre", g, "theme", theme, "max_runtime", max > 0 && !tv ? String.valueOf(max) : "");
     }
 }
