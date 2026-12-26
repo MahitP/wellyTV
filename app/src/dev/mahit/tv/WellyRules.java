@@ -44,6 +44,7 @@ final class WellyRules {
             {"remember", "yyyn"}, {"notice", "yynn"}, {"forget", "yyyn"}, {"rate", "yyyn"}, {"seen", "yyyn"}, {"routine", "yyyn"}, {"learning", "yynn"}, {"do_not_disturb", "yyny"},
             {"scene", "yynn"}, {"home", "yynn"}, {"move_to_tv", "yynn"}, {"continue_here", "yyyn"}, {"settings", "yynn"}, {"find_setting", "yynn"},
             {"change_setting", "yynn"}, {"show_setting", "yynn"}, {"undo", "yynn"}, {"tv_dock", "yynn"}, {"tv_recents", "yynn"},
+            {"mac", "ynnn"},   // the Mac is signed in as the manager
             {"tv_say", "yynn"}, {"close_app", "aann"}, {"screen_off", "aana"},
     };
 

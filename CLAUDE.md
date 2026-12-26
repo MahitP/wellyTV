@@ -556,6 +556,9 @@ entries; its system pieces are in `PROTECTED`. USB debugging opens ADB on 5555 t
   (pure) picks at most one line under the Welly tab's hello from the TV's own data (a told birthday, a film half-watched in
   the last 3 days, rain from the forecast), kept up to 3 hours while it holds, nothing personal for Guest; Settings ›
   Welly › Suggestions turns it off, › Routines lists them (OK deletes).
+  The Mac (`mac`, `WellyMac`, 2026-12-26; the other half is Wellmere's docs/plans/phase-15-agents.md, Phase 21): the tool returns
+  at once and the answer comes later by itself on a card. It's web text, perhaps private, so it never goes into `WellyMemory`'s
+  turns or to a brain. "Ask my Mac …" said plainly goes straight there (`WellyWords`), with no brain in between.
   Step 6 (learns from context, and talks like a person; owner's wish 2026-12-15): the brain calls `notice` with its answer
   when how they talk shows a taste, a habit or something coming up, with no "I like" needed. `WellyMemory.notice` decides on the TV whether
   it's kept (`Told.guess`, 60 at most; never what they said themselves, took back (`wrong`, a hash for what's about them), a

@@ -68,9 +68,12 @@ final class WellyTools {
     private final Map<Integer, Recs.Pick> seen = new ConcurrentHashMap<>();   // titles from searches, by TMDB id
     volatile WellyMemory memory;
 
+    final WellyMac mac;
+
     WellyTools(Activity a) {
         activity = a;
         context = a.getApplicationContext();
+        mac = new WellyMac(context);
         learn = new WellyLearn(this);   // here, not where they're declared: both read the context
         forYou = new ForYou(this);
     }
@@ -339,6 +342,7 @@ final class WellyTools {
         try {
             if (name.equals("know")) r = new WellyKnow(this, who).about(a.optString("topic"));
             else if (name.equals("undo")) r = putBack(who);
+            else if (name.equals("mac")) r = askMac(a.optString("question"));
             else if (name.equals("open_screen")) r = setting("tv_open", new JSONObject().put("what", a.optString("screen").replace('_', ' ')).put("kind", "screen"));
             else if (name.startsWith("tv_") && java.util.Arrays.asList(WellyRules.SHARED).contains(name)) r = setting(name, a);
             else r = run(name, a);
@@ -348,6 +352,27 @@ final class WellyTools {
         }
         if (r.say.isEmpty()) r.say = WellySay.did(name, a, r);
         if (r.acted && !name.equals("undo")) undo.add(who.id, name, r.say, System.currentTimeMillis(), r.back);
+        return r;
+    }
+
+    /** Answers at once: what the Mac finds comes later, by itself (WellyMac), and no brain sees it. */
+    private Result askMac(String words) throws JSONException {
+        String question = Wellmere.question(words);
+        if (question == null) return error("say what to ask the Mac");
+        if (!Wellmere.asks(context, Wellmere.PKG)) {
+            Result r = error("Wellmere, the browser that reaches the Mac, isn't on this TV");
+            r.say = Ui.trf("{app} isn’t on this TV.", "app", "Wellmere");
+            return r;
+        }
+        if (mac.busy()) {
+            Result r = error("the Mac is still on their last question");
+            r.say = Ui.tr("Your Mac is still on another question.");
+            return r;
+        }
+        Result r = new Result(new JSONObject().put("asked", true).put("note", "The answer isn't here yet: it will show on a card by itself, and you won't see it. Only say you've asked, in a few words. Don't guess the answer.").toString());
+        r.cards.add(mac.ask(question));
+        r.acted = true;
+        r.say = Ui.tr("I’ve asked your Mac. The answer shows here when it’s ready.");
         return r;
     }
 
@@ -429,6 +454,12 @@ final class WellyTools {
             if (may.contains("open_screen")) {
                 out.put(tool("open_screen", "Open one of Welly's own screens.",
                         "!screen:string:home, all_apps, recents, lyrics, quick_panel, screensaver or settings"));
+            }
+            if (may.contains("mac") && Wellmere.asks(context, Wellmere.PKG)) {
+                out.put(tool("mac", "Ask the Welly in the web browser on their Mac to do something on the web, signed in as them: look something up on a site, compare "
+                        + "prices, check an order, fill in a page. For when they mention their Mac or computer, or it needs a website none of your other tools covers. "
+                        + "It takes a minute or more and the answer shows by itself: only say you've asked.",
+                        "!question:string:The whole request, complete in itself: it doesn't know this chat or what's on the TV"));
             }
             if (may.contains("undo")) {
                 out.put(tool("undo", "Put back what you changed in their last request: volume, brightness, lights, sleep timer, reminders, "

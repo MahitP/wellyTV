@@ -10,22 +10,23 @@ import android.graphics.Matrix;
 import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.Shader;
+import android.text.StaticLayout;
 import android.text.TextPaint;
 import android.text.TextUtils;
 
 import java.util.List;
 
 /**
- * Welly's answer cards (docs/notes/WELLY-HOME-REMOTE-SPEC.md §3.4): media, score, weather, schedule, home and music. Plain fills
+ * Welly's answer cards (docs/notes/WELLY-HOME-REMOTE-SPEC.md §3.4): media, score, weather, schedule, home, music and the Mac's answer. Plain fills
  * with Apple's continuous corners (never glass: they sit over the frosted wallpaper, the pills are the one glass).
  * Sizes are in the 1920 × 1080 design; `prepare` fits the text and builds each card's path and image shader once, so
  * `draw` allocates nothing.
  */
 final class WellyCards {
-    static final int MEDIA = 0, SCORE = 1, WEATHER = 2, SCHEDULE = 3, HOME = 4, MUSIC = 5;
+    static final int MEDIA = 0, SCORE = 1, WEATHER = 2, SCHEDULE = 3, HOME = 4, MUSIC = 5, MAC = 6;
     static final float HEIGHT = 250, RADIUS = Ui.TILE_R;
     private static final int FILL = 0xF02C2C2E, FILL_FOCUS = 0xFF3A3A3C, WHITE = 0xFFF5F5F7;
-    private static final int HOME_LIT = 0xF5F5F5F7, AMBER = 0xFFFFC07A, INK = 0xFF1C1C1E;
+    private static final int HOME_LIT = 0xF5F5F5F7, AMBER = 0xFFFFC07A, INK = 0xFF1C1C1E, WELLY = 0xFF5FD9C0;
 
     static final class Card {
         int type;
@@ -54,6 +55,7 @@ final class WellyCards {
         String problem = "";
         // music
         boolean playing;
+        // mac: title is the question and status how far it is while live, then meta the answer and status a note
 
         // Made by prepare(), for draw().
         final Path path = new Path();
@@ -63,6 +65,7 @@ final class WellyCards {
         String fitTitle = "", fitMeta = "", fitPlace = "", fitStatus = "", fitOn = "";
         String[][] fitRows = new String[0][];
         int homeColor, awayColor;
+        StaticLayout lines;
 
         /** "On CBS  ·  Paramount+": the channel, and the app when its name differs. Empty: nothing to say. */
         String whereOn() {
@@ -72,6 +75,7 @@ final class WellyCards {
 
         /** What TalkBack reads. */
         String spoken() {
+            if (type == MAC) return (live ? title : meta) + (status.isEmpty() ? "" : ", " + status);
             if (type != SCORE) return meta.isEmpty() ? title : title + ", " + meta;
             String on = whereOn();
             return (away + " " + awayScore).trim() + ", " + (home + " " + homeScore).trim() + ", " + status + (on.isEmpty() ? "" : ", " + on);
@@ -84,6 +88,7 @@ final class WellyCards {
                 case WEATHER: return 440;
                 case SCHEDULE: return 540;
                 case HOME: return 270;
+                case MAC: return 820;
                 default: return 420;
             }
         }
@@ -188,6 +193,12 @@ final class WellyCards {
                 c.fitTitle = fit(c.title, title, inner);
                 c.fitMeta = fit(!c.ok && !c.problem.isEmpty() ? c.problem : c.on ? Ui.tr("On") : Ui.tr("Off"), meta, inner);
                 break;
+            case MAC:
+                c.fitStatus = fit(c.status, meta, inner);
+                String words = c.live ? c.title : c.meta;
+                c.lines = StaticLayout.Builder.obtain(words, 0, words.length(), row, Math.max(1, Math.round(inner)))
+                        .setMaxLines(c.live ? 3 : c.status.isEmpty() ? 6 : 5).setEllipsize(TextUtils.TruncateAt.END).setIncludePad(false).build();
+                break;
             default:
                 c.fitPlace = fit(c.meta, caption, inner);
                 c.fitTitle = fit(c.title, title, inner - 60 * k);
@@ -232,6 +243,7 @@ final class WellyCards {
             case WEATHER: drawWeather(cv, c, pad, h); break;
             case SCHEDULE: drawSchedule(cv, c, pad); break;
             case HOME: drawHome(cv, c, pad, h); break;
+            case MAC: drawMac(cv, c, pad, h); break;
             default: drawMusic(cv, c, pad, h); break;
         }
     }
@@ -328,6 +340,22 @@ final class WellyCards {
         Rtl.text(cv, c.fitMeta, pad, stateBase, meta);
         caption.setColor(Ui.alpha(WHITE, 0.6f));
         title.setColor(WHITE);
+        meta.setColor(Ui.alpha(WHITE, 0.72f));
+    }
+
+    private void drawMac(Canvas cv, Card c, float pad, float h) {
+        Rtl.text(cv, Ui.tr("Your Mac"), pad, pad + capCaption, caption);
+        if (c.live) {
+            String stop = Ui.tr("OK: Stop");
+            Rtl.text(cv, stop, c.w - pad - caption.measureText(stop), pad + capCaption, caption);
+        }
+        cv.save();
+        cv.translate(pad, pad + capCaption + 14 * k);
+        Rtl.layout(cv, c.lines);
+        cv.restore();
+        if (c.fitStatus.isEmpty()) return;
+        meta.setColor(c.live ? WELLY : 0xFFFF9F0A);
+        Rtl.text(cv, c.fitStatus, pad, h - pad, meta);
         meta.setColor(Ui.alpha(WHITE, 0.72f));
     }
 

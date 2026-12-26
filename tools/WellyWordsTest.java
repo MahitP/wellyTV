@@ -112,6 +112,8 @@ public final class WellyWordsTest {
             {"I want something really silly", "search_titles kind=movie genre=comedy"}, {"find something borrowed", "search_titles query=something borrowed"},
             {"something to watch", "search_titles kind=movie"}, {"what should I watch?", "search_titles kind=movie"}, {"find something", "search_titles kind=movie"},
             {"pick for me", "search_titles kind=movie cards=1"}, {"just pick one", "search_titles kind=movie cards=1"}, {"you choose", "search_titles kind=movie cards=1"},
+            {"ask my Mac how much the red mug is", "mac question=how much the red mug is"}, {"ask my mac to find a mug and put it in the cart, then read me the price", "mac question=find a mug and put it in the cart, then read me the price"},
+            {"on my computer, check my orders", "mac question=check my orders"}, {"ask my mac about that", ""},
             {"surprise me", "search_titles kind=movie cards=1"}, {"pick a movie for everyone", "family_pick profiles=everyone"},
             {"find Mission Impossible movies", "search_titles query=mission impossible movies"}, {"search for Tom Hanks", "search_titles query=tom hanks"},
             {"play Moana", "play query=moana"}, {"watch Lilo and Stitch", "play query=lilo and stitch"}, {"find Beauty and the Beast", "search_titles query=beauty and the beast"},

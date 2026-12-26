@@ -96,6 +96,7 @@ public final class WellyRulesTest {
         can("yynn", "home", "action", "warmer");
         can("yynn", "tv_dock", "action", "get");
         can("yynn", "undo");
+        can("ynnn", "mac", "question", "how much is the red mug");   // it's signed in as the manager
         can("yyny", "do_not_disturb", "on", "true");
         can("aann", "close_app", "name", "Netflix");
         can("aana", "screen_off");

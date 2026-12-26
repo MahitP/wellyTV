@@ -200,6 +200,7 @@ final class WellyView extends View implements Choreographer.FrameCallback {
         this.scene = scene;
         cardArt = new WellyCards(a);
         tools = new WellyTools(a);
+        tools.mac.listener = this::onMac;
         toolServer = new ToolServer(a, tools);
         toolServer.asker = this::askAside;   // Phone Remote's Ask Welly
         brain = new WellyBrain(tools);
@@ -412,6 +413,12 @@ final class WellyView extends View implements Choreographer.FrameCallback {
                     if (tools.openGame(c)) emote(WellyBot.State.PLAY, WellyBot.Expression.LOVE);
                     else note(Ui.tr("That app isn’t on this TV."));
                     break;
+                case WellyCards.MAC:
+                    if (!c.live) break;
+                    tools.mac.stop();
+                    cardArt.prepare(c);
+                    kick();
+                    break;
                 case WellyCards.SCHEDULE:
                     if (!preview && c.rows.length > 0) send(c.rows[0][1]);
                     break;
@@ -467,6 +474,26 @@ final class WellyView extends View implements Choreographer.FrameCallback {
         row = ROW_PILLS;
         col[ROW_PILLS] = 0;
         retarget();
+    }
+
+    /** The Mac's card moved on. Done with it off the screen: the answer takes the reply's place, or waits for the next one. */
+    private void onMac(WellyCards.Card c, boolean done) {
+        boolean here = shown.contains(c), seen = isShown() && getAlpha() > 0.01f && activity.hasWindowFocus();
+        if (here) {
+            cardArt.prepare(c);
+            if (done) {
+                tools.mac.waiting();   // it's on screen
+                emote(WellyBot.State.NOTIFY, WellyBot.Expression.CONTENT);
+                if (seen) Spoken.say(this, c.spoken());
+            }
+            kick();
+        } else if (done && !thinking && !listening) {
+            showReply(Ui.tr("Your Mac has answered."), "Curious", new ArrayList<>(), false);
+        }
+        if (!done || seen) return;
+        String said = Ui.tr("Your Mac has answered.");   // not what: everyone in the room sees this
+        Inbox.add(activity, said);
+        HomeActivity.toastIfFront(said);
     }
 
     /** Peek-A-Boo Welly (WellyPeek) asks through this same brain, so it's one conversation. */
@@ -596,6 +623,11 @@ final class WellyView extends View implements Choreographer.FrameCallback {
         if (Spring.instant) replyH.snap(replyH.target);
         shown.clear();
         for (WellyCards.Card c : cards) if (shown.size() < MAX_CARDS) shown.add(c);
+        WellyCards.Card mac = tools.mac.waiting();
+        if (mac != null && !shown.contains(mac)) {
+            while (shown.size() >= MAX_CARDS) shown.remove(shown.size() - 1);
+            shown.add(mac);
+        }
         cardArt.prepare(shown);
         for (int i = 0; i < MAX_CARDS; i++) {
             cardFocus[i].snap(0);
@@ -863,7 +895,10 @@ final class WellyView extends View implements Choreographer.FrameCallback {
         brain.learn(() -> main.post(this::aside));   // today's news may have a better line
         aside = "";
         aside();
-        if (changed) fresh();
+        if (changed) {
+            tools.mac.stop();   // the answer was for them
+            fresh();
+        }
         mood = p.manager() ? "Smug" : "Curious";
         texts();
         updateLines();

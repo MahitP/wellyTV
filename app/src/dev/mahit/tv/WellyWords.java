@@ -152,6 +152,8 @@ final class WellyWords {
         on("what (?:can you do|do you do)|help(?: me)?|what can i (?:say|ask)", m -> new Call("know", "topic", "help"));
         on("what do you (?:remember|know) about me|what have you learn(?:ed|t) about me", m -> new Call("know", "topic", "about_me"));
         on("what did you (?:do|change)|what have you (?:done|changed)", m -> new Call("know", "topic", "did"));
+        // The Mac: whole, as Wellmere there understands it. "Ask my Mac about that" needs the chat, so a brain words it.
+        on("(?:ask|tell|get|have|use) (?:welly on )?my (?:mac|computer) (?:to |about |for |if |whether )?(?!(?:(?:about|for) )?(?:it|this|that|them|these|those)\\b)(.+)|on my (?:mac|computer),? (.+)", m -> new Call("mac", "question", first(m, 1, 2)));
         on("undo(?: (?:that|it))?|(?:put|change|set) (?:it|that) back", m -> new Call("undo"));
         // Routines (design §9): kept and run on the TV
         on("when i say (.+)", m -> routine(m.group(1)));
@@ -271,7 +273,7 @@ final class WellyWords {
         if (w.isEmpty() || w.length() > 200) return Collections.emptyList();
         List<Call> tastes = tastes(w);
         if (tastes != null) return tastes;
-        if (!w.startsWith("remind me") && !w.startsWith("when i say")) {   // "remind me to feed the cat and the dog" is one, and a routine
+        if (!w.startsWith("remind me") && !w.startsWith("when i say") && !w.matches("(?:(?:ask|tell|get|have|use) (?:welly on )?|on )my (?:mac|computer)\\b.*")) {   // "remind me to feed the cat and the dog" is one, and a routine
             String[] parts = w.split("\\s*(?:,? and then |,? then |,? and (?!a half)|, )\\s*");
             if (parts.length > 1 && parts.length <= 6) {
                 List<Call> all = new ArrayList<>();
@@ -322,7 +324,7 @@ final class WellyWords {
     }
 
     private static final java.util.Set<String> CONTROLS = new java.util.HashSet<>(java.util.Arrays.asList("music", "volume", "brightness", "lights", "scene",
-            "sleep_timer", "screen_off", "do_not_disturb", "undo", "input", "tv_lock", "open_screen", "settings", "tv_sounds", "launch_app"));
+            "sleep_timer", "screen_off", "do_not_disturb", "undo", "input", "tv_lock", "open_screen", "settings", "tv_sounds", "launch_app", "mac"));
 
     /** Nothing but plain controls ("volume 20", "open Netflix"): done on the TV at once, with no brain to wait for. */
     static boolean instant(List<Call> calls) {
